@@ -84,7 +84,7 @@ function closeModal(m){
 function confirmDialog({title,body='',ok='OK',danger=false}){
   return new Promise(res=>{
     let done=false;
-    const m=openModal(`<div class="dlg"><h3>${esc(title)}</h3>${body?`<p>${esc(body)}</p>`:''}<div class="dlg-f"><button class="btn ghost" data-a="no">Cancel</button><button class="btn ${danger?'danger':'pri'}" data-a="yes">${esc(ok)}</button></div></div>`,{onClose:()=>{if(!done)res(false);}});
+    const m=openModal(`<div class="dlg"><h3>${esc(title)}</h3>${body?`<p>${esc(body)}</p>`:''}<div class="dlg-f"><button class="btn ghost" data-a="no">Cancel</button><button class="btn ${danger?'danger':'pri'}" data-a="yes">${esc(ok)}</button></div></div>`,{cls:'m-sm',onClose:()=>{if(!done)res(false);}});
     m.el.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;done=true;closeModal(m);res(a==='yes');});
     setTimeout(()=>$('[data-a=yes]',m.el)?.focus(),0);
   });
@@ -92,7 +92,7 @@ function confirmDialog({title,body='',ok='OK',danger=false}){
 function promptDialog({title,value='',ok='Save',placeholder=''}){
   return new Promise(res=>{
     let done=false;
-    const m=openModal(`<form class="dlg"><h3>${esc(title)}</h3><input class="inp wide" value="${esc(value)}" placeholder="${esc(placeholder)}" maxlength="200"><div class="dlg-f"><button type="button" class="btn ghost" data-a="no">Cancel</button><button class="btn pri" type="submit">${esc(ok)}</button></div></form>`,{onClose:()=>{if(!done)res(null);}});
+    const m=openModal(`<form class="dlg"><h3>${esc(title)}</h3><input class="inp wide" value="${esc(value)}" placeholder="${esc(placeholder)}" maxlength="200"><div class="dlg-f"><button type="button" class="btn ghost" data-a="no">Cancel</button><button class="btn pri" type="submit">${esc(ok)}</button></div></form>`,{cls:'m-sm',onClose:()=>{if(!done)res(null);}});
     const inp=$('input',m.el);setTimeout(()=>{inp.focus();inp.select();},0);
     m.el.addEventListener('submit',e=>{e.preventDefault();done=true;const v=inp.value;closeModal(m);res(v);});
     m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=no]')){done=true;closeModal(m);res(null);}});

@@ -97,7 +97,7 @@ async function deleteTable(tid){
   const t=S.tables.get(tid);if(!t||!guard())return;
   if(tablesSorted().length<=1){toast('A base needs at least one table.');return;}
   const n=recsOf(tid).length;
-  if(!await confirmDialog({title:`Delete “${t.name}”?`,body:`This deletes the table, its ${n} record${n===1?'':'s'} and its views. Link fields in other tables that point here are removed too. You can undo this.`,ok:'Delete table',danger:true}))return;
+  if(!await confirmDialog({title:`Delete table “${t.name}”?`,body:`This deletes the table, its ${n} record${n===1?'':'s'} and its views. Link fields in other tables that point here are removed too. You can undo this.`,ok:'Delete table',danger:true}))return;
   txLabel('delete table');
   for(const o of S.tables.values()){if(o.id===tid)continue;const keep=o.fields.filter(f=>!(f.type==='link'&&f.options?.tableId===tid));if(keep.length!==o.fields.length)setFields(o.id,keep);}
   for(const r of recsOf(tid).slice())remove('records',r.id);
@@ -162,7 +162,7 @@ async function deleteField(tid,fid){
   const t=S.tables.get(tid),f=FIELDS.get(fid);if(!t||!f||!guard())return;
   if(fid===t.primaryFieldId){toast('The primary field can’t be deleted.');return;}
   const inv=f.type==='link'?FIELDS.get(f.options?.inverseFieldId):null;
-  if(!await confirmDialog({title:`Delete field “${f.name}”?`,body:inv?`Its paired field “${inv.name}” in ${S.tables.get(FTABLE.get(inv.id))?.name} is deleted too.`:'Its values in every record are removed from view. Lookups, rollups and formulas that use it will stop working.',ok:'Delete field',danger:true}))return;
+  if(!await confirmDialog({title:`Delete field “${f.name}”?`,body:inv?`This deletes the field and its values. Its paired field “${inv.name}” in ${S.tables.get(FTABLE.get(inv.id))?.name} is deleted too. You can undo this.`:'This deletes the field and its values in every record. Lookups, rollups and formulas that use it stop working. You can undo this.',ok:'Delete field',danger:true}))return;
   txLabel('delete field');
   if(inv)removeLinkInverse(f);
   setFields(tid,S.tables.get(tid).fields.filter(x=>x.id!==fid));
@@ -203,7 +203,7 @@ function duplicateView(vid){if(!guard())return;txLabel('duplicate view');const v
 async function deleteView(vid){
   const v=S.views.get(vid);if(!v||!guard())return;
   if(viewsOf(v.tableId).length<=1){toast('A table needs at least one view.');return;}
-  if(!await confirmDialog({title:`Delete view “${v.name}”?`,body:'The records stay in the table. Only this view’s filters, sorts and layout are removed.',ok:'Delete view',danger:true}))return;
+  if(!await confirmDialog({title:`Delete view “${v.name}”?`,body:'The records stay in the table. Only this view’s filters, sorts and layout are removed. You can undo this.',ok:'Delete view',danger:true}))return;
   txLabel('delete view');remove('views',vid);
   if(U.viewId===vid)go(viewsOf(v.tableId)[0]?.id);
 }

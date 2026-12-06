@@ -250,7 +250,7 @@ function bindRecord(m){
         S.canWrite&&{icon:'trash',label:'Delete record',danger:true,fn:()=>{const id=R.rid;closeModal(m);deleteRecords([id]);}},
       ].filter(Boolean),{align:'right'}));return;}
       case 'toggle-hidden':U.showHidden=!U.showHidden;renderRecord(false);return;
-      case 'cm-del':{const id=e.target.closest('[data-cid]').dataset.cid;if(await confirmDialog({title:'Delete this comment?',ok:'Delete',danger:true}))remove('comments',id);return;}
+      case 'cm-del':{const id=e.target.closest('[data-cid]').dataset.cid;if(await confirmDialog({title:'Delete comment?',body:'This can’t be undone.',ok:'Delete comment',danger:true}))remove('comments',id);return;}
     }
     const c=ctx(e);if(!c?.f)return;
     if(a==='unlink'){e.stopPropagation();const id=e.target.closest('[data-rid]').dataset.rid;c.set((c.get()||[]).filter(x=>x!==id));return;}

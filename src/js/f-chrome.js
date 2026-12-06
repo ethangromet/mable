@@ -139,7 +139,7 @@ function newBase(){
 async function deleteBase(bid){
   const b=S.meta.get(bid);if(!b||!guard())return;
   const ts=[...S.tables.values()].filter(t=>baseOf(t)===bid);const n=ts.reduce((a,t)=>a+recsOf(t.id).length,0);
-  if(!await confirmDialog({title:`Delete “${b.name}”?`,body:`This deletes the base, its ${ts.length} table${ts.length===1?'':'s'} and ${n} record${n===1?'':'s'}. You can undo this.`,ok:'Delete base',danger:true}))return;
+  if(!await confirmDialog({title:`Delete base “${b.name}”?`,body:`This deletes the base, its ${ts.length} table${ts.length===1?'':'s'} and ${n} record${n===1?'':'s'}. You can undo this.`,ok:'Delete base',danger:true}))return;
   txLabel('delete base');
   for(const t of ts){for(const r of recsOf(t.id).slice())remove('records',r.id);for(const v of viewsOf(t.id))remove('views',v.id);remove('tables',t.id);}
   remove('meta',bid);
@@ -196,7 +196,7 @@ async function exportCSV(copy){
 }
 function showHelp(){
   const rows=[['Move between cells','← → ↑ ↓'],['Select a range of cells','⇧+Click or ⇧+Arrows'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Expand record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
-  const m=openModal(`<div class="help"><h3>Keyboard shortcuts</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1].split(' ').map(k=>/^(or|\/)$/.test(k)?` ${k} `:`<span class="kbd">${esc(k)}</span>`).join('')}</td></tr>`).join('')}</table><div class="dlg-f"><button class="btn" data-a="x">Close</button></div></div>`);
+  const m=openModal(`<div class="help"><h3>Keyboard shortcuts</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1].split(' ').map(k=>/^(or|\/)$/.test(k)?` ${k} `:`<span class="kbd">${esc(k)}</span>`).join('')}</td></tr>`).join('')}</table><div class="dlg-f"><button class="btn" data-a="x">Close</button></div></div>`,{cls:'m-md'});
   m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=x]'))closeModal(m);});
 }
 function bindChrome(){
