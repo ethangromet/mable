@@ -40,7 +40,51 @@ VIEWS.kanban={
   }
 };
 function bindKanban(root){
-  pointerDrag(root,{item:'.card',target:'.kb-col',scroller:root,onDrop:(card,col)=>{const v=curView();setCell(card.dataset.r,v.kanbanField,col.dataset.stack||null,'move card');}});
+  // where a dragged card would land in a stack: before the first card whose middle is below the pointer
+  // measured from resting layout (offsetTop ignores the slide animations, and the open gap is taken back out),
+  // so the answer doesn't flip-flop as the gap itself pushes cards around
+  const slot=(col,y,rid)=>{
+    const box=$('.kb-cards',col);const cards=$$('.card',box).filter(c=>c.dataset.r!==rid);
+    const gh=gap&&gap.parentNode===box?gap.offsetHeight+8:0;const gTop=gh?gap.offsetTop:Infinity;
+    const yb=y-box.getBoundingClientRect().top+box.scrollTop;
+    let i=cards.findIndex(c=>{const top=c.offsetTop-(c.offsetTop>gTop?gh:0);return top+c.offsetHeight/2>yb;});
+    if(i<0)i=cards.length;return {cards,i};
+  };
+  const manual=()=>!(curView()?.sorts||[]).some(s=>FIELDS.get(s.fieldId)); // a sorted view decides its own order
+  // live placement: the dragged card leaves its spot and a gap its size opens where it would land; neighbours slide (FLIP)
+  let gap=null,last=null;
+  const slide=(boxes,move)=>{
+    const cards=boxes.flatMap(b=>$$('.card',b));const before=new Map(cards.map(c=>[c,c.getBoundingClientRect().top]));
+    move();
+    for(const c of cards){const dy=before.get(c)-c.getBoundingClientRect().top;if(dy)c.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:140,easing:'cubic-bezier(.2,.7,.3,1)'});}
+  };
+  pointerDrag(root,{item:'.card',target:'.kb-col',scroller:root,
+    onMove:(col,x,y)=>{
+      if(!col){if(gap){gap.remove();gap=null;}return;}
+      const rid=DRAG?.it?.dataset.r;const box=$('.kb-cards',col);
+      // near a stack's top or bottom edge, scroll it
+      const br=box.getBoundingClientRect();if(y>br.bottom-40)box.scrollTop+=12;else if(y<br.top+40)box.scrollTop-=12;
+      const {cards,i}=slot(col,y,rid);
+      // a sorted view only changes stacks: open the gap at the end of the stack
+      const at=manual()?i:cards.length;
+      if(last&&last.col===col&&last.i===at&&gap?.parentNode===box)return;
+      if(!gap){gap=document.createElement('div');gap.className='kb-gap';gap.style.height=(DRAG?.ghost?.offsetHeight||60)+'px';}
+      let ref=cards[at]||null;if(ref&&ref.parentNode!==box)ref=null;
+      if(!ref){const add=box.querySelector('.kb-add');if(add&&add.parentNode===box)ref=add;}
+      const old=gap.parentNode;slide([box,...(old&&old!==box?[old]:[])],()=>box.insertBefore(gap,ref));
+      last={col,i:at};
+    },
+    onDrop:(card,col,x,y)=>{
+      const v=curView();const rid=card.dataset.r,sid=col.dataset.stack||null;
+      if(manual()){
+        const cards=$$('.card',col).filter(c=>c.dataset.r!==rid);
+        const i=last&&last.col===col?last.i:slot(col,y,rid).i;
+        const prev=S.records.get(cards[i-1]?.dataset.r),next=S.records.get(cards[i]?.dataset.r);
+        const o=orderBetween(v.tableId,rid,prev,next);if(o!=null&&o!==S.records.get(rid)?.o){txLabel('move card');patch('records',rid,{o});}
+      }
+      last=null;
+      setCell(rid,v.kanbanField,sid,'move card');
+    }});
   root.addEventListener('change',e=>{if(e.target.matches('[data-kbpick]')&&e.target.value)updateView(curView().id,{kanbanField:e.target.value});});
   root.addEventListener('click',async e=>{
     const v=curView(),t=curTable();const b=e.target.closest('[data-act]');const a=b?.dataset.act;

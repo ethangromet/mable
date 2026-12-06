@@ -457,16 +457,21 @@ function startRowDrag(e,row){
   const cancel=()=>{moved=false;up();gridPaint(true);};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',cancel);
 }
+// a record order value that lands between two neighbours (either may be missing); null if there's nothing to place against
+function orderBetween(tid,rid,prev,next){
+  let o;
+  if(prev&&next)o=((prev.o??0)+(next.o??0))/2;else if(prev)o=(prev.o??0)+1;else if(next)o=(next.o??0)-1;else return null;
+  // the table order is shared by every view: keep it strictly between the neighbors there too
+  if(prev&&next&&!((prev.o??0)<o&&o<(next.o??0))){const all=recsOf(tid).filter(r=>r.id!==rid);const j=all.indexOf(next);const p2=all[j-1];o=p2?((p2.o??0)+(next.o??0))/2:(next.o??0)-1;}
+  return o;
+}
 function moveRecord(rid,target,before){
   if(!guard())return;const v=G.v;
   // neighbors in this view's visible order (records only, across groups)
   const order=G.items.filter(it=>it.k==='r').map(it=>it.rec).filter(r=>r.id!==rid);
   const ti=order.findIndex(r=>r.id===target.rec.id);const at=before?ti:ti+1;
   const prev=order[at-1],next=order[at];
-  let o;
-  if(prev&&next)o=((prev.o??0)+(next.o??0))/2;else if(prev)o=(prev.o??0)+1;else if(next)o=(next.o??0)-1;else return;
-  // the table order is shared by every view: keep it strictly between the neighbors there too
-  if(prev&&next&&!((prev.o??0)<o&&o<(next.o??0))){const all=recsOf(v.tableId).filter(r=>r.id!==rid);const j=all.indexOf(next);const p2=all[j-1];o=p2?((p2.o??0)+(next.o??0))/2:(next.o??0)-1;}
+  const o=orderBetween(v.tableId,rid,prev,next);if(o==null)return;
   const rec=S.records.get(rid);
   txLabel('move record');patch('records',rid,{o});
   // dropped into another group: take that group's values
