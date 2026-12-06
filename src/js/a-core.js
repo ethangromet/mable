@@ -92,6 +92,10 @@ const FT={
   autoNumber:{label:'Autonumber',icon:'list-numbers',computed:true,desc:'A unique number for each record.'},
 };
 const TYPE_ORDER=Object.keys(FT);
+/* ---------- Brand (front end is "Bento"; code and repo stay Tablecraft) ---------- */
+const BRAND='Bento';
+let LOGO_N=0;
+function logoSVG(cls='tm-logo'){const id='bm'+(++LOGO_N);return `<svg class="${cls}" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="${id}"><rect width="32" height="32" fill="#fff"/><path d="M11 7.5V24.5H17.75A4.25 4.25 0 0 0 17.75 16H11M11 16H16.75A4.25 4.25 0 0 0 16.75 7.5H11" fill="none" stroke="#000" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></mask></defs><rect width="32" height="32" rx="8" fill="currentColor" mask="url(#${id})"/></svg>`;}
 const VT={
   grid:{label:'Grid',icon:'table',color:'#166ee1'},
   kanban:{label:'Kanban',icon:'kanban',color:'#048a0e'},

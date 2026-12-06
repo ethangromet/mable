@@ -51,10 +51,11 @@ input,select,textarea{background:var(--bg)}
 /* ---------- App frame ---------- */
 #app{display:flex;flex-direction:column;height:100dvh}
 .top{display:flex;align-items:center;gap:6px;height:52px;padding:0 12px 0 12px;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);flex:none}
-.base-ic{width:32px;height:32px;border-radius:8px;background:var(--base);display:grid;place-items:center;color:#fff}
-.base-ic .ph{font-size:19px}
+.base-ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;padding:0;color:var(--ink)}
+.tm-logo{width:24px;height:24px;display:block}
+.tm-logo.big{width:48px;height:48px;margin:0 auto 4px;color:var(--ink3)}
 .base-name{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;border-radius:6px;font-size:17px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
-.base-name:hover,.top-btn:hover{background:var(--hover)}.base-ic:hover{background:color-mix(in srgb,var(--base) 88%,#000)}
+.base-name:hover,.top-btn:hover{background:var(--hover)}.base-ic:hover{background:var(--hover)}
 .base-name .ph{font-size:13px;opacity:.85}
 .top-sp{flex:1}
 .sync{font-size:12.5px;color:var(--ink3);white-space:nowrap;margin-right:6px}
@@ -629,7 +630,8 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 .home{display:none;flex:1;min-height:0;overflow:auto;background:var(--bg2)}
 body.at-home .home{display:block}
 body.at-home #tabs,body.at-home #vbar,body.at-home .main{display:none}
-.home-t{cursor:default}
+.lockup{display:flex;align-items:center;gap:7px;height:32px;padding:0 4px;color:var(--ink);cursor:default;user-select:none}
+.lockup-t{font-size:18px;font-weight:700;letter-spacing:-.025em;line-height:1}
 .home-in{max-width:1120px;padding:32px 40px 48px}
 .home-h{display:flex;align-items:center;gap:16px;margin-bottom:24px}
 .home-h h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;flex:1}
