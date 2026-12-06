@@ -229,7 +229,8 @@ VIEWS.timeline={
     const tiers=TIERS[scale];const td=today();
     const tierHTML=(u,top)=>{let h='';for(let d=unitStart(start,u);d<=end;d=unitNext(d,u)){const s=d<start?start:d;const x=dayDiff(start,s)*px;const w=dayDiff(s,unitNext(d,u))*px;if(w<=0)continue;const isT=u==='day'&&ymd(d)===ymd(td);h+=`<div class="tl-seg${isT?' today':''}" style="left:${x}px;width:${w}px">${w>(top?60:22)?`<span>${esc(unitLabel(d,u,top))}</span>`:''}</div>`;}return h;};
     let bg='';
-    if(scale==='day'||scale==='week'){for(let i=0;i<nd;i++){const d=addDays(start,i);const we=d.getDay()===0||d.getDay()===6;const line=scale==='day'||d.getDay()===0;if(we||line)bg+=`<i class="${we?'we':''}" style="left:${i*px}px;width:${px}px;${line?'':'border-left:0'}"></i>`;}}
+    // one plain line per column at every scale (a line every day in Day, on each Sunday in Week); no weekend shading
+    if(scale==='day'||scale==='week'){for(let i=0;i<nd;i++){const d=addDays(start,i);if(scale==='day'||d.getDay()===0)bg+=`<i style="left:${i*px}px"></i>`;}}
     else for(let d=unitStart(start,tiers[1]);d<=end;d=unitNext(d,tiers[1]))bg+=`<i style="left:${dayDiff(start,d)*px}px"></i>`;
     const nowX=dayDiff(start,td)*px+px/2;
     const H=rows.length*TROW;

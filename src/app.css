@@ -507,7 +507,6 @@ textarea.rf-in{min-height:80px;resize:vertical;line-height:1.5}
 .tl-seg.today{color:var(--base);font-weight:700}
 .tl-bg{position:absolute;left:0;top:52px;bottom:0;pointer-events:none}
 .tl-bg i{position:absolute;top:0;bottom:0;border-left:1px solid var(--grid)}
-.tl-bg i.we{background:light-dark(rgba(0,0,0,.025),rgba(255,255,255,.025))}
 .tl-now{position:absolute;top:0;bottom:0;width:2px;background:var(--s-red);z-index:2;pointer-events:none}
 .tl-now::before{content:"";position:absolute;top:-1px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--s-red)}
 .tl-rows{position:relative}
