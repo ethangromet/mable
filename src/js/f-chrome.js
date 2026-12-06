@@ -19,12 +19,22 @@ function renderAll(){
   for(const m of MODALS)m.refresh?.();
   POP?.refresh?.();
 }
+// ----- appearance: system / light / dark, remembered on this device when storage is available -----
+const THEME_IC={system:'circle-half',light:'sun',dark:'moon'};
+let THEME=(()=>{try{const t=localStorage.getItem('tc-theme');return THEME_IC[t]?t:'system';}catch{return 'system';}})();
+function applyTheme(){const r=document.documentElement;if(THEME==='system')delete r.dataset.theme;else r.dataset.theme=THEME;}
+function setTheme(t){THEME=t;try{localStorage.setItem('tc-theme',t);}catch{}applyTheme();scheduleRender();VIEWS.grid?.repaint?.();}
+function themeMenu(anchor){
+  openMenu(anchor,[{head:'Appearance'},...[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>({icon:THEME_IC[k],label:l,checked:THEME===k,fn:()=>setTheme(k)}))],{align:'right'});
+}
+applyTheme();
 function renderTop(){
   setHTML($('#top'),`<button class="base-ic" data-act="base-menu" aria-label="Base options">${ic('squares-four')}</button>
   <button class="base-name" data-act="base-menu"><span>${esc(S.meta.name||'Untitled base')}</span>${ic('caret-down')}</button>
   <div class="top-sp"></div><span class="sync" id="sync"></span>
   <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('arrow-counter-clockwise')}</button>
   <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('arrow-clockwise')}</button>
+  <button class="top-btn" data-act="theme" title="Appearance" aria-label="Appearance">${ic(THEME_IC[THEME])}</button>
   <button class="top-btn" data-act="help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">${ic('keyboard')}</button>`);
   setSync();
 }
@@ -33,14 +43,15 @@ function renderTabs(){
 }
 function renderSide(){
   const el=$('#side');document.body.classList.toggle('side-open',!!U.side&&!!curTable());
-  if(!el._built){el._built=true;el.innerHTML=`<div class="side-search">${ic('magnifying-glass')}<input id="viewq" placeholder="Find a view" aria-label="Find a view"></div><div class="side-list"></div><div class="side-create"></div>`;}
+  if(!el._built){el._built=true;el.innerHTML=`<div class="side-top"></div><div class="side-search">${ic('magnifying-glass')}<input id="viewq" placeholder="Find a view" aria-label="Find a view"></div><div class="side-list"></div>`;}
   const t=curTable();if(!t)return;
   const q=U.viewQ.trim().toLowerCase();
   const vs=viewsOf(t.id).filter(v=>!q||v.name.toLowerCase().includes(q));
   const cur=curView();
   const list=(cur?.tmp?[cur]:[]).concat(vs);
-  setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic" style="color:${VT[v.type]?.color}">${ic(VT[v.type]?.icon||'table')}</span><span class="side-vn">${esc(v.name)}</span>${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('dots-three')}</button>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
-  setHTML($('.side-create',el),S.canWrite?`<div class="side-h">Create…</div>${Object.entries(VT).map(([k,x])=>`<button class="side-new" data-act="new-view" data-type="${k}"><span class="vt-ic" style="color:${x.color}">${ic(x.icon)}</span><span>${x.label}</span>${ic('plus','side-plus')}</button>`).join('')}`:'');
+  setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic" style="color:${VT[v.type]?.color}">${ic(VT[v.type]?.icon||'table')}</span>${U.renaming===v.id?`<input class="side-ren" value="${esc(v.name)}" aria-label="View name" data-vid="${esc(v.id)}">`:`<span class="side-vn">${esc(v.name)}</span>`}${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('dots-three')}</button>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
+  setHTML($('.side-top',el),S.canWrite?`<button class="side-new" data-act="create-view">${ic('plus')}<span>Create new…</span></button>`:'');
+  const ren=$('.side-ren',el);if(ren&&!ren._f){ren._f=true;ren.focus();ren.select();}
 }
 function tbBtn(act,icon,label,cls=''){return `<button class="tb${cls?' on '+cls:''}" data-act="${act}">${ic(icon)}<span class="tb-l">${esc(label)}</span></button>`;}
 function hideBtn(v,t){const n=(v.hidden||[]).filter(id=>FIELDS.get(id)&&FTABLE.get(id)===t.id&&id!==t.primaryFieldId).length;return tbBtn('hide','eye-slash',n?`${n} hidden field${n>1?'s':''}`:'Hide fields',n?'f-hide':'');}
@@ -60,7 +71,7 @@ function renderBar(){
     case 'timeline':tools.push(tbBtn('tlset','sliders-horizontal','Timeline settings'),filterBtn(v),sortBtn(v),colorBtn(v));break;
     case 'form':tools.push(`<span class="muted" style="padding:0 8px;white-space:nowrap">Submissions become records in ${esc(t.name)}</span>`);break;
   }
-  setHTML($('#vbar-l'),`<button class="tb" data-act="toggle-side" aria-label="Views sidebar">${ic('list')}<span class="tb-l">Views</span></button><span class="tb-sep"></span><button class="tb tb-view" data-act="view-menu-bar"><span class="vt-ic" style="color:${vt.color}">${ic(vt.icon)}</span><span class="tb-vn">${esc(v.name)}</span>${ic('caret-down')}</button><span class="tb-sep"></span>${tools.join('')}`);
+  setHTML($('#vbar-l'),`<button class="tb tb-ic${U.side?' on':''}" data-act="toggle-side" aria-label="Views sidebar" title="Views sidebar">${ic('list')}</button><button class="tb tb-view" data-act="view-menu-bar"><span class="vt-ic" style="color:${vt.color}">${ic(vt.icon)}</span><span class="tb-vn">${esc(v.name)}</span>${ic('caret-down')}</button><span class="vb-sp"></span>${tools.join('')}`);
   const n=[...U.sel].filter(id=>S.records.has(id)).length;
   setHTML($('#selbar'),n?`<span>${n} selected</span>${S.canWrite?`<button class="danger" data-act="del-sel">Delete</button>`:''}<button data-act="clear-sel">Clear</button>`:'');
   $('.search')?.classList.toggle('hidden-s',v.type==='form');
@@ -131,6 +142,7 @@ function bindChrome(){
   $('#top').addEventListener('click',e=>{
     const a=e.target.closest('[data-act]')?.dataset.act;const b=e.target.closest('[data-act]');
     if(a==='base-menu')togglePop(b,()=>baseMenu(b));
+    else if(a==='theme')togglePop(b,()=>themeMenu(b));
     else if(a==='undo')undo();else if(a==='redo')redo();else if(a==='help')showHelp();
   });
   $('#tabs').addEventListener('click',e=>{
@@ -144,11 +156,16 @@ function bindChrome(){
   side.addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');
     if(a?.dataset.act==='view-menu'){e.stopPropagation();togglePop(a,()=>viewMenu(a,a.closest('[data-vid]').dataset.vid));return;}
-    if(a?.dataset.act==='new-view'){addView(U.tableId,a.dataset.type);return;}
+    if(a?.dataset.act==='create-view'){togglePop(a,()=>openMenu(a,Object.entries(VT).map(([k,x])=>(k==='form'?[{sep:true}]:[]).concat({icon:x.icon,color:x.color,label:x.label,fn:()=>addView(U.tableId,k)})).flat()));return;}
+    if(e.target.closest('.side-ren'))return;
     const row=e.target.closest('[data-vid]');if(row)go(row.dataset.vid);
   });
   side.addEventListener('dblclick',e=>{const row=e.target.closest('[data-vid]');if(row&&S.canWrite&&S.views.has(row.dataset.vid))renameView(row.dataset.vid);});
-  side.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.side-v'))go(e.target.dataset.vid);});
+  const endRename=(inp,save)=>{if(U.renaming!==inp.dataset.vid)return;U.renaming=null;const n=inp.value.trim();if(save&&n&&n!==S.views.get(inp.dataset.vid)?.name)updateView(inp.dataset.vid,{name:n});renderSide();};
+  side.addEventListener('keydown',e=>{
+    if(e.target.matches('.side-ren')){e.stopPropagation();if(e.key==='Enter')endRename(e.target,true);else if(e.key==='Escape')endRename(e.target,false);return;}
+    if(e.key==='Enter'&&e.target.matches('.side-v'))go(e.target.dataset.vid);});
+  side.addEventListener('focusout',e=>{if(e.target.matches('.side-ren'))endRename(e.target,true);});
   side.addEventListener('input',e=>{if(e.target.id==='viewq'){U.viewQ=e.target.value;renderSide();}});
   $('#vbar').addEventListener('click',e=>{
     const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;const v=curView();
