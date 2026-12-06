@@ -111,6 +111,9 @@ body.side-open .side{display:flex}
 .side-vm{display:none;place-items:center;width:24px;height:24px;border-radius:4px;color:var(--ink2)}
 .side-v:hover .side-vm,.side-v.on .side-vm{display:grid}
 .side-vm:hover{background:var(--hover2)}
+.side-drag{display:grid;place-items:center;width:16px;height:24px;margin-right:-4px;color:var(--ink3);cursor:grab;touch-action:none;opacity:0}
+.side-v:hover .side-drag{opacity:1}.side-drag:hover{color:var(--ink)}
+.side-v.dragging{position:relative;z-index:1;background:var(--bg);box-shadow:var(--shadow-s)}
 .side-empty{padding:10px;color:var(--ink3)}
 .side-new{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 8px;border-radius:6px;text-align:left;color:var(--ink)}
 .side-new:hover{background:var(--hover)}
@@ -169,6 +172,9 @@ body.side-open .side{display:flex}
 .g-row:hover .g-c{background:color-mix(in srgb,var(--cbg,var(--bg)),light-dark(#1d2a44,#fff) 3%)}
 .g-row.is-sel .g-c{background:color-mix(in srgb,var(--cbg,var(--bg)),var(--acc) 9%)}
 .g-c.active{box-shadow:inset 0 0 0 2px var(--acc);z-index:4;overflow:visible}
+.g-row .g-c.in-rng{background:color-mix(in srgb,var(--cbg,var(--bg)),var(--acc) 10%)}
+.g-row{user-select:none;-webkit-user-select:none}
+body.g-selecting,body.g-selecting *{cursor:cell!important}
 .g-c.active.sticky1{z-index:5}
 .g-c .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-row[style*="height:32px"] .g-c{align-items:center}

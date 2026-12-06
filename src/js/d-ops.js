@@ -27,7 +27,8 @@ function stageCell(W,rid,fid,value){
 }
 function setCell(rid,fid,value,label='Edit'){if(!guard())return;const W=workSet();stageCell(W,rid,fid,value);const cells=W.cells();if(cells.length)commit({cells},label);}
 function setCells(list,label='Edit'){if(!guard())return;const W=workSet();for(const x of list)stageCell(W,x.rid,x.fid,x.value);const cells=W.cells();if(cells.length)commit({cells},label);}
-function commit(ch,label,undoable=true){applyRaw(ch);if(undoable){U.undo.push({ch,label});if(U.undo.length>80)U.undo.shift();U.redo=[];}}
+// record changes go through the store, so the undo journal (c-store.js) captures them like any other write
+function commit(ch,label){txLabel(label);applyRaw(ch);}
 function applyRaw(ch){
   const ts=nowIso();
   for(const r of ch.created||[]){const {id,...body}=r;put('records',id,body);}
@@ -36,9 +37,8 @@ function applyRaw(ch){
   for(const [rid,cells] of byRec)if(S.records.has(rid))patch('records',rid,{c:cells,mt:ts});
   for(const r of ch.deleted||[])if(S.records.has(r.id))remove('records',r.id);
 }
-const invertCh=ch=>({created:clone(ch.deleted||[]),deleted:clone(ch.created||[]),cells:(ch.cells||[]).map(c=>({rid:c.rid,fid:c.fid,before:c.after,after:c.before}))});
-function undo(){if(!guard())return;const e=U.undo.pop();if(!e){toast('Nothing to undo');return;}applyRaw(invertCh(e.ch));U.redo.push(e);toast('Undone: '+e.label);}
-function redo(){if(!guard())return;const e=U.redo.pop();if(!e){toast('Nothing to redo');return;}applyRaw(e.ch);U.undo.push(e);toast('Redone: '+e.label);}
+function undo(){if(!guard())return;txClose();const e=U.undo.pop();if(!e){toast('Nothing to undo');return;}applySnapshots(e.docs,'before');U.redo.push(e);toast('Undone: '+e.label);}
+function redo(){if(!guard())return;txClose();const e=U.redo.pop();if(!e){toast('Nothing to redo');return;}applySnapshots(e.docs,'after');U.undo.push(e);toast('Redone: '+e.label);}
 function nextN(tid){let n=0;for(const r of S.records.values())if(r.t===tid&&(r.n||0)>n)n=r.n;return n+1;}
 function nextO(tid){let o=0;for(const r of S.records.values())if(r.t===tid&&(r.o||0)>o)o=r.o;return o+1;}
 function createRecord(tid,cells={},{o,label='Add record',pin=true}={}){
@@ -81,7 +81,7 @@ function setFields(tid,fields){patch('tables',tid,{fields});}
 
 // ----- tables -----
 function addTable(name){
-  if(!guard())return;
+  if(!guard())return;txLabel('add table');
   const tid=uid('tbl');
   const f1={id:uid('fld'),name:'Name',type:'text',options:{}};
   const f2={id:uid('fld'),name:'Notes',type:'longText',options:{}};
@@ -92,17 +92,17 @@ function addTable(name){
   const ts=nowIso();for(let i=0;i<3;i++)put('records',uid('rec'),{t:tid,c:{},ct:ts,mt:ts,n:i+1,o:i+1});
   go(vid);
 }
-async function renameTable(tid){const t=S.tables.get(tid);const n=await promptDialog({title:'Rename table',value:t.name});if(n&&n.trim()&&n!==t.name)patch('tables',tid,{name:n.trim()});}
+async function renameTable(tid){const t=S.tables.get(tid);const n=await promptDialog({title:'Rename table',value:t.name});if(n&&n.trim()&&n!==t.name){txLabel('rename table');patch('tables',tid,{name:n.trim()});}}
 async function deleteTable(tid){
   const t=S.tables.get(tid);if(!t||!guard())return;
   if(S.tables.size<=1){toast('A base needs at least one table.');return;}
   const n=recsOf(tid).length;
-  if(!await confirmDialog({title:`Delete “${t.name}”?`,body:`This deletes the table, its ${n} record${n===1?'':'s'} and its views. Link fields in other tables that point here are removed too. This can’t be undone.`,ok:'Delete table',danger:true}))return;
+  if(!await confirmDialog({title:`Delete “${t.name}”?`,body:`This deletes the table, its ${n} record${n===1?'':'s'} and its views. Link fields in other tables that point here are removed too. You can undo this.`,ok:'Delete table',danger:true}))return;
+  txLabel('delete table');
   for(const o of S.tables.values()){if(o.id===tid)continue;const keep=o.fields.filter(f=>!(f.type==='link'&&f.options?.tableId===tid));if(keep.length!==o.fields.length)setFields(o.id,keep);}
   for(const r of recsOf(tid).slice())remove('records',r.id);
   for(const v of viewsOf(tid))remove('views',v.id);
   remove('tables',tid);
-  U.undo=U.undo.filter(e=>!(e.ch.created||[]).concat(e.ch.deleted||[]).some(r=>r.t===tid));
   const next=tablesSorted()[0];if(next){U.tableId=next.id;U.viewId=viewsOf(next.id)[0]?.id||null;}
   toast(`Deleted table “${t.name}”`);
 }
@@ -116,7 +116,7 @@ function createLinkInverse(t,f){
 }
 function removeLinkInverse(f){const inv=FIELDS.get(f.options?.inverseFieldId);if(!inv)return;const tt=S.tables.get(FTABLE.get(inv.id));if(tt)setFields(tt.id,tt.fields.filter(x=>x.id!==inv.id));}
 function createField(tid,def,{viewId,ref,side}={}){
-  const t=S.tables.get(tid);if(!t||!guard())return null;
+  const t=S.tables.get(tid);if(!t||!guard())return null;txLabel('add field');
   const f={id:uid('fld'),name:def.name,type:def.type,options:clone(def.options)||{}};
   if(def.desc)f.desc=def.desc;
   if(f.type==='link'&&f.options.tableId){f.options.inverseFieldId=def.noInverse?null:createLinkInverse(t,f);}
@@ -163,6 +163,7 @@ async function deleteField(tid,fid){
   if(fid===t.primaryFieldId){toast('The primary field can’t be deleted.');return;}
   const inv=f.type==='link'?FIELDS.get(f.options?.inverseFieldId):null;
   if(!await confirmDialog({title:`Delete field “${f.name}”?`,body:inv?`Its paired field “${inv.name}” in ${S.tables.get(FTABLE.get(inv.id))?.name} is deleted too.`:'Its values in every record are removed from view. Lookups, rollups and formulas that use it will stop working.',ok:'Delete field',danger:true}))return;
+  txLabel('delete field');
   if(inv)removeLinkInverse(f);
   setFields(tid,S.tables.get(tid).fields.filter(x=>x.id!==fid));
   toast(`Deleted field “${f.name}”`);
@@ -186,7 +187,7 @@ function viewDefaults(t,type){
   return cfg;
 }
 function addView(tid,type){
-  if(!guard())return;const t=S.tables.get(tid);const vs=viewsOf(tid);
+  if(!guard())return;txLabel('create view');const t=S.tables.get(tid);const vs=viewsOf(tid);
   const name=uniqueName(vs.map(v=>v.name),VT[type].label+(type==='grid'?' view':''));
   const vid=uid('viw');
   put('views',vid,{tableId:tid,name,type,order:(vs.at(-1)?.order||0)+1,...viewDefaults(t,type)});
@@ -198,12 +199,12 @@ function updateView(vid,partial){
   patch('views',vid,partial,{local:!S.canWrite});
 }
 async function renameView(vid){const v=S.views.get(vid);if(!v)return;if(U.side&&$(`#side [data-vid="${CSS.escape(vid)}"]`)){U.renaming=vid;renderSide();return;}const n=await promptDialog({title:'Rename view',value:v.name});if(n&&n.trim())updateView(vid,{name:n.trim()});}
-function duplicateView(vid){if(!guard())return;const v=S.views.get(vid);if(!v)return;const {id,...rest}=clone(v);const nid=uid('viw');const vs=viewsOf(v.tableId);put('views',nid,{...rest,name:uniqueName(vs.map(x=>x.name),v.name+' copy'),order:(v.order||0)+0.5});go(nid);}
+function duplicateView(vid){if(!guard())return;txLabel('duplicate view');const v=S.views.get(vid);if(!v)return;const {id,...rest}=clone(v);const nid=uid('viw');const vs=viewsOf(v.tableId);put('views',nid,{...rest,name:uniqueName(vs.map(x=>x.name),v.name+' copy'),order:(v.order||0)+0.5});go(nid);}
 async function deleteView(vid){
   const v=S.views.get(vid);if(!v||!guard())return;
   if(viewsOf(v.tableId).length<=1){toast('A table needs at least one view.');return;}
   if(!await confirmDialog({title:`Delete view “${v.name}”?`,body:'The records stay in the table. Only this view’s filters, sorts and layout are removed.',ok:'Delete view',danger:true}))return;
-  remove('views',vid);
+  txLabel('delete view');remove('views',vid);
   if(U.viewId===vid)go(viewsOf(v.tableId)[0]?.id);
 }
 function go(vid){

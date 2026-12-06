@@ -18,8 +18,9 @@ document.addEventListener('keydown',e=>{
 });
 // clicking anywhere outside the grid (sidebar, toolbar, empty space) deselects the active cell
 document.addEventListener('pointerdown',e=>{
-  if(!U.active)return;const tg=e.target;
-  if(tg.closest?.('.g-sc,#layer,#layer-modal,.g-ed'))return;
+  if(!U.active)return;
+  // composedPath is fixed at dispatch, so it still holds the grid even if the grid repainted and detached the target
+  if(e.composedPath().some(n=>n.matches?.('.g-sc,#layer,#layer-modal,.g-ed')))return;
   if(G.ed)commitEditor(true);clearActive();
 });
 document.addEventListener('paste',e=>{
