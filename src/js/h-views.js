@@ -58,7 +58,7 @@ function choiceMenu(anchor,fid,cid){
     {icon:'pencil-simple',label:'Rename option',fn:async()=>{const n=await promptDialog({title:'Rename option',value:c.name});if(n&&n.trim())updateField(tid,fid,{options:{...f.options,choices:f.options.choices.map(x=>x.id===cid?{...x,name:n.trim()}:x)}});}},
     {icon:'palette',label:'Change color',fn:()=>{const el=openPop(anchor,`<div class="pop-pad"><div class="fe-pal" style="margin:0;background:none">${COLORS.map(k=>`<button class="c-${k}${c.color===k?' on':''}" data-c="${k}" aria-label="${k}"></button>`).join('')}</div></div>`);el.addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b)return;const ff=FIELDS.get(fid);updateField(tid,fid,{options:{...ff.options,choices:ff.options.choices.map(x=>x.id===cid?{...x,color:b.dataset.c}:x)}});closePop();});}},
     {sep:true},
-    {icon:'trash',label:'Delete option',danger:true,fn:async()=>{if(await confirmDialog({title:`Delete option “${c.name}”?`,body:'Records with this option move to Uncategorized.',ok:'Delete option',danger:true}))updateField(tid,fid,{options:{...f.options,choices:f.options.choices.filter(x=>x.id!==cid)}});}},
+    {icon:'trash',label:'Delete option',danger:true,fn:async()=>{if(await confirmDialog({title:`Delete option “${c.name}”?`,body:'Records with this option move to Uncategorized. You can undo this.',ok:'Delete option',danger:true}))updateField(tid,fid,{options:{...f.options,choices:f.options.choices.filter(x=>x.id!==cid)}});}},
   ]);
 }
 
