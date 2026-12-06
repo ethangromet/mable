@@ -27,7 +27,7 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
     switch(D.type){
       case 'singleSelect':case 'multipleSelect':{
         const ch=o.choices||(o.choices=[]);
-        return `<div class="fe-chs">${ch.map((c,i)=>`<div class="fe-ch" data-ci="${i}"><button class="fe-cdot c-${esc(c.color)}" data-act="fe-pal" aria-label="Change color"><span></span></button><input class="inp" data-cn="${i}" value="${esc(c.name)}" placeholder="Option name" aria-label="Option name"><button class="ibtn" data-act="fe-chdel" aria-label="Remove option">${ic('x')}</button></div>${pal===i?`<div class="fe-pal">${COLORS.map(k=>`<button class="c-${k}${c.color===k?' on':''}" data-act="fe-color" data-c="${k}" data-ci="${i}" aria-label="${k}"></button>`).join('')}</div>`:''}`).join('')}</div><button class="pop-add" data-act="fe-chadd">${ic('plus')} Add option</button>${ch.length>1?`<button class="pop-add" data-act="fe-chsort" style="color:var(--ink2)">${ic('sort-ascending')} Sort A → Z</button>`:''}`;
+        return `<div class="fe-chs">${ch.map((c,i)=>`<div class="fe-ch" data-ci="${i}">${ch.length>1?`<span class="fe-chg" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}<button class="fe-cdot c-${esc(c.color)}" data-act="fe-pal" aria-label="Change color"><span></span></button><input class="inp" data-cn="${i}" value="${esc(c.name)}" placeholder="Option name" aria-label="Option name"><button class="ibtn" data-act="fe-chdel" aria-label="Remove option">${ic('x')}</button></div>${pal===i?`<div class="fe-pal">${COLORS.map(k=>`<button class="c-${k}${c.color===k?' on':''}" data-act="fe-color" data-c="${k}" data-ci="${i}" aria-label="${k}"></button>`).join('')}</div>`:''}`).join('')}</div><button class="pop-add" data-act="fe-chadd">${ic('plus')} Add option</button>${ch.length>1?`<button class="pop-add" data-act="fe-chsort" style="color:var(--ink2)">${ic('sort-ascending')} Sort A → Z</button>`:''}`;
       }
       case 'number':case 'percent':return `<label class="lbl">Precision</label>${selHTML('precision',PRECISION,o.precision??0,'data-num')}`;
       case 'currency':return `<div style="display:grid;grid-template-columns:90px 1fr;gap:8px"><div><label class="lbl">Symbol</label><input class="inp wide" data-o="symbol" value="${esc(o.symbol??'$')}" maxlength="4"></div><div><label class="lbl">Precision</label>${selHTML('precision',PRECISION,o.precision??2,'data-num')}</div></div>`;
@@ -79,6 +79,26 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
     D.options[k]=x.hasAttribute('data-num')?+x.value:(x.value||null);
     if(x.hasAttribute('data-reset'))D.options.fieldId=null;
     if(['tableId','linkFieldId','format'].includes(k)||x.hasAttribute('data-reset'))paint();
+  });
+  // drag the six-dot handle to reorder options; rows move live and the order is written on drop
+  wrap.addEventListener('pointerdown',e=>{
+    const g=e.target.closest('.fe-chg');if(!g||e.button!==0)return;e.preventDefault();
+    if(pal>=0){pal=-1;paint();}
+    const from=+g.closest('[data-ci]').dataset.ci;const box=$('.fe-chs',wrap);const row=box.querySelector(`[data-ci="${from}"]`);if(!row)return;
+    row.classList.add('dragging');document.body.classList.add('is-dragging');
+    const move=ev=>{
+      const rows=[...box.querySelectorAll('.fe-ch')].filter(r=>r!==row);
+      const before=rows.find(r=>{const b=r.getBoundingClientRect();return ev.clientY<b.top+b.height/2;});
+      if(before){if(before.previousElementSibling!==row)box.insertBefore(row,before);}else if(box.lastElementChild!==row)box.appendChild(row);
+    };
+    const up=()=>{
+      removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+      row.classList.remove('dragging');document.body.classList.remove('is-dragging');
+      const to=[...box.querySelectorAll('.fe-ch')].indexOf(row);
+      if(to>=0&&to!==from){const ch=D.options.choices;const [c]=ch.splice(from,1);ch.splice(to,0,c);}
+      paint();
+    };
+    addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
   });
   wrap.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&e.target.matches('[data-name]')){e.preventDefault();save();}
