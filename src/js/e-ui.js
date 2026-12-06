@@ -48,7 +48,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 addEventListener('resize',()=>repositionPop());
 function openMenu(anchor,items,opts={}){
-  const html=items.map((it,i)=>it.sep?'<div class="menu-sep"></div>':it.head?`<div class="menu-h">${esc(it.head)}</div>`:`<button class="menu-i${it.danger?' danger':''}" data-i="${i}" ${it.disabled?'disabled':''}>${it.icon?ic(it.icon):''}<span>${esc(it.label)}</span>${it.checked?ic('check','mk'):''}</button>`).join('');
+  const html=items.map((it,i)=>it.sep?'<div class="menu-sep"></div>':it.head?`<div class="menu-h">${esc(it.head)}</div>`:`<button class="menu-i${it.danger?' danger':''}" data-i="${i}" ${it.disabled?'disabled':''}>${it.icon?(it.color?`<span class="vt-ic" style="color:${it.color}">${ic(it.icon)}</span>`:ic(it.icon)):''}<span>${esc(it.label)}</span>${it.checked?ic('check','mk'):''}</button>`).join('');
   const el=openPop(anchor,html,{cls:'menu',...opts});
   el.addEventListener('click',e=>{const b=e.target.closest('.menu-i');if(!b||b.disabled)return;const it=items[+b.dataset.i];closePop();it.fn?.();});
   return el;

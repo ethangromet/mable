@@ -197,7 +197,7 @@ function updateView(vid,partial){
   if(v.tmp){if(!S.canWrite){Object.assign(TMP_VIEW,deepMerge(TMP_VIEW,partial));scheduleRender();return;}const nid=uid('viw');const {id,tmp,...rest}=v;put('views',nid,deepMerge(rest,partial));TMP_VIEW=null;go(nid);return;}
   patch('views',vid,partial,{local:!S.canWrite});
 }
-async function renameView(vid){const v=S.views.get(vid);if(!v)return;const n=await promptDialog({title:'Rename view',value:v.name});if(n&&n.trim())updateView(vid,{name:n.trim()});}
+async function renameView(vid){const v=S.views.get(vid);if(!v)return;if(U.side&&$(`#side [data-vid="${CSS.escape(vid)}"]`)){U.renaming=vid;renderSide();return;}const n=await promptDialog({title:'Rename view',value:v.name});if(n&&n.trim())updateView(vid,{name:n.trim()});}
 function duplicateView(vid){if(!guard())return;const v=S.views.get(vid);if(!v)return;const {id,...rest}=clone(v);const nid=uid('viw');const vs=viewsOf(v.tableId);put('views',nid,{...rest,name:uniqueName(vs.map(x=>x.name),v.name+' copy'),order:(v.order||0)+0.5});go(nid);}
 async function deleteView(vid){
   const v=S.views.get(vid);if(!v||!guard())return;

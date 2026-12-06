@@ -6,6 +6,7 @@ function colW(v,f,t){return v.widths?.[f.id]||(f.id===t.primaryFieldId?240:180);
 VIEWS.grid={
   mount(el){
     el.innerHTML=`<div class="grid"><div class="g-sc" tabindex="-1"><div class="g-cv"><div class="g-head"></div><div class="g-spacer"></div><div class="g-foot"></div><div class="g-rows"></div></div></div></div>`;
+    el.style.setProperty('--rn',RN_W+'px');// row-number width lives in one place: RN_W
     G.sc=$('.g-sc',el);G.cv=$('.g-cv',el);G.head=$('.g-head',el);G.rows=$('.g-rows',el);G.foot=$('.g-foot',el);G.spacer=$('.g-spacer',el);G.range=null;G.ed=null;
     bindGrid();
   },
@@ -44,10 +45,11 @@ function gridCompute(){
 }
 function gridHead(){
   const v=G.v,t=G.t;const allSel=G.recs.length>0&&G.recs.every(r=>U.sel.has(r.id));
-  const sorted=new Set((v.sorts||[]).map(s=>s.fieldId)),filtered=new Set((v.filters?.items||[]).map(s=>s.fieldId));
+  const sorted=new Set((v.sorts||[]).map(s=>s.fieldId)),filtered=new Set((v.filters?.items||[]).map(s=>s.fieldId)),grouped=new Set((v.groups||[]).map(s=>s.fieldId));
+  G.tint={};for(const f of G.cols)G.tint[f.id]=grouped.has(f.id)?' t-group':sorted.has(f.id)?' t-sort':filtered.has(f.id)?' t-filter':'';
   let h=`<div class="g-hrow" style="width:${G.totalW}px"><div class="g-hc g-rn sticky0">${S.canWrite?`<input type="checkbox" class="g-all" ${allSel?'checked':''} aria-label="Select all records">`:''}</div>`;
   G.cols.forEach((f,i)=>{const w=colW(v,f,t),prim=i===0;
-    h+=`<div class="g-hc${prim?' prim sticky1':''}${sorted.has(f.id)?' is-sorted':''}${filtered.has(f.id)?' is-filtered':''}" data-f="${esc(f.id)}" style="width:${w}px${prim?';left:'+RN_W+'px':''}"${f.desc?` title="${esc(f.desc)}"`:''}>${ic(FT[f.type]?.icon||'question')}<span class="g-hn">${esc(f.name)}</span>${f.desc?ic('info','g-hi'):''}<button class="g-hm" data-act="field-menu" aria-label="Field options for ${esc(f.name)}">${ic('caret-down')}</button>${S.canWrite?'<span class="g-rs"></span>':''}</div>`;});
+    h+=`<div class="g-hc${prim?' prim sticky1':''}${G.tint[f.id]}" data-f="${esc(f.id)}" style="width:${w}px${prim?';left:'+RN_W+'px':''}"${f.desc?` title="${esc(f.desc)}"`:''}>${ic(FT[f.type]?.icon||'question')}<span class="g-hn">${esc(f.name)}</span>${f.desc?ic('info','g-hi'):''}<button class="g-hm" data-act="field-menu" aria-label="Field options for ${esc(f.name)}">${ic('caret-down')}</button>${S.canWrite?'<span class="g-rs"></span>':''}</div>`;});
   if(S.canWrite)h+=`<div class="g-hc g-hadd" data-act="add-field" style="width:${ADD_W}px" role="button" aria-label="Add field" title="Add field">${ic('plus')}</div>`;
   setHTML(G.head,h+'</div>');
 }
@@ -74,7 +76,7 @@ function summary(fn,recs,f){
 }
 function gridFoot(){
   const v=G.v,t=G.t,recs=G.recs;
-  let h=`<div class="g-frow" style="width:${G.totalW}px"><div class="g-fc g-fcount sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${recs.length} record${recs.length===1?'':'s'}</div>`;
+  let h=`<div class="g-frow" style="width:${G.totalW}px"><div class="g-fc g-fcount sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${S.canWrite?`<button class="g-fab" data-act="add-row-end" title="Add record" aria-label="Add record">${ic('plus')}</button>`:''}<span>${recs.length} record${recs.length===1?'':'s'}</span></div>`;
   G.cols.forEach((f,i)=>{if(!i)return;const fn=v.summaries?.[f.id];h+=`<div class="g-fc" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px">${fn&&fn!=='none'?`<span>${esc(SUMS[fn]||'')}</span><span class="g-fv">${esc(summary(fn,recs,f))}</span>`:`<span class="g-fh">Summarize ${ic('caret-down')}</span>`}</div>`;});
   setHTML(G.foot,h+'</div>');
 }
@@ -94,11 +96,11 @@ function itemHTML(it,idx){
   if(it.k==='r'){
     const r=it.rec,sel=U.sel.has(r.id),act=U.active&&U.active.rid===r.id;const color=rowColor(v,r);
     let h=`<div class="g-row${sel?' sel':''}" data-r="${esc(r.id)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-c g-rn sticky0">${canDragRows()?`<span class="g-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}${color?`<span class="g-color" style="background:var(--s-${color})"></span>`:''}<span class="g-num">${it.i}</span>${S.canWrite?`<input type="checkbox" class="g-chk" ${sel?'checked':''} aria-label="Select record">`:''}<button class="g-exp" data-act="expand" aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button></div>`;
-    G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${cellHTML(r,f,'grid')}</div>`;});
+    G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}${G.tint?.[f.id]||''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${cellHTML(r,f,'grid')}</div>`;});
     return h+'</div>';
   }
   if(it.k==='a')return `<div class="g-add" data-act="add-row" data-i="${idx}" style="top:${it.y}px;height:${it.h}px;width:${W}px" title="Add record"><div class="g-add-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${ic('plus')}</div></div>`;
-  return `<div class="g-grp d${it.depth}" data-path="${esc(it.path)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-grp-in sticky0"><span class="g-grp-t">${ic(it.col?'caret-right':'caret-down')}</span><div class="g-grp-lbl"><span class="g-grp-fn">${esc(it.f.name)}</span><span class="g-grp-v">${groupLabel(it.gr.rep,it.f,it.gr.key)}</span></div><span class="g-grp-n">Count <b>${it.count}</b></span></div></div>`;
+  return `<div class="g-grp d${it.depth}" data-path="${esc(it.path)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-grp-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px"><span class="g-grp-t">${ic(it.col?'caret-right':'caret-down')}</span><div class="g-grp-lbl"><span class="g-grp-fn">${esc(it.f.name)}</span><span class="g-grp-v">${groupLabel(it.gr.rep,it.f,it.gr.key)}</span></div><span class="g-grp-n" title="${it.count} record${it.count===1?'':'s'}">${it.count}</span></div></div>`;
 }
 const cellEl=(rid,fid)=>G.rows?.querySelector(`.g-row[data-r="${CSS.escape(rid)}"] .g-c[data-f="${CSS.escape(fid)}"]`);
 function setActive(rid,fid,scroll){
@@ -200,6 +202,7 @@ function gridClick(e){
   const tg=e.target;const ab=tg.closest('[data-act]');const act=ab?.dataset.act;
   if(act==='expand'){openRecord(tg.closest('.g-row').dataset.r,{list:G.recs.map(r=>r.id)});return;}
   if(act==='add-row'){addRowFromGrid(G.items[+ab.dataset.i]?.preset||{});return;}
+  if(act==='add-row-end'){const last=[...G.items].reverse().find(x=>x.k==='a');addRowFromGrid(last?.preset||{});return;}
   if(act==='field-menu'){const hc=tg.closest('.g-hc');togglePop(ab,()=>fieldMenu(ab,hc.dataset.f));return;}
   if(act==='add-field'){openFieldEditor(ab,{tableId:G.t.id,viewId:G.v.id});return;}
   const grp=tg.closest('.g-grp');if(grp){const k=G.v.id+grp.dataset.path;U.collapsed.has(k)?U.collapsed.delete(k):U.collapsed.add(k);gridCompute();gridPaint(true);return;}
