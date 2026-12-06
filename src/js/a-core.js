@@ -119,8 +119,8 @@ function defaultOptions(type){
 }
 
 // ===== State =====
-const S={tables:new Map(),views:new Map(),records:new Map(),comments:new Map(),meta:{name:'Untitled base',color:'blue'},byTable:new Map(),mode:'loading',canWrite:true,loaded:false};
-const U={tableId:null,viewId:null,side:innerWidth>900,search:'',viewQ:'',active:null,sel:new Set(),collapsed:new Set(),pinned:new Set(),undo:[],redo:[],cal:{},tl:{},showHidden:false,showComments:innerWidth>1100,formDraft:{},formDone:{}};
+const S={tables:new Map(),views:new Map(),records:new Map(),comments:new Map(),meta:new Map(),byTable:new Map(),mode:'loading',canWrite:true,loaded:false};
+const U={baseId:null,home:false,tableId:null,viewId:null,side:innerWidth>900,search:'',viewQ:'',active:null,sel:new Set(),collapsed:new Set(),pinned:new Set(),undo:[],redo:[],cal:{},tl:{},showHidden:false,showComments:innerWidth>1100,formDraft:{},formDone:{}};
 const FIELDS=new Map(),FTABLE=new Map();
 let CACHE=new Map(),KIND_CACHE=new Map(),BYT_DIRTY=true;
 function reindexFields(){FIELDS.clear();FTABLE.clear();for(const t of S.tables.values())for(const f of t.fields||[]){FIELDS.set(f.id,f);FTABLE.set(f.id,t.id);}}
@@ -131,7 +131,12 @@ function rebuildByTable(){
   S.byTable=bt;BYT_DIRTY=false;
 }
 function recsOf(tid){if(BYT_DIRTY)rebuildByTable();return S.byTable.get(tid)||[];}
-const tablesSorted=()=>[...S.tables.values()].sort((a,b)=>(a.order??0)-(b.order??0)||cmpText(a.name,b.name));
+// ----- bases: each doc in the meta collection is a base; a table's b names its base (tables written before bases existed belong to 'base') -----
+const DEFAULT_BASE='base';
+const baseOf=t=>t?.b||DEFAULT_BASE;
+const curBase=()=>S.meta.get(U.baseId)||{name:'Untitled base',color:'blue'};
+const basesSorted=()=>[...S.meta.values()].sort((a,b)=>(a.order??0)-(b.order??0)||cmpText(a.name||'',b.name||''));
+const tablesSorted=()=>[...S.tables.values()].filter(t=>baseOf(t)===U.baseId).sort((a,b)=>(a.order??0)-(b.order??0)||cmpText(a.name,b.name));
 const viewsOf=tid=>[...S.views.values()].filter(v=>v.tableId===tid).sort((a,b)=>(a.order??0)-(b.order??0)||cmpText(a.name,b.name));
 const curTable=()=>S.tables.get(U.tableId);
 let TMP_VIEW=null;

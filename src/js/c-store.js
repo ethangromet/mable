@@ -31,7 +31,7 @@ const P=(coll,id)=>coll+'/'+id;
 // Undo and redo patch back only the keys that step changed, so other people's edits to the same document survive.
 let TX=null,TX_OFF=0;
 const JOURNAL_SKIP=new Set(['comments']);
-const docOf=(coll,id)=>{const d=coll==='meta'?S.meta:S[coll].get(id);return d?clone(d):null;};
+const docOf=(coll,id)=>{const d=S[coll].get(id);return d?clone(d):null;};
 const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
 function txOpen(){if(!TX){TX={docs:new Map(),label:null};setTimeout(txClose,0);}return TX;}
 function txLabel(label){if(TX_OFF)return;const t=txOpen();t.label=t.label||label;}
@@ -64,7 +64,7 @@ function applySnapshots(docs,dir){
     for(const d of list){
       const want=d[dir],had=d[dir==='before'?'after':'before'],cur=docOf(d.coll,d.id);
       if(!want){if(cur)remove(d.coll,d.id);continue;}
-      if(!cur||d.coll==='meta'){put(d.coll,d.id,cur&&d.coll==='meta'?deepMerge(cur,diffPatch(had,want)):want);continue;}
+      if(!cur){put(d.coll,d.id,want);continue;}
       const p=diffPatch(had,want);if(Object.keys(p).length)patch(d.coll,d.id,p);
     }
   }finally{TX_OFF--;}
@@ -72,7 +72,7 @@ function applySnapshots(docs,dir){
 function put(coll,id,data,{local=false}={}){
   if(!local)txNote(coll,id);
   const body=clone(data);delete body.id;
-  if(coll==='meta')S.meta={...body};else S[coll].set(id,{id,...body});
+  S[coll].set(id,{id,...body});
   if(DB&&!local)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).set(body),'set');
   changed(coll);
 }
@@ -84,7 +84,7 @@ function patch(coll,id,partial,{local=false}={}){
   if(DB&&!local)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).update(body),'update');
   changed(coll);
 }
-function remove(coll,id){if(!S[coll].has(id))return;txNote(coll,id);S[coll].delete(id);if(DB)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).delete(),'delete');changed(coll);}
+function remove(coll,id){if(!S[coll]?.has(id))return;txNote(coll,id);S[coll].delete(id);if(DB)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).delete(),'delete');changed(coll);}
 function setSync(){
   const el=$('#sync');if(!el)return;
   el.textContent=S.mode==='local'?'Preview: changes are not saved':!S.canWrite?'Read only':PENDING>0?'Saving…':S.mode==='db'?'All changes saved':'';
@@ -95,7 +95,7 @@ function startDb(){
   const timer=setTimeout(()=>{if(!S.loaded)banner('The base can’t be reached yet. It will appear as soon as the connection returns.');},10000);
   const done=n=>{need.delete(n);if(!need.size&&!S.loaded){S.loaded=true;clearTimeout(timer);banner(null);changed('tables');}};
   const fail=(n,err)=>{console.warn(n,err);done(n);if(err?.code==='revoked'){S.canWrite=false;banner('This view lost its connection to the base. Reload to reconnect.');}};
-  for(const coll of ['tables','views','records','comments']){
+  for(const coll of ['tables','views','records','comments','meta']){
     DB.collection(coll).onSnapshot(snap=>{
       const m=S[coll];
       for(const ch of snap.docChanges()){if(ch.type==='removed')m.delete(ch.doc.id);else m.set(ch.doc.id,{id:ch.doc.id,...ch.doc.data()});}
@@ -103,11 +103,10 @@ function startDb(){
       changed(coll);
     },err=>fail(coll,err));
   }
-  DB.doc('meta/base').onSnapshot(s=>{if(s.exists)S.meta={...S.meta,...s.data()};if(!s.metadata.fromCache)done('meta');changed('meta');},err=>fail('meta',err));
 }
 async function startLocal(msg){
   S.mode='local';
-  try{const r=await fetch('seed.json');const seed=await r.json();S.meta={...seed.meta};for(const t of seed.tables)S.tables.set(t.id,t);for(const v of seed.views)S.views.set(v.id,v);for(const x of seed.records)S.records.set(x.id,x);}
+  try{const r=await fetch('seed.json');const seed=await r.json();S.meta.set(DEFAULT_BASE,{id:DEFAULT_BASE,...seed.meta});for(const t of seed.tables)S.tables.set(t.id,t);for(const v of seed.views)S.views.set(v.id,v);for(const x of seed.records)S.records.set(x.id,x);}
   catch(e){console.warn('no sample data',e);}
   S.loaded=true;changed('tables');setSync();
   if(msg)banner(msg);

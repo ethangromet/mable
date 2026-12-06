@@ -86,8 +86,8 @@ function addTable(name){
   const f1={id:uid('fld'),name:'Name',type:'text',options:{}};
   const f2={id:uid('fld'),name:'Notes',type:'longText',options:{}};
   const f3={id:uid('fld'),name:'Status',type:'singleSelect',options:{choices:[{id:uid('sel'),name:'Todo',color:'red'},{id:uid('sel'),name:'In progress',color:'yellow'},{id:uid('sel'),name:'Done',color:'green'}]}};
-  const order=Math.max(0,...[...S.tables.values()].map(t=>t.order||0))+1;
-  put('tables',tid,{name:uniqueName([...S.tables.values()].map(t=>t.name),name||'Table'),order,primaryFieldId:f1.id,fields:[f1,f2,f3]});
+  const sib=tablesSorted();const order=Math.max(0,...sib.map(t=>t.order||0))+1;
+  put('tables',tid,{b:U.baseId||DEFAULT_BASE,name:uniqueName(sib.map(t=>t.name),name||'Table'),order,primaryFieldId:f1.id,fields:[f1,f2,f3]});
   const vid=uid('viw');put('views',vid,{tableId:tid,name:'Grid view',type:'grid',order:1});
   const ts=nowIso();for(let i=0;i<3;i++)put('records',uid('rec'),{t:tid,c:{},ct:ts,mt:ts,n:i+1,o:i+1});
   go(vid);
@@ -95,7 +95,7 @@ function addTable(name){
 async function renameTable(tid){const t=S.tables.get(tid);const n=await promptDialog({title:'Rename table',value:t.name});if(n&&n.trim()&&n!==t.name){txLabel('rename table');patch('tables',tid,{name:n.trim()});}}
 async function deleteTable(tid){
   const t=S.tables.get(tid);if(!t||!guard())return;
-  if(S.tables.size<=1){toast('A base needs at least one table.');return;}
+  if(tablesSorted().length<=1){toast('A base needs at least one table.');return;}
   const n=recsOf(tid).length;
   if(!await confirmDialog({title:`Delete “${t.name}”?`,body:`This deletes the table, its ${n} record${n===1?'':'s'} and its views. Link fields in other tables that point here are removed too. You can undo this.`,ok:'Delete table',danger:true}))return;
   txLabel('delete table');
@@ -209,7 +209,7 @@ async function deleteView(vid){
 }
 function go(vid){
   if(!vid)return;const v=S.views.get(vid);
-  U.viewId=vid;if(v)U.tableId=v.tableId;
+  U.home=false;U.viewId=vid;if(v){U.tableId=v.tableId;U.baseId=baseOf(S.tables.get(v.tableId));remember('tc-lastview',U.baseId,vid);}
   U.active=null;U.sel.clear();U.pinned.clear();U.search='';
   const si=$('#search-in');if(si){si.value='';$('.search')?.classList.remove('open');}
   try{if(location.hash.slice(1)!==vid)history.replaceState(null,'','#'+vid);}catch{try{location.hash=vid;}catch{}}
