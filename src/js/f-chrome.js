@@ -40,7 +40,7 @@ function renderAll(){
   ensureRoute();
   const home=U.home;document.body.classList.toggle('at-home',home);
   document.documentElement.style.setProperty('--base',home?BASE_HEX.blue:(BASE_HEX[curBase().color]||BASE_HEX.blue));
-  document.title=home?'Home · Tablecraft':(curBase().name||'Tablecraft')+(curTable()?' · '+curTable().name:'');
+  document.title=home?'Home · '+BRAND:(curBase().name||BRAND)+(curTable()?' · '+curTable().name:'');
   renderTop();
   if(home)renderHome();else{renderTabs();renderSide();renderBar();renderView();}
   for(const m of MODALS)m.refresh?.();
@@ -56,8 +56,7 @@ function themeMenu(anchor){
 }
 applyTheme();
 function renderTop(){
-  setHTML($('#top'),`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${ic('squares-four')}</button>
-  ${U.home?`<span class="base-name home-t">Tablecraft</span>`:`<button class="base-name" data-act="base-menu"><span>${esc(curBase().name||'Untitled base')}</span>${ic('caret-down')}</button>`}
+  setHTML($('#top'),`${U.home?`<span class="lockup" aria-label="${BRAND}">${logoSVG()}<span class="lockup-t">${BRAND}</span></span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button><button class="base-name" data-act="base-menu"><span>${esc(curBase().name||'Untitled base')}</span>${ic('caret-down')}</button>`}
   <div class="top-sp"></div><span class="sync" id="sync"></span>
   <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('arrow-counter-clockwise')}</button>
   <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('arrow-clockwise')}</button>
@@ -111,7 +110,7 @@ function renderHome(){
   const op=recall('tc-opened');const bs=basesSorted().sort((a,b)=>(op[b.id]||0)-(op[a.id]||0)||(a.order??0)-(b.order??0));
   setHTML(el,`<div class="home-in"><div class="home-h"><h1>Home</h1></div>
   ${bs.length?`<div class="home-grid">${bs.map(b=>`<div class="bcard" data-bid="${esc(b.id)}" role="button" tabindex="0"><span class="bcard-ic" style="background:${BASE_HEX[b.color]||BASE_HEX.blue}">${esc(initials(b.name))}</span><span class="bcard-t"><span class="bcard-n">${esc(b.name||'Untitled base')}</span><span class="bcard-s">${esc(ago(op[b.id]))}</span></span><button class="bcard-m" data-act="base-card-menu" aria-label="Base options">${ic('dots-three')}</button></div>`).join('')}</div>`
-  :`<div class="empty">${ic('squares-four','ph-big')}<h2>No bases yet</h2><p>A base holds related tables, like a project tracker or a content calendar.${S.canWrite?' Use the + button to create one.':''}</p></div>`}</div>${S.canWrite?`<button class="home-fab" data-act="new-base" title="Create base" aria-label="Create base">${ic('plus')}</button>`:''}`);
+  :`<div class="empty">${logoSVG('tm-logo big')}<h2>No bases yet</h2><p>A base holds related tables, like a project tracker or a content calendar.${S.canWrite?' Use the + button to create one.':''}</p></div>`}</div>${S.canWrite?`<button class="home-fab" data-act="new-base" title="Create base" aria-label="Create base">${ic('plus')}</button>`:''}`);
 }
 let VIEW_KEY=null;
 function renderView(){
@@ -151,7 +150,7 @@ function baseMenu(anchor,bid=U.baseId,{onHome=false}={}){
     !onHome&&{icon:'download-simple',label:'Download this view as CSV',fn:()=>exportCSV()},
     !onHome&&{icon:'copy',label:'Copy this view as CSV',fn:()=>exportCSV(true)},
     !onHome&&{sep:true},
-    !onHome&&{icon:'squares-four',label:'All bases',fn:goHome},
+    !onHome&&{icon:'house',label:'All bases',fn:goHome},
     !onHome&&{icon:'keyboard',label:'Keyboard shortcuts',fn:showHelp},
     onHome&&S.canWrite&&{sep:true},
     onHome&&S.canWrite&&{icon:'trash',label:'Delete base',danger:true,fn:()=>deleteBase(bid)},
