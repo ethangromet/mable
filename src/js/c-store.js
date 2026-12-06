@@ -25,7 +25,52 @@ function onWriteError(e,kind){
 function deepMerge(a,b){const out={...a};for(const k in b){const bv=b[k];if(bv&&typeof bv==='object'&&!Array.isArray(bv)&&a&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))out[k]=deepMerge(a[k],bv);else out[k]=bv;}return out;}
 function changed(coll){if(coll==='tables')reindexFields();BYT_DIRTY=true;CACHE=new Map();KIND_CACHE=new Map();scheduleRender();}
 const P=(coll,id)=>coll+'/'+id;
+// ----- undo journal -----
+// Every local write (put/patch/remove) notes the document's state before it. All writes made in one task
+// (one click, drop, keypress or dialog answer) close together as one undo step holding before/after snapshots.
+// Undo and redo patch back only the keys that step changed, so other people's edits to the same document survive.
+let TX=null,TX_OFF=0;
+const JOURNAL_SKIP=new Set(['comments']);
+const docOf=(coll,id)=>{const d=coll==='meta'?S.meta:S[coll].get(id);return d?clone(d):null;};
+const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,kk)=>(o[kk]=x[kk],o),{}):x);
+function txOpen(){if(!TX){TX={docs:new Map(),label:null};setTimeout(txClose,0);}return TX;}
+function txLabel(label){if(TX_OFF)return;const t=txOpen();t.label=t.label||label;}
+function txNote(coll,id){if(TX_OFF||JOURNAL_SKIP.has(coll))return;const t=txOpen();const k=coll+'/'+id;if(!t.docs.has(k))t.docs.set(k,{coll,id,before:docOf(coll,id)});}
+function txClose(){
+  const t=TX;TX=null;if(!t)return;
+  const docs=[];for(const d of t.docs.values()){const after=docOf(d.coll,d.id);if(stable(d.before)!==stable(after))docs.push({...d,after});}
+  if(!docs.length)return;
+  const cs=new Set(docs.map(d=>d.coll));
+  const label=t.label||autoLabel(docs,cs);
+  U.undo.push({docs,label});if(U.undo.length>100)U.undo.shift();U.redo=[];
+}
+// a readable name for an unlabelled step, from what it changed
+const VIEW_KEY_LABEL={sorts:'sort',filters:'filter',groups:'group',hidden:'hide fields',fieldOrder:'reorder fields',widths:'resize field',colorField:'color',colorRules:'color',rowHeight:'row height',name:'rename view',order:'reorder views',summaries:'summary',kanbanField:'stack field',dateField:'date field',startField:'timeline dates',endField:'timeline dates',scale:'timeline scale',coverField:'cover field',form:'form'};
+function autoLabel(docs,cs){
+  if(cs.size===1&&cs.has('views')&&docs.length===1&&docs[0].before&&docs[0].after){const ks=Object.keys(diffPatch(docs[0].before,docs[0].after));for(const k of ks)if(VIEW_KEY_LABEL[k])return VIEW_KEY_LABEL[k];return 'view change';}
+  if(cs.has('tables'))return 'field change';if(cs.has('views'))return 'view change';if(cs.has('meta'))return 'base change';return 'edit';
+}
+// the partial that turns `from` into `to`: changed keys only, nested one object at a time, removed keys become null
+function diffPatch(from,to){
+  const out={};const keys=new Set([...Object.keys(from||{}),...Object.keys(to||{})]);
+  for(const k of keys){if(k==='id')continue;const a=from?.[k],b=to?.[k];if(stable(a)===stable(b))continue;
+    out[k]=b&&typeof b==='object'&&!Array.isArray(b)&&a&&typeof a==='object'&&!Array.isArray(a)?diffPatch(a,b):(b===undefined?null:clone(b));}
+  return out;
+}
+function applySnapshots(docs,dir){
+  TX_OFF++;
+  try{
+    const list=dir==='before'?[...docs].reverse():docs;
+    for(const d of list){
+      const want=d[dir],had=d[dir==='before'?'after':'before'],cur=docOf(d.coll,d.id);
+      if(!want){if(cur)remove(d.coll,d.id);continue;}
+      if(!cur||d.coll==='meta'){put(d.coll,d.id,cur&&d.coll==='meta'?deepMerge(cur,diffPatch(had,want)):want);continue;}
+      const p=diffPatch(had,want);if(Object.keys(p).length)patch(d.coll,d.id,p);
+    }
+  }finally{TX_OFF--;}
+}
 function put(coll,id,data,{local=false}={}){
+  if(!local)txNote(coll,id);
   const body=clone(data);delete body.id;
   if(coll==='meta')S.meta={...body};else S[coll].set(id,{id,...body});
   if(DB&&!local)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).set(body),'set');
@@ -34,11 +79,12 @@ function put(coll,id,data,{local=false}={}){
 function patch(coll,id,partial,{local=false}={}){
   const body=clone(partial);
   const cur=S[coll].get(id);if(!cur)return;
+  if(!local)txNote(coll,id);
   S[coll].set(id,deepMerge(cur,body));
   if(DB&&!local)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).update(body),'update');
   changed(coll);
 }
-function remove(coll,id){S[coll].delete(id);if(DB)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).delete(),'delete');changed(coll);}
+function remove(coll,id){if(!S[coll].has(id))return;txNote(coll,id);S[coll].delete(id);if(DB)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).delete(),'delete');changed(coll);}
 function setSync(){
   const el=$('#sync');if(!el)return;
   el.textContent=S.mode==='local'?'Preview: changes are not saved':!S.canWrite?'Read only':PENDING>0?'Saving…':S.mode==='db'?'All changes saved':'';

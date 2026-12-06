@@ -49,7 +49,7 @@ function renderSide(){
   const vs=viewsOf(t.id).filter(v=>!q||v.name.toLowerCase().includes(q));
   const cur=curView();
   const list=(cur?.tmp?[cur]:[]).concat(vs);
-  setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic" style="color:${VT[v.type]?.color}">${ic(VT[v.type]?.icon||'table')}</span>${U.renaming===v.id?`<input class="side-ren" value="${esc(v.name)}" aria-label="View name" data-vid="${esc(v.id)}">`:`<span class="side-vn">${esc(v.name)}</span>`}${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('dots-three')}</button>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
+  setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic" style="color:${VT[v.type]?.color}">${ic(VT[v.type]?.icon||'table')}</span>${U.renaming===v.id?`<input class="side-ren" value="${esc(v.name)}" aria-label="View name" data-vid="${esc(v.id)}">`:`<span class="side-vn">${esc(v.name)}</span>`}${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('dots-three')}</button>`:''}${S.canWrite&&!v.tmp&&!q?`<span class="side-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
   setHTML($('.side-top',el),S.canWrite?`<button class="side-new" data-act="create-view">${ic('plus')}<span>Create new…</span></button>`:'');
   const ren=$('.side-ren',el);if(ren&&!ren._f){ren._f=true;ren.focus();ren.select();}
 }
@@ -64,7 +64,7 @@ function renderBar(){
   if(!v||!t){setHTML($('#vbar-l'),'');setHTML($('#selbar'),'');return;}
   const vt=VT[v.type]||VT.grid;const tools=[];
   switch(v.type){
-    case 'grid':tools.push(hideBtn(v,t),filterBtn(v),groupBtn(v),sortBtn(v),colorBtn(v),tbBtn('rowheight','arrows-out-line-vertical','Row height'));break;
+    case 'grid':tools.push(hideBtn(v,t),filterBtn(v),groupBtn(v),sortBtn(v),colorBtn(v),`<button class="tb tb-ic" data-act="rowheight" title="Row height" aria-label="Row height">${ic('arrows-out-line-vertical')}</button>`);break;
     case 'kanban':tools.push(tbBtn('cards','sliders-horizontal','Customize cards'),filterBtn(v),sortBtn(v),colorBtn(v));break;
     case 'gallery':tools.push(tbBtn('cards','sliders-horizontal','Customize cards'),filterBtn(v),sortBtn(v),colorBtn(v));break;
     case 'calendar':tools.push(tbBtn('calset','calendar-blank','Date settings'),filterBtn(v),colorBtn(v));break;
@@ -134,7 +134,7 @@ async function exportCSV(copy){
   catch{toast('Couldn’t copy the CSV in this browser');}
 }
 function showHelp(){
-  const rows=[['Move between cells','← → ↑ ↓'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Expand record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
+  const rows=[['Move between cells','← → ↑ ↓'],['Select a range of cells','⇧+Click or ⇧+Arrows'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Expand record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
   const m=openModal(`<div class="help"><h3>Keyboard shortcuts</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1].split(' ').map(k=>/^(or|\/)$/.test(k)?` ${k} `:`<span class="kbd">${esc(k)}</span>`).join('')}</td></tr>`).join('')}</table><div class="dlg-f"><button class="btn" data-a="x">Close</button></div></div>`);
   m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=x]'))closeModal(m);});
 }
@@ -157,11 +157,31 @@ function bindChrome(){
     const a=e.target.closest('[data-act]');
     if(a?.dataset.act==='view-menu'){e.stopPropagation();togglePop(a,()=>viewMenu(a,a.closest('[data-vid]').dataset.vid));return;}
     if(a?.dataset.act==='create-view'){togglePop(a,()=>openMenu(a,Object.entries(VT).map(([k,x])=>(k==='form'?[{sep:true}]:[]).concat({icon:x.icon,color:x.color,label:x.label,fn:()=>addView(U.tableId,k)})).flat()));return;}
-    if(e.target.closest('.side-ren'))return;
+    if(e.target.closest('.side-ren,.side-drag'))return;
     const row=e.target.closest('[data-vid]');if(row)go(row.dataset.vid);
   });
+  // drag a view by its six-dot handle; rows move live, and on drop the views are renumbered to match
+  side.addEventListener('pointerdown',e=>{
+    const g=e.target.closest('.side-drag');if(!g||e.button!==0)return;e.preventDefault();
+    const row=g.closest('[data-vid]'),box=row.parentNode,vid=row.dataset.vid;
+    row.classList.add('dragging');document.body.classList.add('is-dragging');
+    const move=ev=>{
+      const rows=[...box.querySelectorAll('.side-v')].filter(r=>r!==row);
+      const before=rows.find(r=>{const b=r.getBoundingClientRect();return ev.clientY<b.top+b.height/2;});
+      if(before){if(before.previousElementSibling!==row)box.insertBefore(row,before);}else if(box.lastElementChild!==row)box.appendChild(row);
+    };
+    const up=()=>{
+      removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+      row.classList.remove('dragging');document.body.classList.remove('is-dragging');
+      const ids=[...box.querySelectorAll('.side-v')].map(r=>r.dataset.vid).filter(id=>S.views.has(id));
+      const old=viewsOf(U.tableId).map(v=>v.id);const i=ids.indexOf(vid);
+      if(i<0||ids.join()===old.join()){box._h=null;renderSide();return;}
+      txLabel('reorder views');ids.forEach((id,k)=>{if(S.views.get(id).order!==k+1)updateView(id,{order:k+1});});
+    };
+    addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  });
   side.addEventListener('dblclick',e=>{const row=e.target.closest('[data-vid]');if(row&&S.canWrite&&S.views.has(row.dataset.vid))renameView(row.dataset.vid);});
-  const endRename=(inp,save)=>{if(U.renaming!==inp.dataset.vid)return;U.renaming=null;const n=inp.value.trim();if(save&&n&&n!==S.views.get(inp.dataset.vid)?.name)updateView(inp.dataset.vid,{name:n});renderSide();};
+  const endRename=(inp,save)=>{if(U.renaming!==inp.dataset.vid)return;U.renaming=null;const n=inp.value.trim();if(save&&n&&n!==S.views.get(inp.dataset.vid)?.name)txLabel('rename view'),updateView(inp.dataset.vid,{name:n});renderSide();};
   side.addEventListener('keydown',e=>{
     if(e.target.matches('.side-ren')){e.stopPropagation();if(e.key==='Enter')endRename(e.target,true);else if(e.key==='Escape')endRename(e.target,false);return;}
     if(e.key==='Enter'&&e.target.matches('.side-v'))go(e.target.dataset.vid);});

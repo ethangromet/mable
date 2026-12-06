@@ -143,7 +143,7 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
     const def={name,type:D.type,options:o,desc:D.desc.trim()};
     if(old){
       const lossy=old.type!==D.type&&!isComputed(old)&&!FT[D.type].computed&&recsOf(tt.id).some(r=>!isEmptyV(r.c?.[old.id]));
-      if(lossy&&!await confirmDialog({title:`Convert “${old.name}” to ${FT[D.type].label}?`,body:'Values are converted where possible. Values that can’t be converted are cleared, and this can’t be undone.',ok:'Convert field'}))return;
+      if(lossy&&!await confirmDialog({title:`Convert “${old.name}” to ${FT[D.type].label}?`,body:'Values are converted where possible. Values that can’t be converted are cleared. You can undo this.',ok:'Convert field'}))return;
       closePop();saveFieldEdit(tt.id,old.id,def);
     }else{
       closePop();const f=createField(tt.id,def,{viewId,ref,side});

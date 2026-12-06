@@ -39,6 +39,7 @@ function gridCompute(){
     walk(G.recs,0,'',{});
   }
   G.items=items;G.itemsH=y;
+  G.recIt=items.filter(it=>it.k==='r');G.ri=new Map(G.recIt.map((it,i)=>[it.rec.id,i]));G.rng=rangeBounds();
   G.cv.style.width=G.totalW+'px';G.spacer.style.height=(y+48)+'px';G.rows.style.width=G.totalW+'px';
   G.sc.classList.toggle('g-tall',rh>32);
   G.sc.style.setProperty('--lc',rh<=32?1:rh<=56?2:rh<=88?4:6);
@@ -94,22 +95,65 @@ function gridPaint(force){
 function itemHTML(it,idx){
   const v=G.v,t=G.t,W=G.totalW;
   if(it.k==='r'){
-    const r=it.rec,sel=U.sel.has(r.id),act=U.active&&U.active.rid===r.id;const color=rowColor(v,r);
+    const r=it.rec,sel=U.sel.has(r.id),act=U.active&&U.active.rid===r.id,ri=G.ri.get(r.id);const color=rowColor(v,r);
     let h=`<div class="g-row${sel?' is-sel':''}" data-r="${esc(r.id)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-c g-rn sticky0">${canDragRows()?`<span class="g-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}${color?`<span class="g-color" style="background:var(--s-${color})"></span>`:''}<span class="g-num">${it.i}</span>${S.canWrite?`<input type="checkbox" class="g-chk" ${sel?'checked':''} aria-label="Select record">`:''}<button class="g-exp" data-act="expand" aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button></div>`;
-    G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}${G.tint?.[f.id]||''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${cellHTML(r,f,'grid')}</div>`;});
+    G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}${G.tint?.[f.id]||''}${inRng(ri,i)?' in-rng':''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${cellHTML(r,f,'grid')}</div>`;});
     return h+'</div>';
   }
   if(it.k==='a')return `<div class="g-add" data-act="add-row" data-i="${idx}" style="top:${it.y}px;height:${it.h}px;width:${W}px" title="Add record"><div class="g-add-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${ic('plus')}</div></div>`;
   return `<div class="g-grp d${it.depth}" data-path="${esc(it.path)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-grp-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px"><span class="g-grp-t">${ic(it.col?'caret-right':'caret-down')}</span><div class="g-grp-lbl"><span class="g-grp-fn">${esc(it.f.name)}</span><span class="g-grp-v">${groupLabel(it.gr.rep,it.f,it.gr.key)}</span></div><span class="g-grp-n" title="${it.count} record${it.count===1?'':'s'}">${it.count}</span></div></div>`;
 }
+// ----- cell range: U.active is the anchor, U.rangeEnd the far corner (shift-click, shift+arrows, click-drag) -----
+function rangeBounds(){
+  const a=U.active,b=U.rangeEnd;if(!a||!b||!G.ri||!G.cols)return null;
+  const r1=G.ri.get(a.rid),r2=G.ri.get(b.rid),c1=G.cols.findIndex(f=>f.id===a.fid),c2=G.cols.findIndex(f=>f.id===b.fid);
+  if(r1==null||r2==null||c1<0||c2<0||(r1===r2&&c1===c2))return null;
+  return {r1:Math.min(r1,r2),r2:Math.max(r1,r2),c1:Math.min(c1,c2),c2:Math.max(c1,c2)};
+}
+const inRng=(ri,ci)=>{const b=G.rng;return !!b&&ri>=b.r1&&ri<=b.r2&&ci>=b.c1&&ci<=b.c2;};
+function setRangeEnd(rid,fid){U.rangeEnd={rid,fid};G.rng=rangeBounds();if(!G.rng)U.rangeEnd=null;gridPaint(true);}
+function clearRange(){if(!U.rangeEnd&&!G.rng)return;U.rangeEnd=null;G.rng=null;gridPaint(true);}
+function extendRange(dr,dc){
+  const from=U.rangeEnd||U.active;let ri=G.ri.get(from.rid),ci=G.cols.findIndex(f=>f.id===from.fid);if(ri==null||ci<0)return;
+  ri=clamp(ri+dr,0,G.recIt.length-1);ci=clamp(ci+dc,0,G.cols.length-1);
+  const rid=G.recIt[ri].rec.id,fid=G.cols[ci].id;setRangeEnd(rid,fid);scrollToCell(rid,fid);
+}
+// rows of {rec,f} covered by the range, or just the active cell
+function rangeGrid(){
+  const b=G.rng;if(!b){const r=S.records.get(U.active.rid),f=FIELDS.get(U.active.fid);return r&&f?[[{rec:r,f}]]:[];}
+  const out=[];for(let r=b.r1;r<=b.r2;r++){const row=[];for(let c=b.c1;c<=b.c2;c++)row.push({rec:G.recIt[r].rec,f:G.cols[c]});out.push(row);}return out;
+}
+function copyCells(){
+  const g=rangeGrid();const n=g.length*(g[0]?.length||0);if(!n)return;
+  const s=g.map(row=>row.map(x=>disp(x.rec,x.f).replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n');
+  navigator.clipboard?.writeText(s).then(()=>toast(n>1?`Copied ${n} cells`:'Copied cell'),()=>toast('Couldn’t copy in this browser'));
+}
+function clearCells(){
+  if(!S.canWrite||!U.active)return;
+  const list=rangeGrid().flat().filter(x=>!isComputed(x.f)).map(x=>({rid:x.rec.id,fid:x.f.id,value:emptyFor(x.f)}));
+  if(list.length)setCells(list,list.length>1?'clear cells':'clear cell');
+}
+const emptyFor=f=>f.type==='checkbox'?false:(f.type==='link'||f.type==='multipleSelect'||f.type==='attachment')?[]:null;
+function startCellDrag(rid,fid){
+  let moved=false;
+  const mv=ev=>{
+    const el=document.elementFromPoint(ev.clientX,ev.clientY)?.closest?.('.g-row .g-c[data-f]');if(!el)return;
+    const r2=el.parentNode.dataset.r,f2=el.dataset.f;if(!moved&&r2===rid&&f2===fid)return;
+    if(!moved){moved=true;G.downWasActive=false;document.body.classList.add('g-selecting');}
+    const cur=U.rangeEnd;if(r2===rid&&f2===fid){if(cur)clearRange();return;}
+    if(!cur||cur.rid!==r2||cur.fid!==f2)setRangeEnd(r2,f2);
+  };
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);document.body.classList.remove('g-selecting');};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+}
 const cellEl=(rid,fid)=>G.rows?.querySelector(`.g-row[data-r="${CSS.escape(rid)}"] .g-c[data-f="${CSS.escape(fid)}"]`);
 function setActive(rid,fid,scroll){
-  const prev=U.active;U.active={rid,fid};
+  clearRange();const prev=U.active;U.active={rid,fid};
   if(prev)cellEl(prev.rid,prev.fid)?.classList.remove('active');
   cellEl(rid,fid)?.classList.add('active');
   if(scroll)scrollToCell(rid,fid);
 }
-function clearActive(){if(U.active)cellEl(U.active.rid,U.active.fid)?.classList.remove('active');U.active=null;}
+function clearActive(){clearRange();if(U.active)cellEl(U.active.rid,U.active.fid)?.classList.remove('active');U.active=null;}
 function scrollToCell(rid,fid){
   const it=G.items.find(x=>x.k==='r'&&x.rec.id===rid);if(!it)return;
   const sc=G.sc;const top=it.y,bot=it.y+it.h;const vh=sc.clientHeight-HEAD_H-FOOT_H;
@@ -181,7 +225,7 @@ function bindGrid(){
   sc.addEventListener('click',gridClick);
   sc.addEventListener('dblclick',e=>{const c=e.target.closest('.g-c[data-f]');if(c&&!e.target.closest('.chk,[data-star]'))beginEdit(c.parentNode.dataset.r,c.dataset.f);const hc=e.target.closest('.g-hc[data-f]');if(hc&&S.canWrite&&!e.target.closest('button,.g-rs'))openFieldEditor(hc,{tableId:G.t.id,fieldId:hc.dataset.f});});
   sc.addEventListener('contextmenu',e=>{
-    const row=e.target.closest('.g-row');if(row){e.preventDefault();const c=e.target.closest('.g-c[data-f]');if(c)setActive(row.dataset.r,c.dataset.f);rowMenu({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY},row.dataset.r);return;}
+    const row=e.target.closest('.g-row');if(row){e.preventDefault();const c=e.target.closest('.g-c[data-f]');if(c&&!inRng(G.ri.get(row.dataset.r),G.cols.findIndex(f=>f.id===c.dataset.f)))setActive(row.dataset.r,c.dataset.f);rowMenu({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY},row.dataset.r);return;}
     const hc=e.target.closest('.g-hc[data-f]');if(hc){e.preventDefault();fieldMenu(hc,hc.dataset.f);}
   });
   sc.addEventListener('change',e=>{
@@ -196,7 +240,8 @@ function gridDown(e){
   const hc=tg.closest('.g-hc[data-f]');if(hc&&!tg.closest('button')&&S.canWrite){startColDrag(e,hc);return;}
   const c=tg.closest('.g-c[data-f]');
   if(!c&&!tg.closest('.g-row,.g-hc,.g-fc,.g-add,.g-grp,.g-ed')){if(G.ed)commitEditor(true);clearActive();return;}
-  if(c){const rid=c.parentNode.dataset.r,fid=c.dataset.f;G.downWasActive=!!U.active&&U.active.rid===rid&&U.active.fid===fid&&!G.ed;if(G.ed&&!(G.ed.rid===rid&&G.ed.fid===fid))commitEditor(true);setActive(rid,fid);if(!G.ed)setTimeout(()=>{if(!G.ed&&!POP&&!MODALS.length)G.sc.focus({preventScroll:true});},0);}
+  if(c&&e.shiftKey&&U.active&&!G.ed&&S.records.has(U.active.rid)){e.preventDefault();G.downWasActive=false;setRangeEnd(c.parentNode.dataset.r,c.dataset.f);return;}
+  if(c){const rid=c.parentNode.dataset.r,fid=c.dataset.f;G.downWasActive=!!U.active&&U.active.rid===rid&&U.active.fid===fid&&!G.ed;if(G.ed&&!(G.ed.rid===rid&&G.ed.fid===fid))commitEditor(true);setActive(rid,fid);if(!G.ed)startCellDrag(rid,fid);if(!G.ed)setTimeout(()=>{if(!G.ed&&!POP&&!MODALS.length)G.sc.focus({preventScroll:true});},0);}
 }
 function gridClick(e){
   const tg=e.target;const ab=tg.closest('[data-act]');const act=ab?.dataset.act;
@@ -208,6 +253,7 @@ function gridClick(e){
   const grp=tg.closest('.g-grp');if(grp){const k=G.v.id+grp.dataset.path;U.collapsed.has(k)?U.collapsed.delete(k):U.collapsed.add(k);gridCompute();gridPaint(true);return;}
   const fc=tg.closest('.g-fc[data-f]');if(fc){togglePop(fc,()=>popSummary(fc,fc.dataset.f));return;}
   if(tg.closest('.g-chk,.g-all'))return;
+  if(e.shiftKey&&G.rng)return;
   const c=tg.closest('.g-c[data-f]');if(!c)return;
   const rid=c.parentNode.dataset.r,fid=c.dataset.f,f=FIELDS.get(fid);if(!f)return;
   if(f.type==='checkbox'&&S.canWrite&&tg.closest('.chk')){setCell(rid,fid,!val(S.records.get(rid),f));return;}
@@ -220,26 +266,27 @@ function gridKey(e){
   const {rid,fid}=U.active;const mod=e.metaKey||e.ctrlKey;
   if(!S.records.has(rid)){U.active=null;return false;}
   switch(e.key){
-    case 'ArrowUp':moveActive(-1,0);return true;case 'ArrowDown':moveActive(1,0);return true;
-    case 'ArrowLeft':moveActive(0,-1);return true;case 'ArrowRight':moveActive(0,1);return true;
+    case 'ArrowUp':e.shiftKey?extendRange(-1,0):moveActive(-1,0);return true;case 'ArrowDown':e.shiftKey?extendRange(1,0):moveActive(1,0);return true;
+    case 'ArrowLeft':e.shiftKey?extendRange(0,-1):moveActive(0,-1);return true;case 'ArrowRight':e.shiftKey?extendRange(0,1):moveActive(0,1);return true;
     case 'Tab':moveActive(0,e.shiftKey?-1:1);return true;
-    case 'Enter':beginEdit(rid,fid);return true;
-    case 'Escape':clearActive();return true;
+    case 'Enter':clearRange();beginEdit(rid,fid);return true;
+    case 'Escape':G.rng?clearRange():clearActive();return true;
     case ' ':openRecord(rid,{list:G.recs.map(r=>r.id)});return true;
-    case 'Backspace':case 'Delete':{const f=FIELDS.get(fid);if(f&&!isComputed(f)&&S.canWrite)setCell(rid,fid,f.type==='checkbox'?false:(f.type==='link'||f.type==='multipleSelect'||f.type==='attachment')?[]:null,'clear cell');return true;}
+    case 'Backspace':case 'Delete':clearCells();return true;
   }
-  if(mod&&(e.key==='c'||e.key==='C')){const f=FIELDS.get(fid);const s=disp(S.records.get(rid),f);navigator.clipboard?.writeText(s).then(()=>toast('Copied cell'),()=>{});return true;}
+  if(mod&&(e.key==='c'||e.key==='C')){copyCells();return true;}
   if(!mod&&!e.altKey&&e.key.length===1&&S.canWrite){
     const f=FIELDS.get(fid);if(!f)return false;
-    if(['text','longText','number','currency','percent','email','url','phone','singleSelect','multipleSelect'].includes(f.type)){beginEdit(rid,fid,e.key);return true;}
+    if(['text','longText','number','currency','percent','email','url','phone','singleSelect','multipleSelect'].includes(f.type)){clearRange();beginEdit(rid,fid,e.key);return true;}
   }
   return false;
 }
 function pasteGrid(text){
   if(!U.active||!guard())return;
   const rows=text.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n').map(l=>l.split('\t'));
+  if(rows.length===1&&rows[0].length===1&&G.rng){const list=[];for(const x of rangeGrid().flat()){if(isComputed(x.f))continue;const v=parseInput(rows[0][0],x.f,{create:true});if(v!==undefined)list.push({rid:x.rec.id,fid:x.f.id,value:v});}if(list.length){setCells(list,'paste');toast(`Pasted into ${list.length} cells`);}return;}
   if(rows.length===1&&rows[0].length===1){const f=FIELDS.get(U.active.fid);if(!f||isComputed(f))return;const v=parseInput(rows[0][0],f,{create:true});if(v!==undefined)setCell(U.active.rid,f.id,v,'paste');return;}
-  const recIt=G.items.filter(it=>it.k==='r');const ri=recIt.findIndex(it=>it.rec.id===U.active.rid),ci=G.cols.findIndex(f=>f.id===U.active.fid);if(ri<0||ci<0)return;
+  const recIt=G.items.filter(it=>it.k==='r');const ri=G.rng?G.rng.r1:recIt.findIndex(it=>it.rec.id===U.active.rid),ci=G.rng?G.rng.c1:G.cols.findIndex(f=>f.id===U.active.fid);if(ri<0||ci<0)return;
   const list=[],fresh=[];
   rows.forEach((row,i)=>{const rec=recIt[ri+i]?.rec;const vals={};row.forEach((txt,j)=>{const f=G.cols[ci+j];if(!f||isComputed(f))return;const v=parseInput(txt,f,{create:true});if(v===undefined)return;if(rec)list.push({rid:rec.id,fid:f.id,value:v});else vals[f.id]=v;});if(!rec&&Object.keys(vals).length)fresh.push(vals);});
   if(list.length)setCells(list,'paste');
@@ -290,7 +337,20 @@ function fieldMenu(anchor,fid){
   ].filter(Boolean));
 }
 function rowMenu(anchor,rid){
-  const multi=U.sel.size>1&&U.sel.has(rid);const v=curView();const sorted=(v?.sorts||[]).length>0;
+  const v=curView();const sorted=(v?.sorts||[]).length>0;
+  const b=G.rng,nCells=b?(b.r2-b.r1+1)*(b.c2-b.c1+1):0;
+  const rngRows=b?G.recIt.slice(b.r1,b.r2+1).map(it=>it.rec.id):[];
+  // records to delete: checked rows if this row is checked, else the rows the cell range covers
+  const delIds=U.sel.size>1&&U.sel.has(rid)?[...U.sel]:rngRows.length>1?rngRows:[rid];
+  if(b)return openMenu(anchor,[
+    {icon:'copy',label:`Copy ${nCells} cells`,fn:copyCells},
+    S.canWrite&&{icon:'eraser',label:`Clear ${nCells} cells`,fn:clearCells},
+    {sep:true},
+    {icon:'arrows-out-simple',label:'Expand record',fn:()=>openRecord(rid,{list:G.recs?.map(r=>r.id)})},
+    S.canWrite&&{sep:true},
+    S.canWrite&&{icon:'trash',label:delIds.length>1?`Delete ${delIds.length} records`:'Delete record',danger:true,fn:()=>deleteRecords(delIds)},
+  ].filter(Boolean));
+  const multi=delIds.length>1;
   openMenu(anchor,[
     {icon:'arrows-out-simple',label:'Expand record',fn:()=>openRecord(rid,{list:G.recs?.map(r=>r.id)})},
     S.canWrite&&{icon:'arrow-line-up',label:'Insert record above',disabled:sorted,fn:()=>insertNear(rid,-1)},
@@ -298,7 +358,7 @@ function rowMenu(anchor,rid){
     S.canWrite&&{icon:'copy',label:'Duplicate record',fn:()=>duplicateRecord(rid)},
     {icon:'clipboard-text',label:'Copy record as text',fn:()=>copyRecordText(rid)},
     S.canWrite&&{sep:true},
-    S.canWrite&&{icon:'trash',label:multi?`Delete ${U.sel.size} selected records`:'Delete record',danger:true,fn:()=>deleteRecords(multi?[...U.sel]:[rid])},
+    S.canWrite&&{icon:'trash',label:multi?`Delete ${delIds.length} selected records`:'Delete record',danger:true,fn:()=>deleteRecords(delIds)},
   ].filter(Boolean));
 }
 function copyRecordText(rid){
@@ -349,10 +409,10 @@ function moveRecord(rid,target,before){
   if(prev&&next)o=((prev.o??0)+(next.o??0))/2;else if(prev)o=(prev.o??0)+1;else if(next)o=(next.o??0)-1;else return;
   // the table order is shared by every view: keep it strictly between the neighbors there too
   if(prev&&next&&!((prev.o??0)<o&&o<(next.o??0))){const all=recsOf(v.tableId).filter(r=>r.id!==rid);const j=all.indexOf(next);const p2=all[j-1];o=p2?((p2.o??0)+(next.o??0))/2:(next.o??0)-1;}
-  const rec=S.records.get(rid);const old=rec.o;
-  patch('records',rid,{o});
+  const rec=S.records.get(rid);
+  txLabel('move record');patch('records',rid,{o});
   // dropped into another group: take that group's values
   const cells=[];for(const [fid,val0] of Object.entries(target.preset||{})){const f=FIELDS.get(fid);if(!f||isComputed(f))continue;if(!sameVal(raw(rec,f)??null,val0??null))cells.push({rid,fid,value:val0});}
   if(cells.length)setCells(cells,'move record');
-  toast('Moved record',{action:'Undo',fn:()=>{if(S.records.has(rid))patch('records',rid,{o:old});if(cells.length)undo();}});
+  toast('Moved record',{action:'Undo',fn:undo});
 }
