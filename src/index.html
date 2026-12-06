@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablecraft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="app.css?v=__V__">
+</head>
+<body>
+<header id="top" class="top"></header>
+<nav id="tabs" class="tabs" aria-label="Tables"></nav>
+<div id="vbar" class="vbar">
+  <div id="vbar-l" class="vbar-l"></div>
+  <div id="vbar-r" class="vbar-r">
+    <div id="selbar" class="selbar"></div>
+    <div class="search">
+      <button class="s-btn" data-act="search" aria-label="Search records"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
+      <input id="search-in" placeholder="Find in view" aria-label="Find in view" autocomplete="off">
+      <button class="s-btn" data-act="search-x" aria-label="Clear search"><i class="ph ph-x" aria-hidden="true"></i></button>
+    </div>
+  </div>
+</div>
+<div class="main">
+  <aside id="side" class="side" aria-label="Views"></aside>
+  <main id="view" class="view"></main>
+</div>
+<div id="banner" class="banner" role="status"></div>
+<div id="layer-modal"></div>
+<div id="layer"></div>
+<div id="toasts" aria-live="polite"></div>
+<script src="app.js?v=__V__"></script>
+</body>
+</html>
