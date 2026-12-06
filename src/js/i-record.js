@@ -1,0 +1,268 @@
+// ===== Linked-record cards and attachment tiles (record panel, link picker, form) =====
+function linkCard(id,removable){
+  const r=S.records.get(id);if(!r)return '';const t=S.tables.get(r.t);const pf=primaryField(t);
+  const fs=fieldsOf(t).filter(f=>f!==pf&&!['attachment','longText','link'].includes(f.type)).map(f=>[f,disp(r,f)]).filter(([,s])=>s).slice(0,3);
+  return `<div class="lcard" data-rid="${esc(id)}" role="button" tabindex="0"><div class="lcard-b"><div class="lcard-t">${esc(primaryText(r))}</div>${fs.length?`<div class="lcard-fs">${fs.map(([f,s])=>`<span><b>${esc(f.name)}</b>${esc(s.length>40?s.slice(0,40)+'…':s)}</span>`).join('')}</div>`:''}</div>${removable?`<button type="button" class="ibtn lcard-x" data-act="unlink" data-rid="${esc(id)}" aria-label="Remove link">${ic('x')}</button>`:''}</div>`;
+}
+function attCard(a,i,removable=true){
+  const u=safeImg(a.url);const img=/^image\//.test(a.type||'')&&u;
+  const ext=(String(a.name||'').split('.').pop()||'file').slice(0,4);
+  const href=u||safeUrl(a.url);
+  return `<div class="att-card" title="${esc(a.name||'')}">${href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">`:''}${img?`<img src="${esc(u)}" alt="${esc(a.name||'')}" loading="lazy">`:`<div class="af">${esc(ext)}</div>`}${href?'</a>':''}<span>${esc(a.name||'File')}</span>${removable?`<button type="button" data-att-rm="${i}" aria-label="Remove ${esc(a.name||'file')}">${ic('x')}</button>`:''}</div>`;
+}
+function pickFiles(multiple=true){
+  return new Promise(res=>{
+    const inp=document.createElement('input');inp.type='file';inp.multiple=multiple;inp.style.display='none';document.body.appendChild(inp);
+    const done=list=>{inp.remove();res(list);};
+    inp.addEventListener('change',()=>done([...inp.files]));inp.addEventListener('cancel',()=>done([]));
+    inp.click();
+  });
+}
+async function uploadFiles(files){
+  files=[...files||[]];if(!files.length)return [];
+  if(S.mode==='local')return files.map(f=>({id:uid('att'),url:URL.createObjectURL(f),name:f.name,type:f.type||'application/octet-stream',size:f.size}));
+  if(!ASSETS){toast('File uploads aren’t available in this base.');return [];}
+  toast(files.length>1?`Uploading ${files.length} files…`:`Uploading ${files[0].name}…`,{ms:2500});
+  const out=[];
+  for(const f of files){
+    try{const a=await ASSETS.upload(f);out.push({id:a.id,url:a.url||('/_blob/'+a.id),name:f.name,type:a.contentType||f.type||'application/octet-stream',size:a.sizeBytes??f.size});}
+    catch(e){toast(`Couldn’t upload ${f.name}${e?.message?': '+e.message:''}`);}
+  }
+  return out;
+}
+
+// ===== Option picker (single / multiple select) =====
+function openChoicePicker(anchor,fid,get,set,init){
+  const f0=FIELDS.get(fid);if(!f0)return;const multi=f0.type==='multipleSelect';
+  let q=typeof init==='string'&&init.length===1?init:'';let kb=0;
+  const cur=()=>{const v=get();return multi?(v||[]):(v?[v]:[]);};
+  const opts=()=>{const f=FIELDS.get(fid);const s=q.trim().toLowerCase();return (f?.options?.choices||[]).filter(c=>!s||c.name.toLowerCase().includes(s));};
+  const canAdd=()=>{const s=q.trim();return S.canWrite&&s&&!(FIELDS.get(fid)?.options?.choices||[]).some(c=>c.name.toLowerCase()===s.toLowerCase());};
+  const listHTML=()=>{const sel=cur();const os=opts();kb=clamp(kb,0,Math.max(0,os.length+(canAdd()?1:0)-1));
+    return os.map((c,i)=>`<button class="se-opt${i===kb?' hl':''}" data-cid="${esc(c.id)}">${pill(c)}${sel.includes(c.id)?ic('check','se-ck'):''}</button>`).join('')+(canAdd()?`<button class="se-opt se-new${os.length===kb?' hl':''}" data-act="se-add">${ic('plus')} Add option “${esc(q.trim())}”</button>`:'')+(!os.length&&!canAdd()?'<div class="se-empty">No options</div>':'');};
+  const selHTML=()=>cur().map(id=>choiceOf(FIELDS.get(fid),id)).filter(Boolean).map(c=>`<span class="pill c-${esc(c.color)}">${esc(c.name)}<button class="pill-x" data-rm="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">${ic('x')}</button></span>`).join('');
+  const el=openPop(anchor,`<div class="se"><div class="se-sel">${selHTML()}</div><input class="se-q" placeholder="Find an option" value="${esc(q)}" aria-label="Find an option"><div class="se-list">${listHTML()}</div></div>`,{minWidth:Math.max(240,rectOf(anchor).width)});
+  const inp=$('.se-q',el),list=$('.se-list',el),selEl=$('.se-sel',el);
+  const paint=()=>{list.innerHTML=listHTML();selEl.innerHTML=selHTML();repositionPop();$('.se-opt.hl',list)?.scrollIntoView({block:'nearest'});};
+  POP.refresh=paint;
+  const pick=id=>{
+    const sel=cur();
+    if(multi){set(sel.includes(id)?sel.filter(x=>x!==id):[...sel,id]);q='';inp.value='';paint();inp.focus();}
+    else{set(sel[0]===id?null:id);closePop();}
+  };
+  const add=()=>{const ids=ensureChoices(fid,[q.trim()]);if(ids[0])pick(ids[0]);};
+  setTimeout(()=>{inp.focus();inp.setSelectionRange(q.length,q.length);},0);
+  inp.addEventListener('input',()=>{q=inp.value;kb=0;paint();});
+  inp.addEventListener('keydown',e=>{
+    const n=opts().length+(canAdd()?1:0);
+    if(e.key==='ArrowDown'){e.preventDefault();kb=Math.min(n-1,kb+1);paint();}
+    else if(e.key==='ArrowUp'){e.preventDefault();kb=Math.max(0,kb-1);paint();}
+    else if(e.key==='Enter'){e.preventDefault();const os=opts();if(kb<os.length&&os[kb])pick(os[kb].id);else if(canAdd())add();}
+    else if(e.key==='Backspace'&&!inp.value&&multi){const s=cur();if(s.length)set(s.slice(0,-1));paint();}
+    else if(e.key==='Tab'){closePop();}
+  });
+  el.addEventListener('click',e=>{
+    const rm=e.target.closest('[data-rm]');if(rm){const s=cur().filter(x=>x!==rm.dataset.rm);set(multi?s:null);paint();inp.focus();return;}
+    const o=e.target.closest('[data-cid]');if(o){pick(o.dataset.cid);return;}
+    if(e.target.closest('[data-act=se-add]'))add();
+  });
+}
+
+// ===== Attachment popover (grid cells) =====
+function openAttachPicker(anchor,get,set){
+  const build=()=>{const list=get()||[];return `<div class="pop-pad" style="width:300px"><div class="pop-t">Attachments</div>${list.length?`<div class="atts">${list.map((a,i)=>attCard(a,i,S.canWrite)).join('')}</div>`:'<div class="pop-empty">No files yet.</div>'}${S.canWrite?`<div class="att-drop" data-act="upload">${ic('upload-simple')}<span>Drop files here or <b>browse</b></span></div>`:''}</div>`;};
+  const el=livePop(anchor,build);
+  const addFiles=async files=>{const up=await uploadFiles(files);if(up.length)set([...(get()||[]),...up]);};
+  el.addEventListener('click',async e=>{
+    const rm=e.target.closest('[data-att-rm]');if(rm){set((get()||[]).filter((_,i)=>i!==+rm.dataset.attRm));return;}
+    if(e.target.closest('[data-act=upload]')){const files=await pickFiles();await addFiles(files);}
+  });
+  el.addEventListener('dragover',e=>{if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();$('.att-drop',el)?.classList.add('over');}});
+  el.addEventListener('dragleave',()=>$('.att-drop',el)?.classList.remove('over'));
+  el.addEventListener('drop',e=>{e.preventDefault();$('.att-drop',el)?.classList.remove('over');addFiles(e.dataTransfer.files);});
+}
+
+// ===== Link picker (modal) =====
+function openLinkPicker(fid,get,set){
+  const f=FIELDS.get(fid);if(!f)return;const tt=S.tables.get(f.options?.tableId);
+  if(!tt){toast('This link field doesn’t point at a table. Edit the field to choose one.');return;}
+  const single=!!f.options?.single;let q='',kb=0;
+  const m=openModal(`<div class="lp-h"><h3>${single?'Choose':'Add'} a ${esc(tt.name)} record</h3><input class="lp-q" placeholder="Find a record by name or any field" aria-label="Find a record"></div><div class="lp-list" role="listbox"></div><div class="lp-f"><span class="muted lp-n"></span><span class="sp"></span>${S.canWrite?`<button class="btn ghost" data-act="lp-new">${ic('plus')} New record</button>`:''}<button class="btn pri" data-act="lp-done">Done</button></div>`,{cls:'m-link'});
+  const inp=$('.lp-q',m.el),list=$('.lp-list',m.el);
+  const matches=()=>{
+    const s=q.trim().toLowerCase();const all=recsOf(tt.id);
+    if(!s)return all;const fs=fieldsOf(tt).filter(x=>!['attachment'].includes(x.type));
+    return all.filter(r=>fs.some(x=>disp(r,x).toLowerCase().includes(s)));
+  };
+  const paint=()=>{
+    const sel=new Set(get()||[]);const ms=matches();const shown=ms.slice(0,200);kb=clamp(kb,0,Math.max(0,shown.length-1));
+    list.innerHTML=shown.map((r,i)=>`<button class="lp-i${sel.has(r.id)?' on':''}${i===kb?' hl':''}" data-rid="${esc(r.id)}" role="option" aria-selected="${sel.has(r.id)}">${linkCard(r.id,false).replace(/^<div class="lcard"[^>]*>/,'').replace(/<\/div>$/,'')}${sel.has(r.id)?ic('check-circle','lp-ck fill'):''}</button>`).join('')
+      +(ms.length>200?`<div class="muted" style="padding:8px 10px">Showing 200 of ${ms.length}. Type to narrow the list.</div>`:'')
+      +(!ms.length?`<div class="se-empty">No records match${q.trim()?` “${esc(q.trim())}”`:''}.</div>`:'');
+    $('.lp-n',m.el).textContent=sel.size?`${sel.size} linked`:'';
+    $('.lp-i.hl',list)?.scrollIntoView({block:'nearest'});
+  };
+  m.refresh=paint;
+  const toggle=rid=>{const cur=get()||[];if(single){set(cur[0]===rid?[]:[rid]);closeModal(m);return;}set(cur.includes(rid)?cur.filter(x=>x!==rid):[...cur,rid]);paint();};
+  paint();setTimeout(()=>inp.focus(),0);
+  inp.addEventListener('input',()=>{q=inp.value;kb=0;paint();});
+  inp.addEventListener('keydown',e=>{
+    const n=Math.min(200,matches().length);
+    if(e.key==='ArrowDown'){e.preventDefault();kb=Math.min(n-1,kb+1);paint();}
+    else if(e.key==='ArrowUp'){e.preventDefault();kb=Math.max(0,kb-1);paint();}
+    else if(e.key==='Enter'){e.preventDefault();const r=matches()[kb];if(r)toggle(r.id);}
+  });
+  m.el.addEventListener('click',e=>{
+    if(e.target.closest('[data-act=lp-done]')){closeModal(m);return;}
+    if(e.target.closest('[data-act=lp-new]')){
+      const pf=primaryField(tt);const cells=pf&&!isComputed(pf)&&q.trim()?{[pf.id]:parseInput(q.trim(),pf)}:{};
+      const r=createRecord(tt.id,cells,{label:'add linked record',pin:false});if(!r)return;
+      const cur=get()||[];set(single?[r.id]:[...cur,r.id]);closeModal(m);
+      if(!q.trim())openRecord(r.id,{focusPrimary:true});
+      return;
+    }
+    const it=e.target.closest('.lp-i');if(it)toggle(it.dataset.rid);
+  });
+}
+
+// ===== Expanded record =====
+const R={m:null,rid:null,list:null,hist:[]};
+const PROF=new Map();
+function profileName(id){if(!id||id==='local'||S.mode==='local')return 'You';const p=PROF.get(id);return p?.name||(id===ME?'You':'Someone');}
+function wantProfiles(ids){
+  if(!USER?.profiles)return;const miss=[...new Set(ids)].filter(id=>id&&id!=='local'&&!PROF.has(id));if(!miss.length)return;
+  for(const id of miss)PROF.set(id,null);
+  Promise.resolve().then(()=>USER.profiles(miss)).then(ps=>{for(const id of miss)PROF.set(id,ps?.[id]||{});scheduleRender();}).catch(()=>{});
+}
+function avColor(id){let h=0;for(const ch of String(id||''))h=(h*31+ch.charCodeAt(0))>>>0;return `var(--s-${COLORS[h%COLORS.length]})`;}
+function recordView(rec){const t=S.tables.get(rec.t);return (U.tableId===t.id&&curView()?.tableId===t.id?curView():null)||viewsOf(t.id).find(x=>x.type==='grid')||viewsOf(t.id)[0]||null;}
+
+function openRecord(rid,{list=null,focusPrimary=false}={}){
+  if(!S.records.has(rid))return;
+  if(R.m&&MODALS.includes(R.m)){R.hist=[];R.rid=rid;R.list=list;renderRecord(true);return;}
+  commitEditor?.();
+  R.rid=rid;R.list=list;R.hist=[];
+  R.m=openModal(`<div class="rm-h"></div><div class="rm-b"><div class="rm-fields"><div class="rm-fields-in"></div></div><aside class="rm-side"><div class="rm-side-h">Comments</div><div class="cm-list"></div><form class="cm-in"><textarea placeholder="Leave a comment" aria-label="Comment" rows="1"></textarea><button class="btn pri" type="submit" aria-label="Send comment">${ic('paper-plane-right')}</button></form></aside></div>`,{cls:'m-record',onClose:()=>{R.m=null;},refresh:()=>renderRecord(false)});
+  R.m.el.classList.toggle('show-cm',U.showComments);
+  bindRecord(R.m);
+  renderRecord(true);
+  if(focusPrimary){const rec=S.records.get(rid);const pf=primaryField(S.tables.get(rec.t));setTimeout(()=>$(`.rf[data-fid="${CSS.escape(pf.id)}"] [data-in]`,R.m?.el)?.focus(),30);}
+}
+function rfCtl(rec,f){
+  const v=val(rec,f),o=f.options||{};const ro=!S.canWrite||isComputed(f);
+  if(f.type==='link'){
+    const ids=(v||[]).filter(id=>S.records.has(id));const tn=S.tables.get(o.tableId)?.name||'linked';
+    return `<div class="rf-links">${ids.map(id=>linkCard(id,!ro)).join('')}${!ro&&!(o.single&&ids.length)?`<button class="rf-add" data-act="link">${ic('plus')} ${ids.length?'Link another':'Link a'} ${esc(tn)} record</button>`:''}${ro&&!ids.length?'<div class="rf-ro"><span class="muted">None</span></div>':''}</div>`;
+  }
+  if(f.type==='attachment'){
+    const list=v||[];
+    return `<div class="atts">${list.map((a,i)=>attCard(a,i,!ro)).join('')}</div>${!ro?`<div class="att-drop" data-act="upload" style="margin-top:${list.length?8:0}px">${ic('upload-simple')}<span>Drop files here or <b>browse</b></span></div>`:''}${ro&&!list.length?'<div class="rf-ro"><span class="muted">No files</span></div>':''}`;
+  }
+  if(ro){const h=cellHTML(rec,f,'expanded');return `<div class="rf-ro">${h||'<span class="muted">—</span>'}</div>`;}
+  const val0=esc(editString(rec,f));
+  switch(f.type){
+    case 'longText':return `<textarea class="rf-in" data-in rows="4">${val0}</textarea>`;
+    case 'checkbox':return `<div class="rf-ck">${cellHTML(rec,f,'expanded')}</div>`;
+    case 'rating':return `<div class="rf-ck">${ratingHTML(v,o.max||5,true)}</div>`;
+    case 'singleSelect':case 'multipleSelect':return `<div class="rf-box" data-act="choose" tabindex="0" role="button" aria-haspopup="listbox">${cellHTML(rec,f,'expanded')||`<span class="muted">${f.type==='multipleSelect'?'Select options':'Select an option'}</span>`}${ic('caret-down')}</div>`;
+    case 'date':return `<input class="rf-in" data-in type="${o.includeTime?'datetime-local':'date'}" value="${val0}" style="max-width:260px">`;
+    case 'number':case 'currency':case 'percent':return `<div class="rf-num">${f.type==='currency'?`<span>${esc(o.symbol||'$')}</span>`:''}<input class="rf-in" data-in inputmode="decimal" value="${val0}">${f.type==='percent'?'<span>%</span>':''}</div>`;
+    case 'url':{const u=safeUrl(v);return `<div class="rf-num"><input class="rf-in" data-in type="url" value="${val0}">${u?`<a class="ibtn" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Open link">${ic('arrow-square-out')}</a>`:''}</div>`;}
+    case 'email':return `<div class="rf-num"><input class="rf-in" data-in type="email" value="${val0}">${v?`<a class="ibtn" href="mailto:${esc(v)}" aria-label="Send email">${ic('envelope-simple')}</a>`:''}</div>`;
+    case 'phone':return `<input class="rf-in" data-in type="tel" value="${val0}">`;
+  }
+  return `<input class="rf-in" data-in type="text" value="${val0}">`;
+}
+function rfBlock(rec,f){
+  return `<div class="rf-l">${ic(FT[f.type]?.icon||'question')}<span>${esc(f.name)}</span>${isComputed(f)?`<span class="rf-tag">${esc(FT[f.type].label)}</span>`:''}</div>${f.desc?`<div class="rf-d">${esc(f.desc)}</div>`:''}${rfCtl(rec,f)}`;
+}
+function renderRecord(full){
+  const m=R.m;if(!m||!MODALS.includes(m))return;
+  let rec=S.records.get(R.rid);
+  if(!rec){while(R.hist.length&&!rec){R.rid=R.hist.pop();rec=S.records.get(R.rid);}if(!rec){closeModal(m);return;}full=true;}
+  const t=S.tables.get(rec.t);const v=recordView(rec);
+  // header
+  const i=R.list?R.list.indexOf(R.rid):-1;const back=R.hist.length?S.records.get(R.hist.at(-1)):null;
+  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record">${ic('caret-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record">${ic('caret-down')}</button></div>`:''}${back?`<button class="ibtn" data-act="rec-back" aria-label="Back to ${esc(primaryText(back))}">${ic('arrow-left')}</button>`:''}<div class="rm-tt"><div class="rm-crumb">${ic('table')}<span>${esc(t.name)}</span>${back?`<span>·</span><span>from ${esc(primaryText(back))}</span>`:''}</div><div class="rm-title">${esc(primaryText(rec))}</div></div><button class="btn ghost rm-cmb" data-act="rec-cm">${ic('chat-circle')}<span>${[...S.comments.values()].filter(c=>c.r===rec.id).length||''}</span></button><button class="ibtn" data-act="rec-more" aria-label="Record options">${ic('dots-three')}</button><button class="ibtn" data-act="rec-close" aria-label="Close">${ic('x')}</button>`);
+  // fields
+  const pf=primaryField(t);const hid=new Set(v?.hidden||[]);
+  const all=orderedFields(v,t);const shown=all.filter(f=>f===pf||!hid.has(f.id));const hidden=all.filter(f=>f!==pf&&hid.has(f.id));
+  const box=$('.rm-fields-in',m.el);
+  const skey=[rec.id,U.showHidden,...shown.map(f=>f.id),'|',...hidden.map(f=>f.id)].join(',');
+  const focusFid=document.activeElement&&box.contains(document.activeElement)?document.activeElement.closest('.rf')?.dataset.fid:null;
+  if(full||box._skey!==skey){
+    box._skey=skey;
+    const blk=f=>`<div class="rf" data-fid="${esc(f.id)}" data-type="${esc(f.type)}"></div>`;
+    box.innerHTML=shown.map(blk).join('')+(hidden.length?`<button class="rf-hidden-t" data-act="toggle-hidden">${ic(U.showHidden?'caret-down':'caret-right')}${U.showHidden?'Hide':'Show'} ${hidden.length} hidden field${hidden.length>1?'s':''}</button>${U.showHidden?hidden.map(blk).join(''):''}`:'');
+    if(full)$('.rm-fields',m.el).scrollTop=0;
+  }
+  for(const el of $$('.rf[data-fid]',box)){
+    const f=FIELDS.get(el.dataset.fid);if(!f)continue;
+    if(el.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))continue;
+    const h=rfBlock(rec,f);if(el._h!==h){el._h=h;el.innerHTML=h;}
+  }
+  if(focusFid&&!box.contains(document.activeElement))$(`.rf[data-fid="${CSS.escape(focusFid)}"] [data-in]`,box)?.focus();
+  // comments
+  const cms=[...S.comments.values()].filter(c=>c.r===rec.id).sort((a,b)=>cmpText(a.at||'',b.at||''));
+  wantProfiles(cms.map(c=>c.by));
+  const cl=$('.cm-list',m.el);const atEnd=cl.scrollHeight-cl.scrollTop-cl.clientHeight<40;
+  setHTML(cl,cms.map(c=>{const nm=profileName(c.by);return `<div class="cm"><div class="cm-h"><span class="cm-av" style="background:${avColor(c.by)}">${esc((nm[0]||'?').toUpperCase())}</span><b>${esc(nm)}</b><span title="${esc(fmtDate(c.at,{dateFormat:'friendly',includeTime:true}))}">${esc(relTime(c.at))}</span>${S.canWrite&&(c.by===ME||S.mode==='local')?`<button class="ibtn cm-del" data-act="cm-del" data-cid="${esc(c.id)}" aria-label="Delete comment">${ic('trash')}</button>`:''}</div><div class="cm-t">${esc(c.text)}</div></div>`;}).join('')||'<div class="cm-empty">No comments yet. Start a conversation about this record.</div>');
+  if(atEnd||full)cl.scrollTop=cl.scrollHeight;
+  $('.cm-in',m.el).style.display=S.canWrite?'':'none';
+}
+function recGo(rid,pushHist){if(!S.records.has(rid))return;if(pushHist)R.hist.push(R.rid);R.rid=rid;renderRecord(true);}
+function bindRecord(m){
+  const el=m.el;
+  const ctx=e=>{const b=e.target.closest('.rf[data-fid]');if(!b)return null;const fid=b.dataset.fid;const rid=R.rid;return {b,fid,f:FIELDS.get(fid),get:()=>val(S.records.get(rid),FIELDS.get(fid)),set:v=>setCell(rid,fid,v)};};
+  el.addEventListener('change',e=>{
+    if(!e.target.matches('[data-in]'))return;const c=ctx(e);if(!c?.f)return;
+    const nv=parseInput(e.target.value,c.f);
+    if(nv===undefined){toast(`“${e.target.value}” isn’t a valid ${FT[c.f.type].label.toLowerCase()}.`);e.target.value=editString(S.records.get(R.rid),c.f);return;}
+    if(!sameVal(nv,c.get()??null))c.set(nv);
+  });
+  el.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&e.target.matches('input[data-in]')){e.preventDefault();e.target.blur();return;}
+    if(e.key==='Enter'&&!e.shiftKey&&e.target.matches('.cm-in textarea')){e.preventDefault();$('.cm-in',el).requestSubmit();return;}
+    if((e.key==='Enter'||e.key===' ')&&e.target.matches('.rf-box,.lcard')){e.preventDefault();e.target.click();return;}
+    if(!e.target.matches('input,textarea,[contenteditable]')&&!POP){
+      if(e.key==='ArrowDown'||e.key==='j'){const b=$('[data-act=rec-next]',el);if(b&&!b.disabled){e.preventDefault();b.click();}}
+      if(e.key==='ArrowUp'||e.key==='k'){const b=$('[data-act=rec-prev]',el);if(b&&!b.disabled){e.preventDefault();b.click();}}
+    }
+  });
+  el.addEventListener('input',e=>{if(e.target.matches('.cm-in textarea')){e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px';}});
+  el.addEventListener('submit',e=>{
+    if(!e.target.matches('.cm-in'))return;e.preventDefault();const ta=$('textarea',e.target);const text=ta.value.trim();if(!text||!guard())return;
+    put('comments',uid('com'),{r:R.rid,text:text.slice(0,4000),at:nowIso(),by:ME||'local'});ta.value='';ta.style.height='';
+  });
+  el.addEventListener('click',async e=>{
+    const a=e.target.closest('[data-act]')?.dataset.act;const rec=S.records.get(R.rid);
+    switch(a){
+      case 'rec-close':closeModal(m);return;
+      case 'rec-prev':case 'rec-next':{const i=R.list.indexOf(R.rid);const n=R.list[i+(a==='rec-next'?1:-1)];if(n){R.hist=[];recGo(n);}return;}
+      case 'rec-back':{const p=R.hist.pop();if(p)recGo(p);return;}
+      case 'rec-cm':U.showComments=!U.showComments;el.classList.toggle('show-cm',U.showComments);if(U.showComments)setTimeout(()=>$('.cm-in textarea',el)?.focus(),0);return;
+      case 'rec-more':{const b=e.target.closest('[data-act]');togglePop(b,()=>openMenu(b,[
+        S.canWrite&&{icon:'copy',label:'Duplicate record',fn:()=>{const n=duplicateRecord(R.rid);if(n){R.hist=[];recGo(n.id);}}},
+        {icon:'clipboard-text',label:'Copy record as text',fn:()=>copyRecordText(R.rid)},
+        S.canWrite&&{sep:true},
+        S.canWrite&&{icon:'trash',label:'Delete record',danger:true,fn:()=>{const id=R.rid;closeModal(m);deleteRecords([id]);}},
+      ].filter(Boolean),{align:'right'}));return;}
+      case 'toggle-hidden':U.showHidden=!U.showHidden;renderRecord(false);return;
+      case 'cm-del':{const id=e.target.closest('[data-cid]').dataset.cid;if(await confirmDialog({title:'Delete this comment?',ok:'Delete',danger:true}))remove('comments',id);return;}
+    }
+    const c=ctx(e);if(!c?.f)return;
+    if(a==='unlink'){e.stopPropagation();const id=e.target.closest('[data-rid]').dataset.rid;c.set((c.get()||[]).filter(x=>x!==id));return;}
+    const card=e.target.closest('.lcard');if(card){recGo(card.dataset.rid,true);return;}
+    const chip=e.target.closest('.lchip');if(chip&&S.records.has(chip.dataset.rid)){recGo(chip.dataset.rid,true);return;}
+    if(!S.canWrite||isComputed(c.f))return;
+    if(e.target.closest('.chk')&&c.f.type==='checkbox'){c.set(!c.get());return;}
+    const st=e.target.closest('[data-star]');if(st&&c.f.type==='rating'){const n=+st.dataset.star;c.set(c.get()===n?null:n);return;}
+    if(a==='choose'){const bx=e.target.closest('.rf-box');togglePop(bx,()=>openChoicePicker(bx,c.fid,c.get,c.set));return;}
+    if(a==='link'){openLinkPicker(c.fid,()=>c.get()||[],c.set);return;}
+    const rm=e.target.closest('[data-att-rm]');if(rm){c.set((c.get()||[]).filter((_,i)=>i!==+rm.dataset.attRm));return;}
+    if(a==='upload'){const files=await pickFiles();const up=await uploadFiles(files);if(up.length)c.set([...(c.get()||[]),...up]);}
+  });
+  el.addEventListener('dragover',e=>{const b=e.target.closest('.rf[data-type=attachment]');if(b&&S.canWrite&&e.dataTransfer?.types?.includes('Files')){e.preventDefault();$('.att-drop',b)?.classList.add('over');}});
+  el.addEventListener('dragleave',e=>{const b=e.target.closest('.rf[data-type=attachment]');if(b&&!b.contains(e.relatedTarget))$('.att-drop',b)?.classList.remove('over');});
+  el.addEventListener('drop',async e=>{const b=e.target.closest('.rf[data-type=attachment]');if(!b||!S.canWrite)return;e.preventDefault();$('.att-drop',b)?.classList.remove('over');const c=ctx(e);const up=await uploadFiles(e.dataTransfer.files);if(up.length)c.set([...(c.get()||[]),...up]);});
+}
