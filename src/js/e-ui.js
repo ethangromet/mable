@@ -197,11 +197,12 @@ function parseInput(text,f,{create=false}={}){
 
 // ===== Pointer drag (mouse drag, or long-press then drag on touch) =====
 let DRAG=null;
-function pointerDrag(root,{item,target,onDrop,scroller}){
+// onMove(over,x,y) runs while dragging (over is null when it ends), onDrop gets the last pointer position too
+function pointerDrag(root,{item,target,onDrop,onMove,scroller}){
   root.addEventListener('pointerdown',e=>{
     if(e.button!==0||!S.canWrite||DRAG?.on)return;if(DRAG)clearTimeout(DRAG.timer);DRAG=null;
     const it=e.target.closest(item);if(!it||!root.contains(it)||e.target.closest('button,a,input,select,textarea'))return;
-    DRAG={root,it,target,onDrop,scroller,x:e.clientX,y:e.clientY,id:e.pointerId,touch:e.pointerType!=='mouse',on:false,over:null,timer:null};
+    DRAG={root,it,target,onDrop,onMove,scroller,lx:e.clientX,ly:e.clientY,x:e.clientX,y:e.clientY,id:e.pointerId,touch:e.pointerType!=='mouse',on:false,over:null,timer:null};
     if(DRAG.touch)DRAG.timer=setTimeout(()=>{if(DRAG&&!DRAG.on)dragBegin();},380);
   });
   root.addEventListener('click',e=>{if(Date.now()-(root._dragEnd||0)<350){e.stopPropagation();e.preventDefault();}},true);
@@ -215,9 +216,10 @@ function dragBegin(){
 }
 function dragEnd(e,drop){
   const d=DRAG;if(!d||(e&&e.pointerId!==d.id&&d.on))return;clearTimeout(d.timer);DRAG=null;if(!d.on)return;
+  d.onMove?.(null);
   d.ghost.remove();d.it.classList.remove('dragging');d.over?.classList.remove('over');document.body.classList.remove('is-dragging');
   d.root._dragEnd=Date.now();
-  if(drop&&d.over)d.onDrop(d.it,d.over);
+  if(drop&&d.over)d.onDrop(d.it,d.over,d.lx,d.ly);
 }
 addEventListener('pointermove',e=>{
   const d=DRAG;if(!d||e.pointerId!==d.id)return;
@@ -227,6 +229,7 @@ addEventListener('pointermove',e=>{
   d.ghost.style.left=(e.clientX-d.dx)+'px';d.ghost.style.top=(e.clientY-d.dy)+'px';
   const el=document.elementFromPoint(e.clientX,e.clientY);const tg=el?.closest(d.target);const ok=tg&&d.root.contains(tg)?tg:null;
   if(ok!==d.over){d.over?.classList.remove('over');d.over=ok;ok?.classList.add('over');}
+  d.lx=e.clientX;d.ly=e.clientY;d.onMove?.(d.over,e.clientX,e.clientY);
   const sc=d.scroller;if(sc){const b=sc.getBoundingClientRect();if(e.clientX>b.right-48)sc.scrollLeft+=14;else if(e.clientX<b.left+48)sc.scrollLeft-=14;}
 },{passive:false});
 addEventListener('pointerup',e=>dragEnd(e,true));
