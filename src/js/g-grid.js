@@ -95,7 +95,7 @@ function itemHTML(it,idx){
   const v=G.v,t=G.t,W=G.totalW;
   if(it.k==='r'){
     const r=it.rec,sel=U.sel.has(r.id),act=U.active&&U.active.rid===r.id;const color=rowColor(v,r);
-    let h=`<div class="g-row${sel?' sel':''}" data-r="${esc(r.id)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-c g-rn sticky0">${canDragRows()?`<span class="g-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}${color?`<span class="g-color" style="background:var(--s-${color})"></span>`:''}<span class="g-num">${it.i}</span>${S.canWrite?`<input type="checkbox" class="g-chk" ${sel?'checked':''} aria-label="Select record">`:''}<button class="g-exp" data-act="expand" aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button></div>`;
+    let h=`<div class="g-row${sel?' is-sel':''}" data-r="${esc(r.id)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-c g-rn sticky0">${canDragRows()?`<span class="g-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}${color?`<span class="g-color" style="background:var(--s-${color})"></span>`:''}<span class="g-num">${it.i}</span>${S.canWrite?`<input type="checkbox" class="g-chk" ${sel?'checked':''} aria-label="Select record">`:''}<button class="g-exp" data-act="expand" aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button></div>`;
     G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}${G.tint?.[f.id]||''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${cellHTML(r,f,'grid')}</div>`;});
     return h+'</div>';
   }
@@ -185,7 +185,7 @@ function bindGrid(){
     const hc=e.target.closest('.g-hc[data-f]');if(hc){e.preventDefault();fieldMenu(hc,hc.dataset.f);}
   });
   sc.addEventListener('change',e=>{
-    if(e.target.matches('.g-chk')){const rid=e.target.closest('.g-row').dataset.r;e.target.checked?U.sel.add(rid):U.sel.delete(rid);e.target.closest('.g-row').classList.toggle('sel',e.target.checked);gridHead();renderBar();}
+    if(e.target.matches('.g-chk')){const rid=e.target.closest('.g-row').dataset.r;e.target.checked?U.sel.add(rid):U.sel.delete(rid);e.target.closest('.g-row').classList.toggle('is-sel',e.target.checked);gridHead();renderBar();}
     else if(e.target.matches('.g-all')){if(e.target.checked)G.recs.forEach(r=>U.sel.add(r.id));else U.sel.clear();gridPaint(true);renderBar();}
   });
 }

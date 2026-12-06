@@ -21,6 +21,10 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
+/* cursor rule: the hand for anything one click acts on (buttons, checkboxes, toggles, selects, menu items);
+   the arrow for grid cells, which select first; the I-beam for text; grab and resize cursors for handles */
+input[type=checkbox],input[type=radio],select,label:has(> input[type=checkbox]){cursor:pointer}
+button:disabled,input:disabled,select:disabled{cursor:default}
 input,select,textarea{background:var(--bg)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .ph,.ph-fill{font-size:16px;line-height:1;flex:none}
@@ -55,14 +59,17 @@ input,select,textarea{background:var(--bg)}
 .top-sp{flex:1}
 .sync{font-size:12.5px;color:var(--ink3);white-space:nowrap;margin-right:6px}
 .top-btn{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;color:var(--ink2)}
-.tabs{background:color-mix(in srgb,var(--base) 9%,var(--bg));flex:none;height:36px;border-bottom:1px solid var(--line)}
-.tabs-in{display:flex;align-items:flex-end;gap:2px;height:36px;padding:0 0 0 0;overflow-x:auto;scrollbar-width:none}
-.tab{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;color:var(--ink2);font-weight:500;white-space:nowrap;flex:none;border-right:1px solid color-mix(in srgb,var(--base) 14%,var(--line))}
-.tab:hover{background:color-mix(in srgb,var(--base) 14%,var(--bg));color:var(--ink)}
-.tab.on{background:var(--bg);color:var(--ink);font-weight:500;height:37px;margin-bottom:-1px;border-right-color:var(--line)}
-.tab-caret{display:grid;place-items:center;width:20px;height:20px;border-radius:4px;margin-right:-6px}
-.tab-caret:hover{background:var(--hover)}.tab-caret .ph{font-size:12px}
-.tab-add{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;color:var(--ink2);white-space:nowrap;flex:none}
+.tabs{background:color-mix(in srgb,var(--base) 7%,var(--bg));flex:none;height:40px}
+/* the bar's bottom rule is an inset shadow so the active tab (a child) paints over it and joins the page */
+.tabs-in{display:flex;align-items:flex-end;height:40px;padding:0 8px;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 -1px 0 var(--line)}
+.tab{position:relative;display:flex;align-items:center;gap:6px;height:37px;font-size:14px;padding:0 16px;border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0;color:var(--ink2);font-weight:500;white-space:nowrap;flex:none}
+.tab::after{content:"";position:absolute;right:-1px;top:50%;width:1px;height:16px;margin-top:-8px;background:color-mix(in srgb,var(--base) 12%,var(--line2))}
+.tab.on::after,.tab:has(+ .tab.on)::after,.tab:hover::after,.tab:has(+ .tab:hover)::after{opacity:0}
+.tab:hover{color:var(--ink);background:color-mix(in srgb,var(--base) 6%,var(--bg))}
+.tab.on{background:var(--bg);color:var(--ink);border-color:var(--line);z-index:1}
+.tab-caret{display:grid;place-items:center;width:20px;height:20px;border-radius:4px;margin-right:-6px;color:var(--ink2)}
+.tab-caret:hover{background:var(--hover);color:var(--ink)}.tab-caret .ph{font-size:12px}
+.tab-add{display:flex;align-items:center;gap:6px;height:37px;font-size:14px;padding:0 12px;margin-left:4px;color:var(--ink2);white-space:nowrap;flex:none;border-radius:6px 6px 0 0}
 .tab-add:hover{color:var(--ink)}
 .vbar{display:flex;align-items:center;gap:4px;min-height:48px;padding:6px 12px 6px 10px;border-bottom:1px solid var(--line);background:var(--bg);flex:none}
 #vbar-l{display:flex;align-items:center;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none}
@@ -160,7 +167,7 @@ body.side-open .side{display:flex}
 .g-row,.g-add,.g-grp{position:absolute;left:0}
 .g-c{position:relative;display:flex;align-items:center;gap:4px;padding:0 8px;height:100%;border-right:1px solid var(--grid);border-bottom:1px solid var(--grid);background:var(--cbg,var(--bg));overflow:hidden;flex:none;cursor:default}
 .g-row:hover .g-c{background:color-mix(in srgb,var(--cbg,var(--bg)),light-dark(#1d2a44,#fff) 3%)}
-.g-row.sel .g-c{background:color-mix(in srgb,var(--cbg,var(--bg)),var(--acc) 9%)}
+.g-row.is-sel .g-c{background:color-mix(in srgb,var(--cbg,var(--bg)),var(--acc) 9%)}
 .g-c.active{box-shadow:inset 0 0 0 2px var(--acc);z-index:4;overflow:visible}
 .g-c.active.sticky1{z-index:5}
 .g-c .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -176,8 +183,8 @@ body.side-open .side{display:flex}
 .g-rn.g-c{justify-content:space-between;padding:0 4px 0 24px;color:var(--ink3);border-right:0}
 .g-num{font-size:12px;min-width:22px;font-variant-numeric:tabular-nums}
 .g-chk{display:none;margin:0 4px 0 0;width:15px;height:15px;accent-color:var(--acc)}
-.g-row:hover .g-num,.g-row.sel .g-num{display:none}
-.g-row:hover .g-chk,.g-row.sel .g-chk{display:block}
+.g-row:hover .g-num,.g-row.is-sel .g-num{display:none}
+.g-row:hover .g-chk,.g-row.is-sel .g-chk{display:block}
 .g-exp{display:grid;place-items:center;width:22px;height:22px;border-radius:4px;color:var(--acc);opacity:0}
 .g-row:hover .g-exp{opacity:1}
 .g-exp:hover{background:var(--acc2)}.g-exp .ph{font-size:14px}
@@ -235,7 +242,7 @@ body.side-open .side{display:flex}
 .menu-i:hover,.menu-i.hl{background:var(--hover)}
 .menu-i.danger{color:var(--danger)}
 .menu-i:disabled{opacity:.45;cursor:default}
-.menu-i .ph{color:var(--ink2)}.menu-i.danger .ph{color:var(--danger)}
+.menu-i .ph{color:var(--ink2)}.menu-i.danger .ph{color:var(--danger)}.menu-i .vt-ic .ph{color:inherit}
 .menu-i .mk{margin-left:auto;color:var(--acc)}
 .menu-sep{height:1px;background:var(--line);margin:5px 4px}
 .menu-h{padding:6px 10px 4px;font-size:12px;color:var(--ink3);font-weight:500}
@@ -361,6 +368,9 @@ textarea.rf-in{min-height:80px;resize:vertical;line-height:1.5}
 .fe-opts{margin-top:4px}
 .fe-ch{display:flex;align-items:center;gap:6px;margin-bottom:5px}
 .fe-ch .inp{flex:1}
+.fe-chg{display:grid;place-items:center;width:14px;margin:0 -2px 0 -6px;color:var(--ink3);cursor:grab;touch-action:none;opacity:.55}
+.fe-ch:hover .fe-chg{opacity:1}.fe-chg:hover{color:var(--ink)}
+.fe-ch.dragging{position:relative;z-index:1;background:var(--bg);border-radius:6px;box-shadow:var(--shadow-s)}
 .fe-cdot{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center}
 .fe-cdot span{width:14px;height:14px;border-radius:50%;background:var(--ps)}
 .fe-pal{display:flex;flex-wrap:wrap;gap:6px;padding:6px;margin:0 0 6px 28px;border-radius:6px;background:var(--bg2)}
