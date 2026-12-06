@@ -3,19 +3,46 @@ const VIEWS={};
 let RQ=false;
 function scheduleRender(){if(RQ)return;RQ=true;requestAnimationFrame(()=>{RQ=false;try{renderAll();}catch(e){console.error(e);}});}
 function setHTML(el,html){if(el&&el._h!==html){el._h=html;el.innerHTML=html;}}
+// per-device memory: when each base was last opened, and the last view used in each base
+function recall(key){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{return {};}}
+function remember(key,id,v){const m=recall(key);m[id]=v;try{localStorage.setItem(key,JSON.stringify(m));}catch{}}
+function setHash(h){try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);}catch{}}
+let LAST_BASE=null;
 function ensureRoute(){
-  if(U.viewId&&S.views.has(U.viewId)){U.tableId=S.views.get(U.viewId).tableId;return;}
   const h=decodeURIComponent(location.hash.slice(1));
-  if(h&&S.views.has(h)){U.viewId=h;U.tableId=S.views.get(h).tableId;return;}
-  const t=(U.tableId&&S.tables.get(U.tableId))||tablesSorted()[0];
-  if(!t){U.tableId=null;U.viewId=null;return;}
-  U.tableId=t.id;U.viewId=viewsOf(t.id)[0]?.id||('_tmp'+t.id);
+  if(!U.home&&!U.viewId&&h==='home')U.home=true;
+  if(U.home){U.baseId=null;U.tableId=null;U.viewId=null;return;}
+  if(U.viewId&&S.views.has(U.viewId)){const v=S.views.get(U.viewId);U.tableId=v.tableId;U.baseId=baseOf(S.tables.get(v.tableId));}
+  else if(h&&S.views.has(h)){U.viewId=h;U.tableId=S.views.get(h).tableId;U.baseId=baseOf(S.tables.get(U.tableId));}
+  else{
+    if(!U.baseId||!S.meta.has(U.baseId)){
+      if(!S.loaded)return;
+      // open the base used last on this device, else the first one; with no bases at all, show Home
+      const op=recall('tc-opened');const bs=basesSorted();
+      U.baseId=(bs.slice().sort((a,b)=>(op[b.id]||0)-(op[a.id]||0))[0]||bs[0])?.id||null;
+      if(!U.baseId){U.home=true;return;}
+    }
+    const t=(U.tableId&&S.tables.get(U.tableId)&&baseOf(S.tables.get(U.tableId))===U.baseId&&S.tables.get(U.tableId))||tablesSorted()[0];
+    if(!t){U.tableId=null;U.viewId=null;}
+    else{U.tableId=t.id;const last=recall('tc-lastview')[U.baseId];U.viewId=(last&&S.views.get(last)?.tableId===t.id?last:null)||viewsOf(t.id)[0]?.id||('_tmp'+t.id);}
+  }
+  if(U.baseId!==LAST_BASE){LAST_BASE=U.baseId;if(U.baseId)remember('tc-opened',U.baseId,Date.now());}
+}
+function goHome(){U.home=true;U.viewId=null;U.tableId=null;U.active=null;U.sel.clear();closePop();setHash('home');scheduleRender();}
+function openBase(bid){
+  if(!S.meta.has(bid))return;U.home=false;U.baseId=bid;U.tableId=null;U.viewId=null;
+  const last=recall('tc-lastview')[bid];const lv=last&&S.views.get(last);
+  if(lv&&baseOf(S.tables.get(lv.tableId))===bid){go(last);return;}
+  const t=tablesSorted()[0];const v=t&&viewsOf(t.id)[0];
+  if(v)go(v.id);else{setHash('');scheduleRender();}
 }
 function renderAll(){
   ensureRoute();
-  document.documentElement.style.setProperty('--base',BASE_HEX[S.meta.color]||BASE_HEX.blue);
-  document.title=(S.meta.name||'Tablecraft')+(curTable()?' · '+curTable().name:'');
-  renderTop();renderTabs();renderSide();renderBar();renderView();
+  const home=U.home;document.body.classList.toggle('at-home',home);
+  document.documentElement.style.setProperty('--base',home?BASE_HEX.blue:(BASE_HEX[curBase().color]||BASE_HEX.blue));
+  document.title=home?'Home · Tablecraft':(curBase().name||'Tablecraft')+(curTable()?' · '+curTable().name:'');
+  renderTop();
+  if(home)renderHome();else{renderTabs();renderSide();renderBar();renderView();}
   for(const m of MODALS)m.refresh?.();
   POP?.refresh?.();
 }
@@ -29,8 +56,8 @@ function themeMenu(anchor){
 }
 applyTheme();
 function renderTop(){
-  setHTML($('#top'),`<button class="base-ic" data-act="base-menu" aria-label="Base options">${ic('squares-four')}</button>
-  <button class="base-name" data-act="base-menu"><span>${esc(S.meta.name||'Untitled base')}</span>${ic('caret-down')}</button>
+  setHTML($('#top'),`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${ic('squares-four')}</button>
+  ${U.home?`<span class="base-name home-t">Tablecraft</span>`:`<button class="base-name" data-act="base-menu"><span>${esc(curBase().name||'Untitled base')}</span>${ic('caret-down')}</button>`}
   <div class="top-sp"></div><span class="sync" id="sync"></span>
   <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('arrow-counter-clockwise')}</button>
   <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('arrow-clockwise')}</button>
@@ -76,6 +103,16 @@ function renderBar(){
   setHTML($('#selbar'),n?`<span>${n} selected</span>${S.canWrite?`<button class="danger" data-act="del-sel">Delete</button>`:''}<button data-act="clear-sel">Clear</button>`:'');
   $('.search')?.classList.toggle('hidden-s',v.type==='form');
 }
+function ago(ts){if(!ts)return 'Not opened yet on this device';const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'Opened just now';if(m<60)return `Opened ${m} minute${m===1?'':'s'} ago`;const h=Math.round(m/60);if(h<24)return `Opened ${h} hour${h===1?'':'s'} ago`;const d=Math.round(h/24);return d<30?`Opened ${d} day${d===1?'':'s'} ago`:`Opened ${new Date(ts).toLocaleDateString()}`;}
+const initials=n=>{const s=(n||'?').trim();return (s[0]||'?').toUpperCase()+(s[1]||'').toLowerCase();};
+function renderHome(){
+  const el=$('#home');
+  if(!S.loaded){setHTML(el,`<div class="loading"><div class="spin"></div><div>Opening…</div></div>`);return;}
+  const op=recall('tc-opened');const bs=basesSorted().sort((a,b)=>(op[b.id]||0)-(op[a.id]||0)||(a.order??0)-(b.order??0));
+  setHTML(el,`<div class="home-in"><div class="home-h"><h1>Home</h1></div>
+  ${bs.length?`<div class="home-grid">${bs.map(b=>`<div class="bcard" data-bid="${esc(b.id)}" role="button" tabindex="0"><span class="bcard-ic" style="background:${BASE_HEX[b.color]||BASE_HEX.blue}">${esc(initials(b.name))}</span><span class="bcard-t"><span class="bcard-n">${esc(b.name||'Untitled base')}</span><span class="bcard-s">${esc(ago(op[b.id]))}</span></span><button class="bcard-m" data-act="base-card-menu" aria-label="Base options">${ic('dots-three')}</button></div>`).join('')}</div>`
+  :`<div class="empty">${ic('squares-four','ph-big')}<h2>No bases yet</h2><p>A base holds related tables, like a project tracker or a content calendar.${S.canWrite?' Use the + button to create one.':''}</p></div>`}</div>${S.canWrite?`<button class="home-fab" data-act="new-base" title="Create base" aria-label="Create base">${ic('plus')}</button>`:''}`);
+}
 let VIEW_KEY=null;
 function renderView(){
   const el=$('#view');
@@ -88,19 +125,41 @@ function renderView(){
 }
 
 // ----- chrome events -----
-function baseMenu(anchor){
+async function renameBase(bid){const b=S.meta.get(bid);if(!b||!guard())return;const n=await promptDialog({title:'Rename base',value:b.name});if(n&&n.trim()&&n.trim()!==b.name){txLabel('rename base');patch('meta',bid,{name:n.trim()});}}
+// like a new Google Sheet: create it straight away as "Untitled base"; rename it from the base name menu
+function newBase(){
+  if(!guard())return;
+  const bs=basesSorted();const used=new Set(bs.map(b=>b.color));
+  const bid=uid('bas');txLabel('create base');
+  put('meta',bid,{name:'Untitled base',color:COLORS.find(c=>!used.has(c)&&c!=='gray')||'blue',order:Math.max(0,...bs.map(b=>b.order||0))+1});
+  U.home=false;U.baseId=bid;U.tableId=null;U.viewId=null;addTable('Table 1');
+}
+async function deleteBase(bid){
+  const b=S.meta.get(bid);if(!b||!guard())return;
+  const ts=[...S.tables.values()].filter(t=>baseOf(t)===bid);const n=ts.reduce((a,t)=>a+recsOf(t.id).length,0);
+  if(!await confirmDialog({title:`Delete “${b.name}”?`,body:`This deletes the base, its ${ts.length} table${ts.length===1?'':'s'} and ${n} record${n===1?'':'s'}. You can undo this.`,ok:'Delete base',danger:true}))return;
+  txLabel('delete base');
+  for(const t of ts){for(const r of recsOf(t.id).slice())remove('records',r.id);for(const v of viewsOf(t.id))remove('views',v.id);remove('tables',t.id);}
+  remove('meta',bid);
+  if(U.baseId===bid)goHome();
+}
+function baseMenu(anchor,bid=U.baseId,{onHome=false}={}){
   openMenu(anchor,[
-    S.canWrite&&{icon:'pencil-simple',label:'Rename base',fn:async()=>{const n=await promptDialog({title:'Rename base',value:S.meta.name});if(n&&n.trim())put('meta','base',{...S.meta,name:n.trim()});}},
-    S.canWrite&&{icon:'palette',label:'Change base color',fn:()=>colorPicker(anchor)},
-    {icon:'download-simple',label:'Download this view as CSV',fn:()=>exportCSV()},
-    {icon:'copy',label:'Copy this view as CSV',fn:()=>exportCSV(true)},
-    {sep:true},
-    {icon:'keyboard',label:'Keyboard shortcuts',fn:showHelp},
+    onHome&&{icon:'arrow-square-out',label:'Open base',fn:()=>openBase(bid)},
+    S.canWrite&&{icon:'pencil-simple',label:'Rename base',fn:()=>renameBase(bid)},
+    S.canWrite&&{icon:'palette',label:'Change base color',fn:()=>colorPicker(anchor,bid)},
+    !onHome&&{icon:'download-simple',label:'Download this view as CSV',fn:()=>exportCSV()},
+    !onHome&&{icon:'copy',label:'Copy this view as CSV',fn:()=>exportCSV(true)},
+    !onHome&&{sep:true},
+    !onHome&&{icon:'squares-four',label:'All bases',fn:goHome},
+    !onHome&&{icon:'keyboard',label:'Keyboard shortcuts',fn:showHelp},
+    onHome&&S.canWrite&&{sep:true},
+    onHome&&S.canWrite&&{icon:'trash',label:'Delete base',danger:true,fn:()=>deleteBase(bid)},
   ].filter(Boolean));
 }
-function colorPicker(anchor){
-  const el=openPop(anchor,`<div class="pop-pad"><div class="pop-t">Base color</div><div class="fe-pal" style="margin:0;background:none">${COLORS.map(c=>`<button class="c-${c}${S.meta.color===c?' on':''}" data-c="${c}" aria-label="${c}" style="--ps:${BASE_HEX[c]};width:28px;height:28px"></button>`).join('')}</div></div>`);
-  el.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;put('meta','base',{...S.meta,color:b.dataset.c});closePop();});
+function colorPicker(anchor,bid=U.baseId){const cur=S.meta.get(bid)?.color;
+  const el=openPop(anchor,`<div class="pop-pad"><div class="pop-t">Base color</div><div class="fe-pal" style="margin:0;background:none">${COLORS.map(c=>`<button class="c-${c}${cur===c?' on':''}" data-c="${c}" aria-label="${c}" style="--ps:${BASE_HEX[c]};width:28px;height:28px"></button>`).join('')}</div></div>`);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c!==cur){txLabel('base color');patch('meta',bid,{color:b.dataset.c});}closePop();});
 }
 function tableMenu(anchor){
   const t=curTable();if(!t)return;
@@ -141,7 +200,8 @@ function showHelp(){
 function bindChrome(){
   $('#top').addEventListener('click',e=>{
     const a=e.target.closest('[data-act]')?.dataset.act;const b=e.target.closest('[data-act]');
-    if(a==='base-menu')togglePop(b,()=>baseMenu(b));
+    if(a==='home')goHome();
+    else if(a==='base-menu')togglePop(b,()=>baseMenu(b));
     else if(a==='theme')togglePop(b,()=>themeMenu(b));
     else if(a==='undo')undo();else if(a==='redo')redo();else if(a==='help')showHelp();
   });
@@ -213,5 +273,13 @@ function bindChrome(){
   si.addEventListener('keydown',e=>{if(e.key==='Escape'){si.value='';U.search='';$('.search').classList.remove('open');si.blur();scheduleRender();}});
   si.addEventListener('blur',()=>{if(!si.value)$('.search').classList.remove('open');});
   $('#view').addEventListener('click',e=>{if(e.target.closest('[data-act=add-table]')&&!e.target.closest('.grid'))promptDialog({title:'New table',placeholder:'Table name',ok:'Create table'}).then(n=>{if(n!=null)addTable(n.trim()||'Table');});});
-  addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(h&&h!==U.viewId&&S.views.has(h))go(h);});
+  addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(h==='home'){if(!U.home)goHome();}else if(h&&h!==U.viewId&&S.views.has(h))go(h);});
+  const home=$('#home');
+  home.addEventListener('click',e=>{
+    const a=e.target.closest('[data-act]');
+    if(a?.dataset.act==='new-base'){newBase();return;}
+    if(a?.dataset.act==='base-card-menu'){e.stopPropagation();const bid=a.closest('[data-bid]').dataset.bid;togglePop(a,()=>baseMenu(a,bid,{onHome:true}));return;}
+    const c=e.target.closest('[data-bid]');if(c)openBase(c.dataset.bid);
+  });
+  home.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.bcard'))openBase(e.target.dataset.bid);});
 }
