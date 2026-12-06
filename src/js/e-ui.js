@@ -2,9 +2,20 @@
 let POP=null,POP_CLOSED={anchor:null,at:0};
 const MODALS=[];
 function rectOf(a){return a&&a.getBoundingClientRect?a.getBoundingClientRect():a;}
+// an anchor element can be swapped out under an open popup (e.g. the grid repaints the cell after a pick):
+// find its replacement if it's a grid cell, otherwise stay where we last were
+function liveAnchor(a){
+  if(!a?.nodeType||a.isConnected)return a;
+  const row=a.closest?.('.g-row')||a.parentNode;
+  if(a.dataset?.f&&row?.dataset?.r){const c=document.querySelector(`.g-row[data-r="${CSS.escape(row.dataset.r)}"] .g-c[data-f="${CSS.escape(a.dataset.f)}"]`);if(c)return c;}
+  return null;
+}
 function positionPop(el,anchor,align){
-  const r=rectOf(anchor);const vw=innerWidth,vh=innerHeight;
+  const live=liveAnchor(anchor);if(live&&POP&&POP.el===el)POP.anchor=live;
+  const r=live?rectOf(live):el._lastR;if(!r)return;el._lastR=r;const vw=innerWidth,vh=innerHeight;
   const w=el.offsetWidth,h=el.offsetHeight;
+  // 'flyout' opens beside the anchor, out to its right (falls back below when there is no room)
+  if(align==='flyout'&&r.right+6+w<=vw-8){el.style.left=(r.right+6)+'px';el.style.top=clamp(r.top,8,Math.max(8,vh-h-8))+'px';return;}
   let x=align==='right'?r.right-w:r.left;x=clamp(x,8,Math.max(8,vw-w-8));
   let y=r.bottom+4;
   if(y+h>vh-8){if(r.top-h-4>=8)y=r.top-h-4;else y=Math.max(8,vh-h-8);}

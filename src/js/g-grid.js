@@ -16,7 +16,7 @@ VIEWS.grid={
 function gridCompute(){
   const v=G.v,t=G.t;
   G.cols=visibleFields(v,t);
-  let x=RN_W;G.colX=[];for(const f of G.cols){G.colX.push(x);x+=colW(v,f,t);}G.totalW=x+(S.canWrite?ADD_W:0)+40;
+  let x=RN_W;G.colX=[];for(const f of G.cols){G.colX.push(x);x+=colW(v,f,t);}G.totalW=x+(S.canWrite?ADD_W:0)+40;G.dataW=x;G.sc.style.setProperty('--fz',(RN_W+(G.cols[0]?colW(v,G.cols[0],t):0))+'px');
   G.recs=viewRecords(v);
   const rh=RH[v.rowHeight||'short'];G.rh=rh;
   const groups=(v.groups||[]).filter(g=>FIELDS.get(g.fieldId));
@@ -91,6 +91,7 @@ function gridPaint(force){
   let h='';for(let i=lo;i<e;i++)h+=itemHTML(it[i],i);
   G.rows.innerHTML=h;
   if(G.ed)positionEditor();
+  paintColSel();paintMS();
 }
 function itemHTML(it,idx){
   const v=G.v,t=G.t,W=G.totalW;
@@ -100,8 +101,8 @@ function itemHTML(it,idx){
     G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}${G.tint?.[f.id]||''}${inRng(ri,i)?' in-rng':''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${cellHTML(r,f,'grid')}</div>`;});
     return h+'</div>';
   }
-  if(it.k==='a')return `<div class="g-add" data-act="add-row" data-i="${idx}" style="top:${it.y}px;height:${it.h}px;width:${W}px" title="Add record"><div class="g-add-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${ic('plus')}</div></div>`;
-  return `<div class="g-grp d${it.depth}" data-path="${esc(it.path)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-grp-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px"><span class="g-grp-t">${ic(it.col?'caret-right':'caret-down')}</span><div class="g-grp-lbl"><span class="g-grp-fn">${esc(it.f.name)}</span><span class="g-grp-v">${groupLabel(it.gr.rep,it.f,it.gr.key)}</span></div><span class="g-grp-n" title="${it.count} record${it.count===1?'':'s'}">${it.count}</span></div></div>`;
+  if(it.k==='a')return `<div class="g-add" data-act="add-row" data-i="${idx}" style="top:${it.y}px;height:${it.h}px;width:${W}px" title="Add record"><div class="g-add-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${ic('plus')}</div><div class="g-add-rest" style="width:${G.dataW-RN_W-colW(v,G.cols[0],t)}px"></div></div>`;
+  return `<div class="g-grp d${it.depth}" data-path="${esc(it.path)}" style="top:${it.y}px;height:${it.h}px;width:${G.dataW}px"><div class="g-grp-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px"><span class="g-grp-t">${ic(it.col?'caret-right':'caret-down')}</span><div class="g-grp-lbl"><span class="g-grp-fn">${esc(it.f.name)}</span><span class="g-grp-v">${groupLabel(it.gr.rep,it.f,it.gr.key)}</span></div><span class="g-grp-n" title="${it.count} record${it.count===1?'':'s'}">${it.count}</span></div></div>`;
 }
 // ----- cell range: U.active is the anchor, U.rangeEnd the far corner (shift-click, shift+arrows, click-drag) -----
 function rangeBounds(){
@@ -112,6 +113,20 @@ function rangeBounds(){
 }
 const inRng=(ri,ci)=>{const b=G.rng;return !!b&&ri>=b.r1&&ri<=b.r2&&ci>=b.c1&&ci<=b.c2;};
 function setRangeEnd(rid,fid){U.rangeEnd={rid,fid};G.rng=rangeBounds();if(!G.rng)U.rangeEnd=null;gridPaint(true);}
+// a range covering every record marks its columns' headers as selected
+function paintColSel(){
+  const b=G.rng,full=!!b&&b.r1===0&&b.r2===G.recIt.length-1;
+  G.head?.querySelectorAll('.g-hc[data-f]').forEach(h=>{const ci=G.cols.findIndex(f=>f.id===h.dataset.f);h.classList.toggle('col-sel',full&&ci>=b.c1&&ci<=b.c2);});
+}
+// clicking a header selects its whole column; shift-click stretches the selection across to it
+function selectColumn(fid,extend){
+  if(!G.recIt?.length)return;if(G.ed)commitEditor(true);
+  const first=G.recIt[0].rec.id,last=G.recIt.at(-1).rec.id;
+  const from=extend&&U.active&&G.cols.some(f=>f.id===U.active.fid)?U.active.fid:fid;
+  setActive(first,from,false);
+  if(G.recIt.length>1||from!==fid)setRangeEnd(last,fid);
+  G.sc.focus({preventScroll:true});
+}
 function clearRange(){if(!U.rangeEnd&&!G.rng)return;U.rangeEnd=null;G.rng=null;gridPaint(true);}
 function extendRange(dr,dc){
   const from=U.rangeEnd||U.active;let ri=G.ri.get(from.rid),ci=G.cols.findIndex(f=>f.id===from.fid);if(ri==null||ci<0)return;
@@ -146,14 +161,53 @@ function startCellDrag(rid,fid){
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);document.body.classList.remove('g-selecting');};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
 }
+// ----- multiple select: the selected cell shows its chips with ×, a + to add, and expand (grows downward over the rows below) -----
+function msTarget(){
+  const a=U.active;if(!a||G.rng||G.ed||!S.canWrite||!G.cv)return null;
+  const f=FIELDS.get(a.fid),rec=S.records.get(a.rid);if(!f||!rec||f.type!=='multipleSelect'||isComputed(f))return null;
+  const cell=cellEl(a.rid,a.fid);return cell?{f,rec,cell}:null;
+}
+function paintMS(){
+  const t=msTarget();
+  if(!t){if(G.ms){G.ms.remove();G.ms=null;}return;}
+  let el=G.ms;
+  if(!el||!el.isConnected){el=document.createElement('div');el.className='g-ms';G.cv.appendChild(el);G.ms=el;bindMS(el);}
+  el.dataset.r=t.rec.id;el.dataset.f=t.f.id;
+  const ids=val(t.rec,t.f)||[];
+  const html=ids.map(id=>choiceOf(t.f,id)).filter(Boolean).map(c=>`<span class="pill c-${esc(c.color||'gray')}">${esc(c.name)}<button class="pill-x" data-msrm="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">${ic('x')}</button></span>`).join('')
+    +`<button class="g-ms-add" data-msadd aria-label="Add option" title="Add option">${ic('plus')}</button><button class="g-ms-exp" data-msexp aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button>`;
+  if(el._h!==html){el._h=html;el.innerHTML=html;}
+  const cr=G.cv.getBoundingClientRect(),r=t.cell.getBoundingClientRect(),st=el.style;
+  st.left=(r.left-cr.left)+'px';st.top=(r.top-cr.top)+'px';st.width=r.width+'px';st.minHeight=r.height+'px';
+  // it sits above the active cell, so trim whatever slides under the frozen columns when scrolled sideways
+  const fzEdge=G.sc.getBoundingClientRect().left+RN_W+(G.cols[0]?colW(G.v,G.cols[0],G.t):0),cut=Math.max(0,fzEdge-r.left);
+  st.clipPath=cut?`inset(-4px -4px -4px ${cut}px)`:'';
+}
+function openMSPicker(init){
+  const t=msTarget();if(!t)return;paintMS();
+  const rid=t.rec.id,fid=t.f.id;
+  openChoicePicker(G.ms||t.cell,fid,()=>val(S.records.get(rid),FIELDS.get(fid)),v=>setCell(rid,fid,v),init,{cellMode:true});
+}
+function bindMS(el){
+  el.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.closest('button'))e.preventDefault();});
+  el.addEventListener('dblclick',e=>e.stopPropagation());
+  el.addEventListener('click',e=>{
+    e.stopPropagation();const rid=el.dataset.r,fid=el.dataset.f;
+    const rm=e.target.closest('[data-msrm]');
+    if(rm){closePop();setCell(rid,fid,(val(S.records.get(rid),FIELDS.get(fid))||[]).filter(x=>x!==rm.dataset.msrm));return;}
+    if(e.target.closest('[data-msexp]')){closePop();openRecord(rid,{list:G.recs.map(r=>r.id)});return;}
+    togglePop(el,()=>openMSPicker());
+  });
+}
 const cellEl=(rid,fid)=>G.rows?.querySelector(`.g-row[data-r="${CSS.escape(rid)}"] .g-c[data-f="${CSS.escape(fid)}"]`);
 function setActive(rid,fid,scroll){
   clearRange();const prev=U.active;U.active={rid,fid};
   if(prev)cellEl(prev.rid,prev.fid)?.classList.remove('active');
   cellEl(rid,fid)?.classList.add('active');
   if(scroll)scrollToCell(rid,fid);
+  paintMS();
 }
-function clearActive(){clearRange();if(U.active)cellEl(U.active.rid,U.active.fid)?.classList.remove('active');U.active=null;}
+function clearActive(){clearRange();if(U.active)cellEl(U.active.rid,U.active.fid)?.classList.remove('active');U.active=null;paintMS();}
 function scrollToCell(rid,fid){
   const it=G.items.find(x=>x.k==='r'&&x.rec.id===rid);if(!it)return;
   const sc=G.sc;const top=it.y,bot=it.y+it.h;const vh=sc.clientHeight-HEAD_H-FOOT_H;
@@ -181,7 +235,8 @@ function beginEdit(rid,fid,init){
   switch(f.type){
     case 'checkbox':setCell(rid,fid,!val(rec,f));return;
     case 'rating':return;
-    case 'singleSelect':case 'multipleSelect':openChoicePicker(cell,fid,get,set,init);return;
+    case 'multipleSelect':if(msTarget()){openMSPicker(init);return;}openChoicePicker(cell,fid,get,set,init);return;
+    case 'singleSelect':openChoicePicker(cell,fid,get,set,init);return;
     case 'link':openLinkPicker(fid,get,set);return;
     case 'attachment':openAttachPicker(cell,get,set);return;
   }
@@ -219,7 +274,7 @@ function commitEditor(noFocus){
 function cancelEditor(){const ed=G.ed;if(!ed)return;G.ed=null;ed.el.remove();G.sc?.focus({preventScroll:true});}
 function bindGrid(){
   const sc=G.sc;
-  sc.addEventListener('scroll',()=>{if(!G.raf)G.raf=requestAnimationFrame(()=>{G.raf=0;gridPaint(false);if(G.ed)positionEditor();});sc.classList.toggle('scrolled-x',sc.scrollLeft>0);},{passive:true});
+  sc.addEventListener('scroll',()=>{if(!G.raf)G.raf=requestAnimationFrame(()=>{G.raf=0;gridPaint(false);if(G.ed)positionEditor();paintMS();});sc.classList.toggle('scrolled-x',sc.scrollLeft>0);},{passive:true});
   const gridRO=new ResizeObserver(()=>gridPaint(true));gridRO.observe(sc);
   sc.addEventListener('pointerdown',gridDown);
   sc.addEventListener('click',gridClick);
@@ -237,15 +292,18 @@ function gridDown(e){
   if(e.button!==0)return;const tg=e.target;
   if(tg.closest('.g-drag')){startRowDrag(e,tg.closest('.g-row'));return;}
   if(tg.closest('.g-rs')){startResize(e,tg.closest('.g-hc'));return;}
-  const hc=tg.closest('.g-hc[data-f]');if(hc&&!tg.closest('button')&&S.canWrite){startColDrag(e,hc);return;}
+  const hc=tg.closest('.g-hc[data-f]');if(hc&&!tg.closest('button')){if(S.canWrite&&hc.dataset.f!==G.t.primaryFieldId)startColDrag(e,hc);else selectColumn(hc.dataset.f,e.shiftKey);return;}
   const c=tg.closest('.g-c[data-f]');
-  if(!c&&!tg.closest('.g-row,.g-hc,.g-fc,.g-add,.g-grp,.g-ed')){if(G.ed)commitEditor(true);clearActive();return;}
+  // empty space deselects: the canvas, the blank stretch to the right of a row or add-row (both are wider than their cells), group headers
+  const blank=tg.classList.contains('g-row')||tg.classList.contains('g-add');
+  if(!c&&(blank||!tg.closest('.g-row,.g-hc,.g-fc,.g-add,.g-ed'))){if(G.ed)commitEditor(true);clearActive();if(blank)e.preventDefault();return;}
   if(c&&e.shiftKey&&U.active&&!G.ed&&S.records.has(U.active.rid)){e.preventDefault();G.downWasActive=false;setRangeEnd(c.parentNode.dataset.r,c.dataset.f);return;}
   if(c){const rid=c.parentNode.dataset.r,fid=c.dataset.f;G.downWasActive=!!U.active&&U.active.rid===rid&&U.active.fid===fid&&!G.ed;if(G.ed&&!(G.ed.rid===rid&&G.ed.fid===fid))commitEditor(true);setActive(rid,fid);if(!G.ed)startCellDrag(rid,fid);if(!G.ed)setTimeout(()=>{if(!G.ed&&!POP&&!MODALS.length)G.sc.focus({preventScroll:true});},0);}
 }
 function gridClick(e){
   const tg=e.target;const ab=tg.closest('[data-act]');const act=ab?.dataset.act;
   if(act==='expand'){openRecord(tg.closest('.g-row').dataset.r,{list:G.recs.map(r=>r.id)});return;}
+  if(act==='add-row'&&tg===ab)return; // the blank tail past the last column
   if(act==='add-row'){addRowFromGrid(G.items[+ab.dataset.i]?.preset||{});return;}
   if(act==='add-row-end'){const last=[...G.items].reverse().find(x=>x.k==='a');addRowFromGrid(last?.preset||{});return;}
   if(act==='field-menu'){const hc=tg.closest('.g-hc');togglePop(ab,()=>fieldMenu(ab,hc.dataset.f));return;}
@@ -311,7 +369,7 @@ function startColDrag(e,hc){
   };
   const up=()=>{
     removeEventListener('pointermove',mv);removeEventListener('pointerup',up);document.body.style.cursor='';
-    if(!d)return;d.gh.remove();d.ind.remove();if(d.target===fid)return;
+    if(!d){selectColumn(fid,e.shiftKey);return;}d.gh.remove();d.ind.remove();if(d.target===fid)return;
     const ids=orderedFields(G.v,G.t).slice(1).map(f=>f.id).filter(id=>id!==fid);
     const at=d.target?ids.indexOf(d.target):ids.length;ids.splice(at<0?ids.length:at,0,fid);
     updateView(G.v.id,{fieldOrder:ids});

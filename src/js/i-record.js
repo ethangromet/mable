@@ -32,22 +32,24 @@ async function uploadFiles(files){
 }
 
 // ===== Option picker (single / multiple select) =====
-function openChoicePicker(anchor,fid,get,set,init){
-  const f0=FIELDS.get(fid);if(!f0)return;const multi=f0.type==='multipleSelect';
-  let q=typeof init==='string'&&init.length===1?init:'';let kb=0;
+// cellMode (grid multi-select cell): chosen options live in the cell, so the list shows only the rest and a pick adds and closes
+function openChoicePicker(anchor,fid,get,set,init,{cellMode=false}={}){
+  const f0=FIELDS.get(fid);if(!f0)return;const multi=f0.type==='multipleSelect';cellMode=cellMode&&multi;
+  let q=typeof init==='string'&&init.length===1?init:'';let kb=cellMode&&!q?-1:0; // cellMode opens with nothing highlighted until you type or arrow
   const cur=()=>{const v=get();return multi?(v||[]):(v?[v]:[]);};
-  const opts=()=>{const f=FIELDS.get(fid);const s=q.trim().toLowerCase();return (f?.options?.choices||[]).filter(c=>!s||c.name.toLowerCase().includes(s));};
+  const opts=()=>{const f=FIELDS.get(fid);const s=q.trim().toLowerCase();const have=cellMode?cur():[];return (f?.options?.choices||[]).filter(c=>!have.includes(c.id)&&(!s||c.name.toLowerCase().includes(s)));};
   const canAdd=()=>{const s=q.trim();return S.canWrite&&s&&!(FIELDS.get(fid)?.options?.choices||[]).some(c=>c.name.toLowerCase()===s.toLowerCase());};
-  const listHTML=()=>{const sel=cur();const os=opts();kb=clamp(kb,0,Math.max(0,os.length+(canAdd()?1:0)-1));
-    return os.map((c,i)=>`<button class="se-opt${i===kb?' hl':''}" data-cid="${esc(c.id)}">${pill(c)}${sel.includes(c.id)?ic('check','se-ck'):''}</button>`).join('')+(canAdd()?`<button class="se-opt se-new${os.length===kb?' hl':''}" data-act="se-add">${ic('plus')} Add option “${esc(q.trim())}”</button>`:'')+(!os.length&&!canAdd()?'<div class="se-empty">No options</div>':'');};
+  const listHTML=()=>{const sel=cur();const os=opts();if(kb>=0)kb=clamp(kb,0,Math.max(0,os.length+(canAdd()?1:0)-1));
+    return os.map((c,i)=>`<button class="se-opt${i===kb?' hl':''}" data-cid="${esc(c.id)}">${pill(c)}${sel.includes(c.id)?ic('check','se-ck'):''}</button>`).join('')+(canAdd()?`<button class="se-opt se-new${os.length===kb?' hl':''}" data-act="se-add">${ic('plus')} Add option “${esc(q.trim())}”</button>`:'')+(!os.length&&!canAdd()?`<div class="se-empty">${cellMode&&!q.trim()&&cur().length?'All options added':'No options'}</div>`:'');};
   const selHTML=()=>cur().map(id=>choiceOf(FIELDS.get(fid),id)).filter(Boolean).map(c=>`<span class="pill c-${esc(c.color)}">${esc(c.name)}<button class="pill-x" data-rm="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">${ic('x')}</button></span>`).join('');
-  const el=openPop(anchor,`<div class="se"><div class="se-sel">${selHTML()}</div><input class="se-q" placeholder="Find an option" value="${esc(q)}" aria-label="Find an option"><div class="se-list">${listHTML()}</div></div>`,{minWidth:Math.max(240,rectOf(anchor).width)});
+  const el=openPop(anchor,`<div class="se${cellMode?' se-cell':''}">${cellMode?'':`<div class="se-sel">${selHTML()}</div>`}<input class="se-q" placeholder="Find an option" value="${esc(q)}" aria-label="Find an option"><div class="se-list">${listHTML()}</div></div>`,{minWidth:Math.max(240,rectOf(anchor).width)});
   const inp=$('.se-q',el),list=$('.se-list',el),selEl=$('.se-sel',el);
-  const paint=()=>{list.innerHTML=listHTML();selEl.innerHTML=selHTML();repositionPop();$('.se-opt.hl',list)?.scrollIntoView({block:'nearest'});};
+  const paint=()=>{list.innerHTML=listHTML();if(selEl)selEl.innerHTML=selHTML();repositionPop();$('.se-opt.hl',list)?.scrollIntoView({block:'nearest'});};
   POP.refresh=paint;
   const pick=id=>{
     const sel=cur();
-    if(multi){set(sel.includes(id)?sel.filter(x=>x!==id):[...sel,id]);q='';inp.value='';paint();inp.focus();}
+    if(cellMode){if(!sel.includes(id))set([...sel,id]);closePop();}
+    else if(multi){set(sel.includes(id)?sel.filter(x=>x!==id):[...sel,id]);q='';inp.value='';paint();inp.focus();}
     else{set(sel[0]===id?null:id);closePop();}
   };
   const add=()=>{const ids=ensureChoices(fid,[q.trim()]);if(ids[0])pick(ids[0]);};

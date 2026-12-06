@@ -19,6 +19,8 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
   const D=old?{name:old.name,type:old.type,options:clone(old.options)||{},desc:old.desc||''}
     :{name:preset?.name?uniqueName(t.fields.map(f=>f.name),preset.name):'',type:preset?.type||'text',options:{...defaultOptions(preset?.type||'text'),...clone(preset?.options||{})},desc:''};
   let showTypes=!old&&!preset,typeQ='',showDesc=!!D.desc,pal=-1,err='';
+  // only mark the current type in the list once it's a real choice (an existing field, a preset, or one the user picked), not the default
+  let typePicked=!!old||!!preset;
   const el=openPop(anchor,'<div class="fe-wrap"></div>',{minWidth:380});el.style.width='380px';
   const wrap=el.firstChild;
   const links=()=>fieldsOf(S.tables.get(tableId)).filter(f=>f.type==='link'&&f.id!==fieldId);
@@ -55,7 +57,7 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
     return '';
   };
   const typesHTML=()=>{const s=typeQ.trim().toLowerCase();const list=TYPE_ORDER.filter(k=>(!isPrimary||PRIMARY_OK.has(k))&&(!s||FT[k].label.toLowerCase().includes(s)));
-    return `<input class="inp wide" data-tq placeholder="Find a field type" value="${esc(typeQ)}" style="margin-top:8px" aria-label="Find a field type"><div class="fe-tl">${list.map(k=>`<button class="fe-ti${k===D.type?' on':''}" data-type="${k}">${ic(FT[k].icon)}<span>${esc(FT[k].label)}<small>${esc(FT[k].desc)}</small></span></button>`).join('')||'<div class="se-empty">No matching types</div>'}</div>`;};
+    return `<input class="inp wide" data-tq placeholder="Find a field type" value="${esc(typeQ)}" style="margin-top:8px" aria-label="Find a field type"><div class="fe-tl">${list.map(k=>`<button class="fe-ti${typePicked&&k===D.type?' on':''}" data-type="${k}">${ic(FT[k].icon)}<span>${esc(FT[k].label)}<small>${esc(FT[k].desc)}</small></span></button>`).join('')||'<div class="se-empty">No matching types</div>'}</div>`;};
   const paint=(focus)=>{
     wrap.innerHTML=`<input class="inp wide" data-name value="${esc(D.name)}" placeholder="Field name${old?'':' (optional)'}" aria-label="Field name" maxlength="120"><button class="fe-type" data-act="fe-types">${ic(FT[D.type].icon)}<span>${esc(FT[D.type].label)}</span>${ic(showTypes?'caret-up':'caret-down')}</button>${showTypes?typesHTML():`<div class="fe-desc">${esc(FT[D.type].desc)}${isPrimary?' This is the primary field: it names each record.':''}</div><div class="fe-opts">${optsHTML()}</div>`}${showDesc?`<label class="lbl">Description</label><textarea class="inp wide" data-desc rows="2" placeholder="Describe this field">${esc(D.desc)}</textarea>`:''}${err?`<div class="fe-err">${esc(err)}</div>`:''}<div class="fe-foot">${!showDesc?`<button class="btn ghost" data-act="fe-adddesc" style="margin-right:auto">${ic('plus')} Description</button>`:''}<button class="btn ghost" data-act="fe-cancel">Cancel</button><button class="btn pri" data-act="fe-save">${old?'Save':'Create field'}</button></div>`;
     if(D.type==='formula'&&!showTypes)checkFormula();
@@ -108,7 +110,7 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
   });
   wrap.addEventListener('click',e=>{
     const ty=e.target.closest('[data-type]');
-    if(ty){const nt=ty.dataset.type;if(nt!==D.type){D.options=old&&old.type===nt?clone(old.options):carryOptions(D.type,nt,D.options);D.type=nt;}showTypes=false;err='';paint('[data-name]');return;}
+    if(ty){const nt=ty.dataset.type;if(nt!==D.type){D.options=old&&old.type===nt?clone(old.options):carryOptions(D.type,nt,D.options);D.type=nt;}typePicked=true;showTypes=false;err='';paint('[data-name]');return;}
     const rf=e.target.closest('[data-ref]');if(rf){insert('{'+rf.dataset.ref+'}');return;}
     const fnb=e.target.closest('[data-fn]');if(fnb){insert(fnb.dataset.fn+'(');return;}
     const b=e.target.closest('[data-act]');if(!b)return;const o=D.options;

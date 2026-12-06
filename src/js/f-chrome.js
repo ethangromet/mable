@@ -55,14 +55,16 @@ function themeMenu(anchor){
   openMenu(anchor,[{head:'Appearance'},...[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>({icon:THEME_IC[k],label:l,checked:THEME===k,fn:()=>setTheme(k)}))],{align:'right'});
 }
 applyTheme();
+function sizeRen(inp){inp.style.width=`calc(${Math.max(inp.value.length,4)}ch + 22px)`;}
 function renderTop(){
-  setHTML($('#top'),`${U.home?`<span class="lockup" aria-label="${BRAND}">${logoSVG()}<span class="lockup-t">${BRAND}</span></span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button><button class="base-name" data-act="base-menu"><span>${esc(curBase().name||'Untitled base')}</span>${ic('caret-down')}</button>`}
+  setHTML($('#top'),`${U.home?`<span class="lockup" aria-label="${BRAND}">${logoSVG()}<span class="lockup-t">${BRAND}</span></span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button>${U.renamingBase===U.baseId?`<input class="base-ren" value="${esc(curBase().name||'Untitled base')}" aria-label="Base name" maxlength="80" spellcheck="false">`:`<button class="base-name" data-act="base-menu" title="Double-click to rename"><span>${esc(curBase().name||'Untitled base')}</span>${ic('caret-down')}</button>`}`}
   <div class="top-sp"></div><span class="sync" id="sync"></span>
   <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('arrow-counter-clockwise')}</button>
   <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('arrow-clockwise')}</button>
   <button class="top-btn" data-act="theme" title="Appearance" aria-label="Appearance">${ic(THEME_IC[THEME])}</button>
   <button class="top-btn" data-act="help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">${ic('keyboard')}</button>`);
   setSync();
+  const ren=$('#top .base-ren');if(ren&&!ren._f){ren._f=true;sizeRen(ren);ren.focus();ren.select();}
 }
 function renderTabs(){
   setHTML($('#tabs'),`<div class="tabs-in">${tablesSorted().map(t=>`<button class="tab${t.id===U.tableId?' on':''}" data-tid="${esc(t.id)}"><span>${esc(t.name)}</span>${t.id===U.tableId?`<span class="tab-caret" data-act="table-menu" role="button" aria-label="Table options">${ic('caret-down')}</span>`:''}</button>`).join('')}${S.canWrite&&S.loaded?`<button class="tab-add" data-act="add-table">${ic('plus')}<span>Add table</span></button>`:''}</div>`);
@@ -124,8 +126,9 @@ function renderView(){
 }
 
 // ----- chrome events -----
-async function renameBase(bid){const b=S.meta.get(bid);if(!b||!guard())return;const n=await promptDialog({title:'Rename base',value:b.name});if(n&&n.trim()&&n.trim()!==b.name){txLabel('rename base');patch('meta',bid,{name:n.trim()});}}
-// like a new Google Sheet: create it straight away as "Untitled base"; rename it from the base name menu
+async function renameBase(bid){const b=S.meta.get(bid);if(!b||!guard())return;if(!U.home&&bid===U.baseId){closePop();U.renamingBase=bid;renderTop();return;}const n=await promptDialog({title:'Rename base',value:b.name});if(n&&n.trim()&&n.trim()!==b.name){txLabel('rename base');patch('meta',bid,{name:n.trim()});}}
+function endBaseRename(inp,save){const bid=U.renamingBase;if(!bid)return;U.renamingBase=null;const b=S.meta.get(bid);const n=inp.value.trim();if(save&&b&&n&&n!==b.name){txLabel('rename base');patch('meta',bid,{name:n});}renderTop();}
+// like a new Google Sheet: create it straight away as "Untitled base"; rename it inline from the top bar
 function newBase(){
   if(!guard())return;
   const bs=basesSorted();const used=new Set(bs.map(b=>b.color));
@@ -197,6 +200,11 @@ function showHelp(){
   m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=x]'))closeModal(m);});
 }
 function bindChrome(){
+  const top=$('#top');
+  top.addEventListener('dblclick',e=>{if(e.target.closest('.base-name')&&S.canWrite)renameBase(U.baseId);});
+  top.addEventListener('keydown',e=>{if(!e.target.matches('.base-ren'))return;e.stopPropagation();if(e.key==='Enter')endBaseRename(e.target,true);else if(e.key==='Escape')endBaseRename(e.target,false);});
+  top.addEventListener('input',e=>{if(e.target.matches('.base-ren'))sizeRen(e.target);});
+  top.addEventListener('focusout',e=>{if(e.target.matches('.base-ren'))endBaseRename(e.target,true);});
   $('#top').addEventListener('click',e=>{
     const a=e.target.closest('[data-act]')?.dataset.act;const b=e.target.closest('[data-act]');
     if(a==='home')goHome();
@@ -215,7 +223,7 @@ function bindChrome(){
   side.addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');
     if(a?.dataset.act==='view-menu'){e.stopPropagation();togglePop(a,()=>viewMenu(a,a.closest('[data-vid]').dataset.vid));return;}
-    if(a?.dataset.act==='create-view'){togglePop(a,()=>openMenu(a,Object.entries(VT).map(([k,x])=>(k==='form'?[{sep:true}]:[]).concat({icon:x.icon,color:x.color,label:x.label,fn:()=>addView(U.tableId,k)})).flat()));return;}
+    if(a?.dataset.act==='create-view'){togglePop(a,()=>openMenu(a,Object.entries(VT).map(([k,x])=>(k==='form'?[{sep:true}]:[]).concat({icon:x.icon,color:x.color,label:x.label,fn:()=>addView(U.tableId,k)})).flat(),{align:'flyout'}));return;}
     if(e.target.closest('.side-ren,.side-drag'))return;
     const row=e.target.closest('[data-vid]');if(row)go(row.dataset.vid);
   });
