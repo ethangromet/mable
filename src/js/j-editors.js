@@ -291,7 +291,7 @@ function popRowHeight(anchor){
 function popCards(anchor){
   const V=viewRef();
   const build=()=>{const v=V(),t=tableOf(v);
-    return `<div class="pop-pad" style="width:300px">${v.type==='kanban'?`<label class="lbl" style="margin-top:2px">Stacked by</label>${fieldSelect('kanbanField',t,v.kanbanField,{filter:f=>f.type==='singleSelect',blank:'Choose a field…'})}`:''}<label class="lbl">Cover image</label>${fieldSelect('coverField',t,v.coverField,{filter:f=>f.type==='attachment'||(f.type==='lookup'&&terminal(f)?.type==='attachment'),blank:'None'})}${v.type==='gallery'?`<label class="lbl">Card size</label><div class="seg">${['small','medium','large'].map(s=>`<button class="${(v.cardSize||'medium')===s?'on':''}" data-size="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`:''}${tglRow('Hide empty fields','c-empty',v.hideEmpty!==false)}<div class="pop-t" style="margin-top:12px">Fields on cards</div>${fieldToggles(v,t,'')}</div>`;};
+    return `<div class="pop-pad" style="width:300px"><label class="lbl" style="margin-top:2px">Cover image</label>${fieldSelect('coverField',t,v.coverField,{filter:f=>f.type==='attachment'||(f.type==='lookup'&&terminal(f)?.type==='attachment'),blank:'None'})}${v.type==='gallery'?`<label class="lbl">Card size</label><div class="seg">${['small','medium','large'].map(s=>`<button class="${(v.cardSize||'medium')===s?'on':''}" data-size="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`:''}${tglRow('Hide empty fields','c-empty',v.hideEmpty!==false)}<div class="pop-t" style="margin-top:12px">Fields on cards</div>${fieldToggles(v,t,'')}</div>`;};
   const el=livePop(anchor,build);bindFieldToggles(el,V);
   el.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)updateView(V().id,{[k]:e.target.value||null});});
   el.addEventListener('click',e=>{const s=e.target.closest('[data-size]');if(s)updateView(V().id,{cardSize:s.dataset.size});if(e.target.closest('[data-act=c-empty]')){const v=V();updateView(v.id,{hideEmpty:v.hideEmpty===false});}});
@@ -304,9 +304,27 @@ function popCalendar(anchor){
 }
 function popTimeline(anchor){
   const V=viewRef();
-  const build=()=>{const v=V(),t=tableOf(v);return `<div class="pop-pad" style="width:280px"><label class="lbl" style="margin-top:2px">Start date</label>${fieldSelect('startField',t,v.startField,{filter:isDateType,blank:'Choose a field…'})}<label class="lbl">End date</label>${fieldSelect('endField',t,v.endField,{filter:f=>isDateType(f)&&f.id!==v.startField,blank:'None: one-day bars'})}<label class="lbl">Group rows by</label>${fieldSelect('groupField',t,v.groupField,{filter:f=>!['attachment','longText'].includes(f.type),blank:'No grouping'})}</div>`;};
+  const build=()=>{const v=V(),t=tableOf(v);return `<div class="pop-pad" style="width:280px"><label class="lbl" style="margin-top:2px">Start date</label>${fieldSelect('startField',t,v.startField,{filter:isDateType,blank:'Choose a field…'})}<label class="lbl">End date</label>${fieldSelect('endField',t,v.endField,{filter:f=>isDateType(f)&&f.id!==v.startField,blank:'None: one-day bars'})}</div>`;};
   const el=livePop(anchor,build);
   el.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)updateView(V().id,{[k]:e.target.value||null});});
+}
+// one grouping field (Timeline rows, Kanban stacks), opened from the toolbar where Grid has Group
+function popOneGroup(anchor,k){
+  const V=viewRef();
+  const build=()=>{const v=V(),t=tableOf(v);const kb=k==='kanbanField';
+    return `<div class="pop-pad" style="width:280px"><label class="lbl" style="margin-top:2px">${kb?'Stack cards by':'Group rows by'}</label>${fieldSelect(k,t,v[k],kb?{filter:f=>f.type==='singleSelect',blank:'Choose a field…'}:{filter:f=>!['attachment','longText'].includes(f.type),blank:'No grouping'})}<p class="fe-desc">${kb?'Each option of this single select becomes a stack.':'Records with the same value share a group.'}</p></div>`;};
+  const el=livePop(anchor,build);
+  el.addEventListener('change',e=>{const kk=e.target.dataset.k;if(kk)updateView(V().id,{[kk]:e.target.value||null});});
+}
+// fields shown on timeline bars after the name (barFields: ids, in field order); nothing extra by default
+function popBars(anchor){
+  const V=viewRef();
+  const build=()=>{const v=V(),t=tableOf(v);const on=new Set(v.barFields||[]);
+    const fs=orderedFields(v,t).slice(1).filter(f=>f.type!=='attachment');
+    return `<div class="pop-pad" style="width:300px"><div class="pop-t" style="margin-top:2px">Fields on bars</div><p class="fe-desc" style="margin:0 0 8px">The record name always shows. Turn on fields to add them after it.</p><div class="flist">${fs.map(f=>`<div class="fl-i" data-fid="${esc(f.id)}"><span class="tgl${on.has(f.id)?' on':''}" role="switch" aria-checked="${on.has(f.id)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span></div>`).join('')||'<div class="pop-empty">No other fields</div>'}</div></div>`;};
+  const el=livePop(anchor,build);
+  el.addEventListener('click',e=>{const r=e.target.closest('.fl-i');if(!r||!S.canWrite)return;const v=V();const on=new Set(v.barFields||[]);on.has(r.dataset.fid)?on.delete(r.dataset.fid):on.add(r.dataset.fid);
+    const order=orderedFields(v,tableOf(v)).map(f=>f.id);updateView(v.id,{barFields:order.filter(id=>on.has(id))});});
 }
 function popSummary(anchor,fid){
   const v=curView(),f=FIELDS.get(fid);if(!f)return;const cur=v.summaries?.[fid]||'none';
