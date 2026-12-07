@@ -317,6 +317,8 @@ function gridClick(e){
   if(f.type==='checkbox'&&S.canWrite&&tg.closest('.chk')){setCell(rid,fid,!val(S.records.get(rid),f));return;}
   if(f.type==='rating'&&S.canWrite){const st=tg.closest('[data-star]');if(st){const n=+st.dataset.star,cur=val(S.records.get(rid),f)||0;setCell(rid,fid,cur===n?null:n);return;}}
   const chip=tg.closest('.lchip');if(chip&&G.downWasActive){openRecord(chip.dataset.rid);return;}
+  // a link in an already-selected cell opens it (the cell shows it blue); clicking beside the text still edits
+  if(G.downWasActive&&tg.closest('.lnk')&&(f.type==='email'||f.type==='url')){const v=val(S.records.get(rid),f);const u=f.type==='email'?'mailto:'+v:safeUrl(v);if(u){const a=document.createElement('a');a.href=u;if(f.type==='url'){a.target='_blank';a.rel='noopener noreferrer';}a.click();}return;}
   if(G.downWasActive)beginEdit(rid,fid);
 }
 function gridKey(e){
