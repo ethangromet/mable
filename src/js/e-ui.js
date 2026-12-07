@@ -128,7 +128,8 @@ function computedHTML(v,o){
 function cellHTML(rec,f,mode){
   const v=val(rec,f);const o=f.options||{};
   switch(f.type){
-    case 'text':case 'phone':return isEmptyV(v)?'':`<span class="tx">${esc(v)}</span>`;
+    case 'text':return isEmptyV(v)?'':`<span class="tx">${esc(v)}</span>`;
+    case 'phone':return isEmptyV(v)?'':`<span class="tx">${esc(fmtPhone(v))}</span>`;
     case 'longText':return isEmptyV(v)?'':`<span class="tx">${esc(v)}</span>`;
     case 'email':return isEmptyV(v)?'':(mode==='expanded'?`<a class="lnk" href="mailto:${esc(v)}">${esc(v)}</a>`:`<span class="tx lnk">${esc(v)}</span>`);
     case 'url':{if(isEmptyV(v))return '';const u=safeUrl(v);return mode==='expanded'&&u?`<a class="lnk" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:`<span class="tx lnk">${esc(v)}</span>`;}
@@ -165,7 +166,8 @@ function parseInput(text,f,{create=false}={}){
   const s=String(text??'');const tr=s.trim();
   if(isComputed(f))return undefined;
   switch(f.type){
-    case 'text':case 'email':case 'phone':return tr===''?null:s.replace(/\n+/g,' ');
+    case 'text':case 'email':return tr===''?null:s.replace(/\n+/g,' ');
+    case 'phone':return tr===''?null:fmtPhone(s.replace(/\n+/g,' '));
     case 'url':return tr===''?null:tr;
     case 'longText':return tr===''?null:s;
     case 'number':case 'currency':case 'percent':case 'rating':{

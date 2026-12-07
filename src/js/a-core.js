@@ -199,11 +199,20 @@ function rollupCalc(fn,vals,tf){
 }
 function primaryText(rec){if(!rec)return '';const t=S.tables.get(rec.t);const pf=t&&primaryField(t);const s=pf?disp(rec,pf):'';return s||'Unnamed record';}
 const disp=(rec,f)=>dispVal(val(rec,f),f);
+// US-style numbers read as (555) 555-5555, with +1 kept for 11 digits; anything else (international, extensions) stays as typed
+function fmtPhone(v){
+  const s=String(v??'').trim();if(!/^[\d\s().+\-]+$/.test(s))return s;
+  const d=s.replace(/\D/g,'');
+  if(d.length===10&&!s.startsWith('+'))return `(${d.slice(0,3)}) ${d.slice(3,6)}-${d.slice(6)}`;
+  if(d.length===11&&d[0]==='1')return `+1 (${d.slice(1,4)}) ${d.slice(4,7)}-${d.slice(7)}`;
+  return s;
+}
 function dispVal(v,f){
   if(isErr(v))return '#ERROR!';
   if(isEmptyV(v))return '';
   const o=f.options||{};
   switch(f.type){
+    case 'phone':return fmtPhone(v);
     case 'number':return fmtNum(+v,o.precision??0);
     case 'currency':return (o.symbol??'$')+fmtNum(+v,o.precision??2);
     case 'percent':return fmtNum(+v*100,o.precision??0)+'%';
