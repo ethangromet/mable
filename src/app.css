@@ -653,7 +653,7 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 body.at-home .home{display:block}
 body.at-home #tabs,body.at-home #vbar,body.at-home .main{display:none}
 .lockup{display:flex;align-items:center;gap:7px;height:32px;padding:0 4px;color:var(--ink);cursor:default;user-select:none}
-.lockup-t{font-size:18px;font-weight:700;letter-spacing:-.025em;line-height:1}
+.tm-lockup{height:21px;width:auto;display:block}
 .home-in{max-width:1120px;padding:32px 40px 48px}
 .home-h{display:flex;align-items:center;gap:16px;margin-bottom:24px}
 .home-h h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.02em;flex:1}

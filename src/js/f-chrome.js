@@ -57,7 +57,7 @@ function themeMenu(anchor){
 applyTheme();
 function sizeRen(inp){inp.style.width=`calc(${Math.max(inp.value.length,4)}ch + 22px)`;}
 function renderTop(){
-  setHTML($('#top'),`${U.home?`<span class="lockup" aria-label="${BRAND}">${logoSVG()}<span class="lockup-t">${BRAND}</span></span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button>${U.renamingBase===U.baseId?`<input class="base-ren" value="${esc(curBase().name||'Untitled base')}" aria-label="Base name" maxlength="80" spellcheck="false">`:`<button class="base-name" data-act="base-menu" title="Double-click to rename"><span>${esc(curBase().name||'Untitled base')}</span>${ic('caret-down')}</button>`}`}
+  setHTML($('#top'),`${U.home?`<span class="lockup">${lockupSVG()}</span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button>${U.renamingBase===U.baseId?`<input class="base-ren" value="${esc(curBase().name||'Untitled base')}" aria-label="Base name" maxlength="80" spellcheck="false">`:`<button class="base-name" data-act="base-menu" title="Double-click to rename"><span>${esc(curBase().name||'Untitled base')}</span>${ic('caret-down')}</button>`}`}
   <div class="top-sp"></div><span class="sync" id="sync"></span>
   <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('arrow-counter-clockwise')}</button>
   <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('arrow-clockwise')}</button>
