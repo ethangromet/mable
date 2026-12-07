@@ -85,6 +85,8 @@ function tbBtn(act,icon,label,cls=''){return `<button class="tb${cls?' on '+cls:
 function hideBtn(v,t){const n=(v.hidden||[]).filter(id=>FIELDS.get(id)&&FTABLE.get(id)===t.id&&id!==t.primaryFieldId).length;return tbBtn('hide','eye-slash',n?`${n} hidden field${n>1?'s':''}`:'Hide fields',n?'f-hide':'');}
 function filterBtn(v){const its=(v.filters?.items||[]).filter(i=>FIELDS.get(i.fieldId));const names=[...new Set(its.map(i=>FIELDS.get(i.fieldId).name))];return tbBtn('filter','funnel',its.length?(names.length===1?`Filtered by ${names[0]}`:`Filtered by ${names.length} fields`):'Filter',its.length?'f-filter':'');}
 function groupBtn(v){const n=(v.groups||[]).filter(g=>FIELDS.get(g.fieldId)).length;return tbBtn('group','rows',n?`Grouped by ${n} field${n>1?'s':''}`:'Group',n?'f-group':'');}
+// single-field grouping used by Timeline (groupField) and Kanban (kanbanField), shown where Grid shows Group
+function oneGroupBtn(act,f,label,on){return tbBtn(act,'rows',f?`${on} ${f.name}`:label,f?'f-group':'');}
 function sortBtn(v){const n=(v.sorts||[]).filter(g=>FIELDS.get(g.fieldId)).length;return tbBtn('sort','arrows-down-up',n?`Sorted by ${n} field${n>1?'s':''}`:'Sort',n?'f-sort':'');}
 function colorBtn(v){const f=FIELDS.get(v.colorField);return tbBtn('color','paint-bucket',f?`Colored by ${f.name}`:'Color',f?'f-color':'');}
 function renderBar(){
@@ -93,10 +95,10 @@ function renderBar(){
   const vt=VT[v.type]||VT.grid;const tools=[];
   switch(v.type){
     case 'grid':tools.push(hideBtn(v,t),filterBtn(v),groupBtn(v),sortBtn(v),colorBtn(v),`<button class="tb tb-ic" data-act="rowheight" title="Row height" aria-label="Row height">${ic('arrows-out-line-vertical')}</button>`);break;
-    case 'kanban':tools.push(tbBtn('cards','sliders-horizontal','Customize cards'),filterBtn(v),sortBtn(v),colorBtn(v));break;
+    case 'kanban':tools.push(tbBtn('cards','sliders-horizontal','Customize cards'),filterBtn(v),oneGroupBtn('kbstack',FIELDS.get(v.kanbanField),'Stacked by','Stacked by'),sortBtn(v),colorBtn(v));break;
     case 'gallery':tools.push(tbBtn('cards','sliders-horizontal','Customize cards'),filterBtn(v),sortBtn(v),colorBtn(v));break;
     case 'calendar':tools.push(tbBtn('calset','calendar-blank','Date settings'),filterBtn(v),colorBtn(v));break;
-    case 'timeline':tools.push(tbBtn('tlset','sliders-horizontal','Timeline settings'),filterBtn(v),sortBtn(v),colorBtn(v));break;
+    case 'timeline':tools.push(tbBtn('tlset','sliders-horizontal','Timeline settings'),tbBtn('bars','eye-slash','Customize bars'),filterBtn(v),oneGroupBtn('tlgroup',FIELDS.get(v.groupField),'Group','Grouped by'),sortBtn(v),colorBtn(v));break;
     case 'form':tools.push(`<span class="muted" style="padding:0 8px;white-space:nowrap">Submissions become records in ${esc(t.name)}</span>`);break;
   }
   setHTML($('#vbar-l'),`<button class="tb tb-ic${U.side?' on':''}" data-act="toggle-side" aria-label="Views sidebar" title="Views sidebar">${ic('list')}</button><button class="tb tb-view" data-act="view-menu-bar"><span class="vt-ic" style="color:${vt.color}">${ic(vt.icon)}</span><span class="tb-vn">${esc(v.name)}</span>${ic('caret-down')}</button><span class="vb-sp"></span>${tools.join('')}`);
@@ -268,6 +270,9 @@ function bindChrome(){
       case 'cards':togglePop(b,()=>popCards(b));break;
       case 'calset':togglePop(b,()=>popCalendar(b));break;
       case 'tlset':togglePop(b,()=>popTimeline(b));break;
+      case 'tlgroup':togglePop(b,()=>popOneGroup(b,'groupField'));break;
+      case 'kbstack':togglePop(b,()=>popOneGroup(b,'kanbanField'));break;
+      case 'bars':togglePop(b,()=>popBars(b));break;
       case 'del-sel':deleteRecords([...U.sel].filter(id=>S.records.has(id)));break;
       case 'clear-sel':U.sel.clear();scheduleRender();VIEWS.grid.repaint?.();break;
       case 'search':{const s=$('.search');s.classList.add('open');$('#search-in').focus();break;}
