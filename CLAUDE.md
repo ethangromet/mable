@@ -1,4 +1,4 @@
-# Tablecraft (Mable)
+# Mable
 
 A relational database app that runs as a Claude artifact. Source is in `src/`; `sh scripts/build.sh` writes the publishable page to `dist/`. Never edit `dist/` by hand.
 

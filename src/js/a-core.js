@@ -96,7 +96,7 @@ const FT={
   autoNumber:{label:'Autonumber',icon:'list-ordered',computed:true,desc:'A unique number for each record.'},
 };
 const TYPE_ORDER=Object.keys(FT);
-/* ---------- Brand (front end is "Mable"; code and repo stay Tablecraft). Artwork from brand/mable.svg ---------- */
+/* ---------- Brand: Mable. Artwork from brand/mable.svg ---------- */
 const BRAND='Mable';
 let LOGO_N=0;
 // the mark: a tile with an arrow notched into its left side, drawn in the text colour (black in light mode, white in dark)
