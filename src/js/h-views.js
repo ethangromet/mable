@@ -136,25 +136,41 @@ VIEWS.calendar={
     if(st.mode==='week'){start=addDays(sod(a),-a.getDay());days=7;}
     else{const first=new Date(a.getFullYear(),a.getMonth(),1);start=addDays(first,-first.getDay());days=42;}
     const end=addDays(start,days-1);
-    const recs=viewRecords(v);const map=new Map();const unsched=[];
-    for(const r of recs){
-      const s=parseDate(val(r,f));if(!s){unsched.push(r);continue;}
+    const recs=viewRecords(v);const map=new Map();const unsched=[];const segs=[];
+    recs.forEach((r,idx)=>{
+      const s=parseDate(val(r,f));if(!s){unsched.push(r);return;}
       let e=ef?parseDate(val(r,ef)):null;if(!e||e<s)e=s;
-      const s0=sod(s),e0=sod(e);if(e0<start||s0>end)continue;
-      for(let d=s0<start?start:s0;d<=e0&&d<=end;d=addDays(d,1)){const k=ymd(d);if(!map.has(k))map.set(k,[]);map.get(k).push({r,cont:ymd(d)!==ymd(s0)&&d.getDay()!==0,time:hasTime(s)&&ymd(d)===ymd(s0)?fmtTime(s):''});}
-    }
+      const s0=sod(s),e0=sod(e);if(e0<start||s0>end)return;
+      segs.push({r,s0,e0,idx,time:hasTime(s)?fmtTime(s):''});
+      for(let d=s0<start?start:s0;d<=e0&&d<=end;d=addDays(d,1)){const k=ymd(d);if(!map.has(k))map.set(k,[]);map.get(k).push({r,time:hasTime(s)&&ymd(d)===ymd(s0)?fmtTime(s):''});}
+    });
     const title=st.mode==='week'?`${MON[start.getMonth()]} ${start.getDate()} – ${start.getMonth()!==end.getMonth()?MON[end.getMonth()]+' ':''}${end.getDate()}, ${end.getFullYear()}`:`${MONTHS[a.getMonth()]} ${a.getFullYear()}`;
     bar.innerHTML=`<button class="ibtn" data-act="prev" aria-label="Previous">${ic('caret-left')}</button><button class="btn ghost" data-act="today" style="height:30px">Today</button><button class="ibtn" data-act="next" aria-label="Next">${ic('caret-right')}</button><h2>${esc(title)}</h2><span class="muted">${esc(f.name)}</span><span class="sp"></span><div class="seg"><button class="${st.mode==='month'?'on':''}" data-act="mode" data-m="month">Month</button><button class="${st.mode==='week'?'on':''}" data-act="mode" data-m="week">Week</button></div><button class="btn ghost" data-act="side" style="height:30px">${ic('tray')} ${unsched.length} without date</button>`;
     dow.innerHTML=DOW3.map(d=>`<div>${d}</div>`).join('');
     grid.classList.toggle('week',st.mode==='week');
     const gh=grid.clientHeight;CA.lastH=gh;
     const rowH=st.mode==='week'?gh:gh/6;const maxEv=st.mode==='week'?99:Math.max(1,Math.floor((rowH-30)/25));
+    // lay each week out in lanes: a record keeps one lane across the days it covers, so its pieces join into one bar
+    const dayItems=new Map(),dayMore=new Map();
+    for(let w=0;w<days;w+=7){
+      const ws=addDays(start,w),we=addDays(ws,6);
+      const inW=segs.filter(x=>x.e0>=ws&&x.s0<=we).map(x=>({...x,a:dayDiff(ws,x.s0<ws?ws:x.s0),b:dayDiff(ws,x.e0>we?we:x.e0)}));
+      inW.sort((p,q)=>p.a-q.a||(q.b-q.a)-(p.b-p.a)||p.idx-q.idx);
+      const occ=[];
+      for(const x of inW){let L=0;while(occ[L]&&occ[L].slice(x.a,x.b+1).some(Boolean))L++;occ[L]=occ[L]||Array(7).fill(null);for(let i=x.a;i<=x.b;i++)occ[L][i]=x;}
+      const show=occ.length>maxEv?Math.max(0,maxEv-1):occ.length;
+      for(let i=0;i<7;i++){
+        const d=addDays(ws,i),k=ymd(d);const items=[];let more=0;
+        occ.forEach((lane,L)=>{const x=lane[i];if(L<show)items.push(x?{r:x.r,cl:+d>+x.s0,bl:+d>+x.s0&&i>0,cr:+d<+x.e0,br:+d<+x.e0&&i<6,n:x.b-i+1,time:+d===+x.s0&&x.b===x.a?x.time:''}:null);else if(x)more++;});
+        while(items.length&&!items[items.length-1])items.pop();
+        dayItems.set(k,items);dayMore.set(k,more);
+      }
+    }
     const td=ymd(today());let h='';
     for(let i=0;i<days;i++){
-      const d=addDays(start,i),k=ymd(d),evs=map.get(k)||[];
+      const d=addDays(start,i),k=ymd(d),items=dayItems.get(k)||[],more=dayMore.get(k)||0;
       const out=st.mode==='month'&&d.getMonth()!==a.getMonth();
-      const shown=evs.length>maxEv?evs.slice(0,maxEv-1):evs;const more=evs.length-shown.length;
-      h+=`<div class="cal-d${out?' out':''}${k===td?' today':''}" data-day="${k}"><div class="cal-dn">${d.getDate()===1?MON[d.getMonth()]+' ':''}<b>${d.getDate()}</b></div>${shown.map(x=>calEv(x,v)).join('')}${more?`<button class="cal-more" data-act="more">+${more} more</button>`:''}${S.canWrite?`<button class="cal-addd" data-act="add-day" aria-label="Add record on ${k}">${ic('plus')}</button>`:''}</div>`;
+      h+=`<div class="cal-d${out?' out':''}${k===td?' today':''}" data-day="${k}"><div class="cal-dn">${d.getDate()===1?MON[d.getMonth()]+' ':''}<b>${d.getDate()}</b></div>${items.map(x=>x?calEv(x,v):'<div class="cal-sp"></div>').join('')}${more?`<button class="cal-more" data-act="more">+${more} more</button>`:''}${S.canWrite?`<button class="cal-addd" data-act="add-day" aria-label="Add record on ${k}">${ic('plus')}</button>`:''}</div>`;
     }
     grid.innerHTML=h;
     let side=$('.cal-side',body);
@@ -163,13 +179,15 @@ VIEWS.calendar={
     CA.map=map;
   }
 };
-function calEv(x,v){const color=rowColor(v,x.r);return `<div class="cal-ev${color?' c-'+color:''}${x.cont?' cont':''}" data-r="${esc(x.r.id)}" title="${esc(primaryText(x.r))}"><span>${esc(primaryText(x.r))}</span>${x.time?`<span class="cal-tm">${esc(x.time)}</span>`:''}</div>`;}
+function calEv(x,v){const color=rowColor(v,x.r);const name=primaryText(x.r);const lead=!x.bl&&x.n>1;const cls=[x.cl&&'cl',x.bl&&'bl',x.cr&&'cr',x.br&&'br',lead&&'lead',x.bl&&'seg'].filter(Boolean).join(' ');return `<div class="cal-ev${color?' c-'+color:''}${cls?' '+cls:''}" data-r="${esc(x.r.id)}" title="${esc(name)}"${lead?` style="--n:${x.n}"`:''}>${x.bl?'<span></span>':`<span>${esc(name)}</span>${x.time?`<span class="cal-tm">${esc(x.time)}</span>`:''}`}</div>`;}
 function dateValue(f,d,keepFrom){const inc=f.options?.includeTime;if(!inc)return ymd(d);const k=parseDate(keepFrom);const r=new Date(d);if(k)r.setHours(k.getHours(),k.getMinutes());else r.setHours(9,0);return ymdhm(r);}
-function calDrop(rid,day){
+function calDrop(rid,day,from){
   const v=curView(),f=FIELDS.get(v.dateField),ef=FIELDS.get(v.endField),r=S.records.get(rid);if(!r||!f)return;
   if(isComputed(f)){toast('This date field is computed and can’t be changed by dragging.');return;}
-  const target=parseDate(day);const old=parseDate(val(r,f));const delta=old?dayDiff(old,target):0;
-  const list=[{rid:r.id,fid:f.id,value:dateValue(f,target,val(r,f))}];
+  const target=parseDate(day);const old=parseDate(val(r,f));
+  // a bar grabbed on a later day moves by the days dragged, not to its start
+  const delta=old?(from?dayDiff(parseDate(from),target):dayDiff(sod(old),target)):0;
+  const list=[{rid:r.id,fid:f.id,value:dateValue(f,old?addDays(sod(old),delta):target,val(r,f))}];
   if(ef&&!isComputed(ef)){const oe=parseDate(val(r,ef));if(oe)list.push({rid:r.id,fid:ef.id,value:dateValue(ef,addDays(oe,delta),val(r,ef))});}
   setCells(list,'reschedule');
 }
@@ -186,7 +204,9 @@ function bindCalendar(root){
     const ev=e.target.closest('.cal-ev');if(ev)openRecord(ev.dataset.r,{list:[...new Set($$('.cal-grid .cal-ev',root).map(x=>x.dataset.r))]});
   });
   root.addEventListener('change',e=>{if(e.target.matches('[data-calpick]')&&e.target.value)updateView(curView().id,{dateField:e.target.value});});
-  pointerDrag(root,{item:'.cal-ev',target:'.cal-d',onDrop:(ev,d)=>calDrop(ev.dataset.r,d.dataset.day)});
+  pointerDrag(root,{item:'.cal-ev',target:'.cal-d',onDrop:(ev,d)=>calDrop(ev.dataset.r,d.dataset.day,ev.closest('.cal-grid .cal-d')?.dataset.day)});
+  // hovering one piece of a multi-day bar lights up all of it
+  root.addEventListener('mouseover',e=>{const ev=e.target.closest('.cal-grid .cal-ev');const rid=ev?.dataset.r||null;if(rid===root._hl)return;$$('.cal-ev.hl',root).forEach(x=>x.classList.remove('hl'));root._hl=rid;if(rid)$$(`.cal-grid .cal-ev[data-r="${CSS.escape(rid)}"]`,root).forEach(x=>x.classList.add('hl'));});
 }
 
 // ===== Timeline (Gantt) =====

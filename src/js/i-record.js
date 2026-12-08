@@ -190,7 +190,7 @@ function renderRecord(full){
   const t=S.tables.get(rec.t);const v=recordView(rec);
   // header
   const i=R.list?R.list.indexOf(R.rid):-1;const back=R.hist.length?S.records.get(R.hist.at(-1)):null;
-  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record">${ic('caret-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record">${ic('caret-down')}</button></div>`:''}${back?`<button class="ibtn" data-act="rec-back" aria-label="Back to ${esc(primaryText(back))}">${ic('arrow-left')}</button>`:''}<div class="rm-tt"><div class="rm-crumb">${ic('table')}<span>${esc(t.name)}</span>${back?`<span>·</span><span>from ${esc(primaryText(back))}</span>`:''}</div><div class="rm-title">${esc(primaryText(rec))}</div></div><button class="btn ghost rm-cmb" data-act="rec-cm">${ic('chat-circle')}<span>${[...S.comments.values()].filter(c=>c.r===rec.id).length||''}</span></button><button class="ibtn" data-act="rec-more" aria-label="Record options">${ic('dots-three')}</button><button class="ibtn" data-act="rec-close" aria-label="Close">${ic('x')}</button>`);
+  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record">${ic('caret-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record">${ic('caret-down')}</button></div>`:''}${back?`<button class="ibtn" data-act="rec-back" aria-label="Back to ${esc(primaryText(back))}">${ic('arrow-left')}</button>`:''}<div class="rm-tt"><div class="rm-crumb">${ic('table')}<span>${esc(t.name)}</span>${back?`<span>·</span><span>from ${esc(primaryText(back))}</span>`:''}</div></div><button class="btn ghost rm-cmb" data-act="rec-cm">${ic('chat-circle')}<span>${[...S.comments.values()].filter(c=>c.r===rec.id).length||''}</span></button><button class="ibtn" data-act="rec-more" aria-label="Record options">${ic('dots-three')}</button><button class="ibtn" data-act="rec-close" aria-label="Close">${ic('x')}</button>`);
   // fields
   const pf=primaryField(t);const hid=new Set(v?.hidden||[]);
   const all=orderedFields(v,t);const shown=all.filter(f=>f===pf||!hid.has(f.id));const hidden=all.filter(f=>f!==pf&&hid.has(f.id));
@@ -199,7 +199,8 @@ function renderRecord(full){
   const focusFid=document.activeElement&&box.contains(document.activeElement)?document.activeElement.closest('.rf')?.dataset.fid:null;
   if(full||box._skey!==skey){
     box._skey=skey;
-    const blk=f=>`<div class="rf" data-fid="${esc(f.id)}" data-type="${esc(f.type)}"></div>`;
+    // the primary field doubles as the record's title, so the header doesn't repeat the name
+    const blk=f=>`<div class="rf${f===pf?' prim':''}" data-fid="${esc(f.id)}" data-type="${esc(f.type)}"></div>`;
     box.innerHTML=shown.map(blk).join('')+(hidden.length?`<button class="rf-hidden-t" data-act="toggle-hidden">${ic(U.showHidden?'caret-down':'caret-right')}${U.showHidden?'Hide':'Show'} ${hidden.length} hidden field${hidden.length>1?'s':''}</button>${U.showHidden?hidden.map(blk).join(''):''}`:'');
     if(full)$('.rm-fields',m.el).scrollTop=0;
   }
