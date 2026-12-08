@@ -4,12 +4,17 @@ function linkCard(id,removable){
   const fs=fieldsOf(t).filter(f=>f!==pf&&!['attachment','longText','link'].includes(f.type)).map(f=>[f,disp(r,f)]).filter(([,s])=>s).slice(0,3);
   return `<div class="lcard" data-rid="${esc(id)}" role="button" tabindex="0"><div class="lcard-b"><div class="lcard-t">${esc(primaryText(r))}</div>${fs.length?`<div class="lcard-fs">${fs.map(([f,s])=>`<span><b>${esc(f.name)}</b>${esc(s.length>40?s.slice(0,40)+'…':s)}</span>`).join('')}</div>`:''}</div>${removable?`<button type="button" class="ibtn lcard-x" data-act="unlink" data-rid="${esc(id)}" aria-label="Remove link">${ic('x')}</button>`:''}</div>`;
 }
+// a file tile; clicking it opens the viewer over the page (its siblings in the same .atts become the viewer's strip)
 function attCard(a,i,removable=true){
   const u=safeImg(a.url);const img=/^image\//.test(a.type||'')&&u;
-  const ext=(String(a.name||'').split('.').pop()||'file').slice(0,4);
-  const href=u||safeUrl(a.url);
-  return `<div class="att-card" title="${esc(a.name||'')}">${href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">`:''}${img?`<img src="${esc(u)}" alt="${esc(a.name||'')}" loading="lazy">`:`<div class="af">${esc(ext)}</div>`}${href?'</a>':''}<span>${esc(a.name||'File')}</span>${removable?`<button type="button" data-att-rm="${i}" aria-label="Remove ${esc(a.name||'file')}">${ic('x')}</button>`:''}</div>`;
+  return `<div class="att-card" title="${esc(a.name||'')}" data-att-i="${i}" data-att='${esc(JSON.stringify({url:a.url,name:a.name,type:a.type,size:a.size}))}'><button type="button" class="att-open" aria-label="Open ${esc(a.name||'file')}">${img?`<img src="${esc(u)}" alt="" loading="lazy">`:`<div class="af">${esc(attExt(a))}</div>`}<span>${esc(a.name||'File')}</span></button>${removable?`<button type="button" data-att-rm="${i}" aria-label="Remove ${esc(a.name||'file')}">${ic('x')}</button>`:''}</div>`;
 }
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.att-open');if(!b)return;const card=b.closest('.att-card');const box=card.closest('.atts')||card.parentNode;
+  const cards=$$('.att-card',box);const list=cards.map(c=>{try{return JSON.parse(c.dataset.att);}catch{return {};}});
+  const rmOf=i=>cards[i]?.querySelector('[data-att-rm]');
+  openAttViewer(list,cards.indexOf(card),{remove:rmOf(0)?i=>rmOf(i)?.click():null});
+});
 function pickFiles(multiple=true){
   return new Promise(res=>{
     const inp=document.createElement('input');inp.type='file';inp.multiple=multiple;inp.style.display='none';document.body.appendChild(inp);

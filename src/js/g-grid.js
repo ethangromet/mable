@@ -50,7 +50,7 @@ function gridHead(){
   G.tint={};for(const f of G.cols)G.tint[f.id]=grouped.has(f.id)?' t-group':sorted.has(f.id)?' t-sort':filtered.has(f.id)?' t-filter':'';
   let h=`<div class="g-hrow" style="width:${G.totalW}px"><div class="g-hc g-rn sticky0">${S.canWrite?`<input type="checkbox" class="g-all" ${allSel?'checked':''} aria-label="Select all records">`:''}</div>`;
   G.cols.forEach((f,i)=>{const w=colW(v,f,t),prim=i===0;
-    h+=`<div class="g-hc${prim?' prim sticky1':''}${G.tint[f.id]}" data-f="${esc(f.id)}" style="width:${w}px${prim?';left:'+RN_W+'px':''}"${f.desc?` title="${esc(f.desc)}"`:''}>${ic(FT[f.type]?.icon||'question')}<span class="g-hn">${esc(f.name)}</span>${f.desc?ic('info','g-hi'):''}<button class="g-hm" data-act="field-menu" aria-label="Field options for ${esc(f.name)}">${ic('caret-down')}</button>${S.canWrite?'<span class="g-rs"></span>':''}</div>`;});
+    h+=`<div class="g-hc${prim?' prim sticky1':''}${G.tint[f.id]}" data-f="${esc(f.id)}" style="width:${w}px${prim?';left:'+RN_W+'px':''}">${ic(FT[f.type]?.icon||'question')}<span class="g-hn">${esc(f.name)}</span>${f.desc?`<span class="g-hi" data-tip="${esc(f.desc)}" tabindex="0" aria-label="Description: ${esc(f.desc)}">${ic('info')}</span>`:''}<button class="g-hm" data-act="field-menu" aria-label="Field options for ${esc(f.name)}">${ic('caret-down')}</button>${S.canWrite?'<span class="g-rs"></span>':''}</div>`;});
   if(S.canWrite)h+=`<div class="g-hc g-hadd" data-act="add-field" style="width:${ADD_W}px" role="button" aria-label="Add field" title="Add field">${ic('plus')}</div>`;
   setHTML(G.head,h+'</div>');
 }
@@ -164,7 +164,7 @@ function startCellDrag(rid,fid){
 // ----- multiple select: the selected cell shows its chips with ×, a + to add, and expand (grows downward over the rows below) -----
 function msTarget(){
   const a=U.active;if(!a||G.rng||G.ed||!S.canWrite||!G.cv)return null;
-  const f=FIELDS.get(a.fid),rec=S.records.get(a.rid);if(!f||!rec||f.type!=='multipleSelect'||isComputed(f))return null;
+  const f=FIELDS.get(a.fid),rec=S.records.get(a.rid);if(!f||!rec||!['multipleSelect','attachment'].includes(f.type)||isComputed(f))return null;
   const cell=cellEl(a.rid,a.fid);return cell?{f,rec,cell}:null;
 }
 function paintMS(){
@@ -173,15 +173,26 @@ function paintMS(){
   let el=G.ms;
   if(!el||!el.isConnected){el=document.createElement('div');el.className='g-ms';G.cv.appendChild(el);G.ms=el;bindMS(el);}
   el.dataset.r=t.rec.id;el.dataset.f=t.f.id;
-  const ids=val(t.rec,t.f)||[];
-  const html=ids.map(id=>choiceOf(t.f,id)).filter(Boolean).map(c=>`<span class="pill c-${esc(c.color||'gray')}">${esc(c.name)}<button class="pill-x" data-msrm="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">${ic('x')}</button></span>`).join('')
-    +`<button class="g-ms-add" data-msadd aria-label="Add option" title="Add option">${ic('plus')}</button><button class="g-ms-exp" data-msexp aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button>`;
+  const exp=`<button class="g-ms-exp" data-msexp aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button>`;
+  // attachments: thumbnails open the viewer, a tile adds files, and an empty cell says files can be dropped on it
+  const atts=t.f.type==='attachment'?(val(t.rec,t.f)||[]):null;
+  const ids=atts?[]:(val(t.rec,t.f)||[]);
+  el.classList.toggle('g-at',!!atts);
+  const html=atts?atts.map((a,i)=>{const u=safeImg(a.url);return `<button class="g-at-th" data-atview="${i}" title="${esc(a.name||'File')}" aria-label="Open ${esc(a.name||'file')}">${/^image\//.test(a.type||'')&&u?`<img src="${esc(u)}" alt="">`:`<span class="af">${esc(attExt(a))}</span>`}</button>`;}).join('')
+      +`<button class="g-ms-add" data-atadd aria-label="Add files" title="Add files">${ic('file-plus')}</button>`+(atts.length?'':`<span class="g-at-hint">${ic('arrow-circle-down')}Drop files here</span>`)+exp
+    :ids.map(id=>choiceOf(t.f,id)).filter(Boolean).map(c=>`<span class="pill c-${esc(c.color||'gray')}">${esc(c.name)}<button class="pill-x" data-msrm="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">${ic('x')}</button></span>`).join('')
+    +`<button class="g-ms-add" data-msadd aria-label="Add option" title="Add option">${ic('plus')}</button>`+exp;
   if(el._h!==html){el._h=html;el.innerHTML=html;}
   const cr=G.cv.getBoundingClientRect(),r=t.cell.getBoundingClientRect(),st=el.style;
   st.left=(r.left-cr.left)+'px';st.top=(r.top-cr.top)+'px';st.width=r.width+'px';st.minHeight=r.height+'px';
   // it sits above the active cell, so trim whatever slides under the frozen columns when scrolled sideways
   const fzEdge=G.sc.getBoundingClientRect().left+RN_W+(G.cols[0]?colW(G.v,G.cols[0],G.t):0),cut=Math.max(0,fzEdge-r.left);
   st.clipPath=cut?`inset(-4px -4px -4px ${cut}px)`:'';
+}
+// upload into an attachment cell (from the file picker when files is null), appending to what's there
+async function addCellFiles(rid,fid,files){
+  files=files||await pickFiles();const up=await uploadFiles(files);if(!up.length)return;
+  const f=FIELDS.get(fid);setCell(rid,fid,[...(val(S.records.get(rid),f)||[]),...up],'add files');
 }
 function openMSPicker(init){
   const t=msTarget();if(!t)return;paintMS();
@@ -191,11 +202,21 @@ function openMSPicker(init){
 function bindMS(el){
   el.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.closest('button'))e.preventDefault();});
   el.addEventListener('dblclick',e=>e.stopPropagation());
+  el.addEventListener('dragover',e=>{if(el.classList.contains('g-at')&&e.dataTransfer?.types?.includes('Files')){e.preventDefault();el.classList.add('over');}});
+  el.addEventListener('dragleave',e=>{if(!el.contains(e.relatedTarget))el.classList.remove('over');});
+  el.addEventListener('drop',e=>{if(!el.classList.contains('g-at'))return;e.preventDefault();el.classList.remove('over');addCellFiles(el.dataset.r,el.dataset.f,[...e.dataTransfer.files]);});
   el.addEventListener('click',e=>{
     e.stopPropagation();const rid=el.dataset.r,fid=el.dataset.f;
     const rm=e.target.closest('[data-msrm]');
     if(rm){closePop();setCell(rid,fid,(val(S.records.get(rid),FIELDS.get(fid))||[]).filter(x=>x!==rm.dataset.msrm));return;}
     if(e.target.closest('[data-msexp]')){closePop();openRecord(rid,{list:G.recs.map(r=>r.id)});return;}
+    if(el.classList.contains('g-at')){
+      const f=FIELDS.get(fid);const list=()=>val(S.records.get(rid),f)||[];
+      const th=e.target.closest('[data-atview]');
+      if(th){openAttViewer(list(),+th.dataset.atview,{remove:i=>setCell(rid,fid,list().filter((_,j)=>j!==i))});return;}
+      if(e.target.closest('[data-atadd]'))addCellFiles(rid,fid,null);
+      return;
+    }
     togglePop(el,()=>openMSPicker());
   });
 }
@@ -238,7 +259,7 @@ function beginEdit(rid,fid,init){
     case 'multipleSelect':if(msTarget()){openMSPicker(init);return;}openChoicePicker(cell,fid,get,set,init);return;
     case 'singleSelect':openChoicePicker(cell,fid,get,set,init);return;
     case 'link':openLinkPicker(fid,get,set);return;
-    case 'attachment':openAttachPicker(cell,get,set);return;
+    case 'attachment':if(msTarget()){addCellFiles(rid,fid,null);return;}openAttachPicker(cell,get,set);return;
   }
   openInlineEditor(cell,rec,f,init);
 }
