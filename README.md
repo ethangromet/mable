@@ -1,6 +1,6 @@
-# Tablecraft
+# Mable
 
-A relational database app that runs as a Claude artifact (shown as **Mable**): grid, kanban, calendar, timeline, gallery and form views over linked tables, with data stored in the artifact's built-in database.
+A relational database app that runs as a Claude artifact: grid, kanban, calendar, timeline, gallery and form views over linked tables, with data stored in the artifact's built-in database.
 
 ## Make your own Mable
 
@@ -11,12 +11,12 @@ You need [Claude Code](https://claude.com/claude-code) with the Claude artifacts
 1. Clone this repository and build it:
 
    ```sh
-   git clone https://github.com/ethangromet/tablecraft.git
-   cd tablecraft
+   git clone https://github.com/ethangromet/mable.git
+   cd mable
    sh scripts/build.sh
    ```
 
-2. In Claude Code, from the `tablecraft` folder, ask:
+2. In Claude Code, from the `mable` folder, ask:
 
    > Publish my own copy of Mable.
 
