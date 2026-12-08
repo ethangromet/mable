@@ -29,7 +29,7 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
     switch(D.type){
       case 'singleSelect':case 'multipleSelect':{
         const ch=o.choices||(o.choices=[]);
-        return `<div class="fe-chs">${ch.map((c,i)=>`<div class="fe-ch" data-ci="${i}">${ch.length>1?`<span class="fe-chg" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}<button class="fe-cdot c-${esc(c.color)}" data-act="fe-pal" aria-label="Change color"><span></span></button><input class="inp" data-cn="${i}" value="${esc(c.name)}" placeholder="Option name" aria-label="Option name"><button class="ibtn" data-act="fe-chdel" aria-label="Remove option">${ic('x')}</button></div>${pal===i?`<div class="fe-pal">${COLORS.map(k=>`<button class="c-${k}${c.color===k?' on':''}" data-act="fe-color" data-c="${k}" data-ci="${i}" aria-label="${k}"></button>`).join('')}</div>`:''}`).join('')}</div><button class="pop-add" data-act="fe-chadd">${ic('plus')} Add option</button>${ch.length>1?`<button class="pop-add" data-act="fe-chsort" style="color:var(--ink2)">${ic('sort-ascending')} Sort A → Z</button>`:''}`;
+        return `<div class="fe-chs">${ch.map((c,i)=>`<div class="fe-ch" data-ci="${i}">${ch.length>1?`<span class="fe-chg" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}<button class="fe-cdot c-${esc(c.color)}" data-act="fe-pal" aria-label="Change color"><span></span></button><input class="inp" data-cn="${i}" value="${esc(c.name)}" placeholder="Option name" aria-label="Option name"><button class="ibtn" data-act="fe-chdel" aria-label="Remove option">${ic('x')}</button></div>${pal===i?`<div class="fe-pal">${COLORS.map(k=>`<button class="c-${k}${c.color===k?' on':''}" data-act="fe-color" data-c="${k}" data-ci="${i}" aria-label="${k}"></button>`).join('')}</div>`:''}`).join('')}</div><button class="pop-add" data-act="fe-chadd">${ic('plus')} Add option</button>${ch.length>1?`<button class="pop-add" data-act="fe-chsort" style="color:var(--ink2)">${ic('arrow-down-a-z')} Sort A → Z</button>`:''}`;
       }
       case 'number':case 'percent':return `<label class="lbl">Precision</label>${selHTML('precision',PRECISION,o.precision??0,'data-num')}`;
       case 'currency':return `<div style="display:grid;grid-template-columns:90px 1fr;gap:8px"><div><label class="lbl">Symbol</label><input class="inp wide" data-o="symbol" value="${esc(o.symbol??'$')}" maxlength="4"></div><div><label class="lbl">Precision</label>${selHTML('precision',PRECISION,o.precision??2,'data-num')}</div></div>`;
@@ -59,7 +59,7 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
   const typesHTML=()=>{const s=typeQ.trim().toLowerCase();const list=TYPE_ORDER.filter(k=>(!isPrimary||PRIMARY_OK.has(k))&&(!s||FT[k].label.toLowerCase().includes(s)));
     return `<input class="inp wide" data-tq placeholder="Find a field type" value="${esc(typeQ)}" style="margin-top:8px" aria-label="Find a field type"><div class="fe-tl">${list.map(k=>`<button class="fe-ti${typePicked&&k===D.type?' on':''}" data-type="${k}">${ic(FT[k].icon)}<span>${esc(FT[k].label)}<small>${esc(FT[k].desc)}</small></span></button>`).join('')||'<div class="se-empty">No matching types</div>'}</div>`;};
   const paint=(focus)=>{
-    wrap.innerHTML=`<input class="inp wide" data-name value="${esc(D.name)}" placeholder="Field name${old?'':' (optional)'}" aria-label="Field name" maxlength="120"><button class="fe-type" data-act="fe-types">${ic(FT[D.type].icon)}<span>${esc(FT[D.type].label)}</span>${ic(showTypes?'caret-up':'caret-down')}</button>${showTypes?typesHTML():`<div class="fe-desc">${esc(FT[D.type].desc)}${isPrimary?' This is the primary field: it names each record.':''}</div><div class="fe-opts">${optsHTML()}</div>`}${showDesc?`<label class="lbl">Description</label><textarea class="inp wide" data-desc rows="2" placeholder="Describe this field">${esc(D.desc)}</textarea>`:''}${err?`<div class="fe-err">${esc(err)}</div>`:''}<div class="fe-foot">${!showDesc?`<button class="btn ghost" data-act="fe-adddesc" style="margin-right:auto">${ic('plus')} Description</button>`:''}<button class="btn ghost" data-act="fe-cancel">Cancel</button><button class="btn pri" data-act="fe-save">${old?'Save':'Create field'}</button></div>`;
+    wrap.innerHTML=`<input class="inp wide" data-name value="${esc(D.name)}" placeholder="Field name${old?'':' (optional)'}" aria-label="Field name" maxlength="120"><button class="fe-type" data-act="fe-types">${ic(FT[D.type].icon)}<span>${esc(FT[D.type].label)}</span>${ic(showTypes?'chevron-up':'chevron-down')}</button>${showTypes?typesHTML():`<div class="fe-desc">${esc(FT[D.type].desc)}${isPrimary?' This is the primary field: it names each record.':''}</div><div class="fe-opts">${optsHTML()}</div>`}${showDesc?`<label class="lbl">Description</label><textarea class="inp wide" data-desc rows="2" placeholder="Describe this field">${esc(D.desc)}</textarea>`:''}${err?`<div class="fe-err">${esc(err)}</div>`:''}<div class="fe-foot">${!showDesc?`<button class="btn ghost" data-act="fe-adddesc" style="margin-right:auto">${ic('plus')} Description</button>`:''}<button class="btn ghost" data-act="fe-cancel">Cancel</button><button class="btn pri" data-act="fe-save">${old?'Save':'Create field'}</button></div>`;
     if(D.type==='formula'&&!showTypes)checkFormula();
     repositionPop();
     if(focus)setTimeout(()=>{const f=$(focus,wrap);if(f){f.focus();if(f.select&&focus==='[data-name]')f.select();}},0);
@@ -153,7 +153,7 @@ function fieldSelect(k,t,cur,{blank,filter}={}){const fs=fieldsOf(t).filter(filt
 function fieldToggles(v,t,q){
   const hid=new Set(v.hidden||[]);const s=(q||'').trim().toLowerCase();
   const fs=orderedFields(v,t).slice(1).filter(f=>!(v.type==='kanban'&&f.id===v.kanbanField));
-  return `<div class="flist" data-flist>${fs.map(f=>`<div class="fl-i" data-fid="${esc(f.id)}" ${s&&!f.name.toLowerCase().includes(s)?'style="display:none"':''}><span class="tgl${hid.has(f.id)?'':' on'}" data-act="fl-tgl" role="switch" aria-checked="${!hid.has(f.id)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span>${S.canWrite&&!s?ic('dots-six-vertical','fl-drag'):''}</div>`).join('')||'<div class="pop-empty">No other fields</div>'}</div>`;
+  return `<div class="flist" data-flist>${fs.map(f=>`<div class="fl-i" data-fid="${esc(f.id)}" ${s&&!f.name.toLowerCase().includes(s)?'style="display:none"':''}><span class="tgl${hid.has(f.id)?'':' on'}" data-act="fl-tgl" role="switch" aria-checked="${!hid.has(f.id)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span>${S.canWrite&&!s?ic('grip-vertical','fl-drag'):''}</div>`).join('')||'<div class="pop-empty">No other fields</div>'}</div>`;
 }
 function bindFieldToggles(el,V){
   let drag=null;
@@ -192,7 +192,7 @@ function fltValueHTML(it,f,k){
   if(it.op==='isEmpty'||it.op==='isNotEmpty'||k==='attach')return '';
   const choices=f.options?.choices||[];
   switch(k){
-    case 'bool':return `<span class="chk${it.value?' on':''}" data-act="flt-bool" role="checkbox" aria-checked="${!!it.value}" tabindex="0">${it.value?ic('check-fat','fill'):''}</span>`;
+    case 'bool':return `<span class="chk${it.value?' on':''}" data-act="flt-bool" role="checkbox" aria-checked="${!!it.value}" tabindex="0">${it.value?ic('check','fill'):''}</span>`;
     case 'select':if(it.op==='is'||it.op==='isNot'){const cur=Array.isArray(it.value)?it.value[0]:it.value;return `<select class="sel" data-k="value"><option value="">Select an option</option>${choices.map(c=>`<option value="${esc(c.id)}" ${c.id===cur?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`;}
     // falls through: "is any of" picks several
     case 'multi':{const arr=Array.isArray(it.value)?it.value:(it.value?[it.value]:[]);return `<div class="choices-inline">${choices.map(c=>`<span class="pill c-${esc(c.color)}${arr.includes(c.id)?' on':''}" data-act="flt-ch" data-cid="${esc(c.id)}" role="button" tabindex="0">${esc(c.name)}</span>`).join('')||'<span class="muted">No options</span>'}</div>`;}
@@ -208,7 +208,7 @@ function popFilter(anchor){
     const v=V(),t=tableOf(v),fl=F();
     const rows=fl.items.map((it,i)=>{const f=FIELDS.get(it.fieldId),k=kindOf(f);
       const w=i===0?'Where':i===1?`<select class="sel" data-k="conj" aria-label="Match"><option value="and" ${fl.conj==='and'?'selected':''}>and</option><option value="or" ${fl.conj==='or'?'selected':''}>or</option></select>`:`<span>${fl.conj}</span>`;
-      return `<div class="flt-row" data-i="${i}"><div class="flt-w">${w}</div>${fieldSelect('field',t,it.fieldId)}<select class="sel" data-k="op" aria-label="Condition">${OPS[k].map(([o,l])=>`<option value="${esc(o)}" ${o===it.op?'selected':''}>${esc(l)}</option>`).join('')}</select><div class="flt-v">${fltValueHTML(it,f,k)}</div><button class="ibtn" data-act="flt-del" aria-label="Remove condition">${ic('trash')}</button></div>`;}).join('');
+      return `<div class="flt-row" data-i="${i}"><div class="flt-w">${w}</div>${fieldSelect('field',t,it.fieldId)}<select class="sel" data-k="op" aria-label="Condition">${OPS[k].map(([o,l])=>`<option value="${esc(o)}" ${o===it.op?'selected':''}>${esc(l)}</option>`).join('')}</select><div class="flt-v">${fltValueHTML(it,f,k)}</div><button class="ibtn" data-act="flt-del" aria-label="Remove condition">${ic('trash-2')}</button></div>`;}).join('');
     return `<div class="pop-pad flt"><div class="pop-t">${fl.items.length?'In this view, show records':'No filter conditions are applied to this view'}</div>${rows}<div class="pop-foot"><button class="pop-add" data-act="flt-add">${ic('plus')} Add condition</button>${fl.items.length>1?'':''}</div></div>`;
   };
   const el=livePop(anchor,build);
@@ -277,11 +277,11 @@ function popGroup(anchor){orderPop(anchor,{key:'groups',title:'Group by',max:3,e
 
 function popColor(anchor){
   const v=curView(),t=tableOf(v);const sels=fieldsOf(t).filter(f=>f.type==='singleSelect');
-  openMenu(anchor,[{head:'Color records by a single select field'},{icon:'prohibit',label:'None',checked:!v.colorField,fn:()=>updateView(v.id,{colorField:null})},...sels.map(f=>({icon:FT[f.type].icon,label:f.name,checked:v.colorField===f.id,fn:()=>updateView(v.id,{colorField:f.id})})),...(sels.length?[]:[{label:'No single select fields yet',disabled:true}])]);
+  openMenu(anchor,[{head:'Color records by a single select field'},{icon:'ban',label:'None',checked:!v.colorField,fn:()=>updateView(v.id,{colorField:null})},...sels.map(f=>({icon:FT[f.type].icon,label:f.name,checked:v.colorField===f.id,fn:()=>updateView(v.id,{colorField:f.id})})),...(sels.length?[]:[{label:'No single select fields yet',disabled:true}])]);
 }
 function popRowHeight(anchor){
   const v=curView();const cur=v.rowHeight||'short';
-  openMenu(anchor,[{head:'Row height'},...[['short','Short','rows'],['medium','Medium','equals'],['tall','Tall','list'],['extra','Extra tall','text-align-justify']].map(([k,l,icn])=>({icon:icn,label:l,checked:cur===k,fn:()=>updateView(v.id,{rowHeight:k})}))]);
+  openMenu(anchor,[{head:'Row height'},...[['short','Short','rows-4'],['medium','Medium','rows-3'],['tall','Tall','rows-2'],['extra','Extra tall','rectangle-horizontal']].map(([k,l,icn])=>({icon:icn,label:l,checked:cur===k,fn:()=>updateView(v.id,{rowHeight:k})}))]);
 }
 function popCards(anchor){
   const V=viewRef();

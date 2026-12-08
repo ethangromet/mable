@@ -50,7 +50,7 @@ function gridHead(){
   G.tint={};for(const f of G.cols)G.tint[f.id]=grouped.has(f.id)?' t-group':sorted.has(f.id)?' t-sort':filtered.has(f.id)?' t-filter':'';
   let h=`<div class="g-hrow" style="width:${G.totalW}px"><div class="g-hc g-rn sticky0">${S.canWrite?`<input type="checkbox" class="g-all" ${allSel?'checked':''} aria-label="Select all records">`:''}</div>`;
   G.cols.forEach((f,i)=>{const w=colW(v,f,t),prim=i===0;
-    h+=`<div class="g-hc${prim?' prim sticky1':''}${G.tint[f.id]}" data-f="${esc(f.id)}" style="width:${w}px${prim?';left:'+RN_W+'px':''}">${ic(FT[f.type]?.icon||'question')}<span class="g-hn">${esc(f.name)}</span>${f.desc?`<span class="g-hi" data-tip="${esc(f.desc)}" tabindex="0" aria-label="Description: ${esc(f.desc)}">${ic('info')}</span>`:''}<button class="g-hm" data-act="field-menu" aria-label="Field options for ${esc(f.name)}">${ic('caret-down')}</button>${S.canWrite?'<span class="g-rs"></span>':''}</div>`;});
+    h+=`<div class="g-hc${prim?' prim sticky1':''}${G.tint[f.id]}" data-f="${esc(f.id)}" style="width:${w}px${prim?';left:'+RN_W+'px':''}">${ic(FT[f.type]?.icon||'circle-help')}<span class="g-hn">${esc(f.name)}</span>${f.desc?`<span class="g-hi" data-tip="${esc(f.desc)}" tabindex="0" aria-label="Description: ${esc(f.desc)}">${ic('info')}</span>`:''}<button class="g-hm" data-act="field-menu" aria-label="Field options for ${esc(f.name)}">${ic('chevron-down')}</button>${S.canWrite?'<span class="g-rs"></span>':''}</div>`;});
   if(S.canWrite)h+=`<div class="g-hc g-hadd" data-act="add-field" style="width:${ADD_W}px" role="button" aria-label="Add field" title="Add field">${ic('plus')}</div>`;
   setHTML(G.head,h+'</div>');
 }
@@ -78,7 +78,7 @@ function summary(fn,recs,f){
 function gridFoot(){
   const v=G.v,t=G.t,recs=G.recs;
   let h=`<div class="g-frow" style="width:${G.totalW}px"><div class="g-fc g-fcount sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${S.canWrite?`<button class="g-fab" data-act="add-row-end" title="Add record" aria-label="Add record">${ic('plus')}</button>`:''}<span>${recs.length} record${recs.length===1?'':'s'}</span></div>`;
-  G.cols.forEach((f,i)=>{if(!i)return;const fn=v.summaries?.[f.id];h+=`<div class="g-fc" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px">${fn&&fn!=='none'?`<span>${esc(SUMS[fn]||'')}</span><span class="g-fv">${esc(summary(fn,recs,f))}</span>`:`<span class="g-fh">Summarize ${ic('caret-down')}</span>`}</div>`;});
+  G.cols.forEach((f,i)=>{if(!i)return;const fn=v.summaries?.[f.id];h+=`<div class="g-fc" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px">${fn&&fn!=='none'?`<span>${esc(SUMS[fn]||'')}</span><span class="g-fv">${esc(summary(fn,recs,f))}</span>`:`<span class="g-fh">Summarize ${ic('chevron-down')}</span>`}</div>`;});
   setHTML(G.foot,h+'</div>');
 }
 function gridPaint(force){
@@ -97,12 +97,12 @@ function itemHTML(it,idx){
   const v=G.v,t=G.t,W=G.totalW;
   if(it.k==='r'){
     const r=it.rec,sel=U.sel.has(r.id),act=U.active&&U.active.rid===r.id,ri=G.ri.get(r.id);const color=rowColor(v,r);
-    let h=`<div class="g-row${sel?' is-sel':''}${G.dragIds?.has(r.id)?' dragging':''}" data-r="${esc(r.id)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-c g-rn sticky0">${canDragRows()?`<span class="g-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}${color?`<span class="g-color" style="background:var(--s-${color})"></span>`:''}<span class="g-num">${it.i}</span>${S.canWrite?`<input type="checkbox" class="g-chk" ${sel?'checked':''} aria-label="Select record">`:''}<button class="g-exp" data-act="expand" aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button></div>`;
+    let h=`<div class="g-row${sel?' is-sel':''}${G.dragIds?.has(r.id)?' dragging':''}" data-r="${esc(r.id)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-c g-rn sticky0">${canDragRows()?`<span class="g-drag" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}${color?`<span class="g-color" style="background:var(--s-${color})"></span>`:''}<span class="g-num">${it.i}</span>${S.canWrite?`<input type="checkbox" class="g-chk" ${sel?'checked':''} aria-label="Select record">`:''}<button class="g-exp" data-act="expand" aria-label="Expand record" title="Expand record">${ic('maximize-2')}</button></div>`;
     G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}${G.tint?.[f.id]||''}${inRng(ri,i)?' in-rng':''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${cellHTML(r,f,'grid')}</div>`;});
     return h+'</div>';
   }
   if(it.k==='a')return `<div class="g-add" data-act="add-row" data-i="${idx}" style="top:${it.y}px;height:${it.h}px;width:${W}px" title="Add record"><div class="g-add-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${ic('plus')}</div><div class="g-add-rest" style="width:${G.dataW-RN_W-colW(v,G.cols[0],t)}px"></div></div>`;
-  return `<div class="g-grp d${it.depth}" data-path="${esc(it.path)}" style="top:${it.y}px;height:${it.h}px;width:${G.dataW}px"><div class="g-grp-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px"><span class="g-grp-t">${ic(it.col?'caret-right':'caret-down')}</span><div class="g-grp-lbl"><span class="g-grp-fn">${esc(it.f.name)}</span><span class="g-grp-v">${groupLabel(it.gr.rep,it.f,it.gr.key)}</span></div><span class="g-grp-n" title="${it.count} record${it.count===1?'':'s'}">${it.count}</span></div></div>`;
+  return `<div class="g-grp d${it.depth}" data-path="${esc(it.path)}" style="top:${it.y}px;height:${it.h}px;width:${G.dataW}px"><div class="g-grp-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px"><span class="g-grp-t">${ic(it.col?'chevron-right':'chevron-down')}</span><div class="g-grp-lbl"><span class="g-grp-fn">${esc(it.f.name)}</span><span class="g-grp-v">${groupLabel(it.gr.rep,it.f,it.gr.key)}</span></div><span class="g-grp-n" title="${it.count} record${it.count===1?'':'s'}">${it.count}</span></div></div>`;
 }
 // ----- cell range: U.active is the anchor, U.rangeEnd the far corner (shift-click, shift+arrows, click-drag) -----
 function rangeBounds(){
@@ -173,13 +173,13 @@ function paintMS(){
   let el=G.ms;
   if(!el||!el.isConnected){el=document.createElement('div');el.className='g-ms';G.cv.appendChild(el);G.ms=el;bindMS(el);}
   el.dataset.r=t.rec.id;el.dataset.f=t.f.id;
-  const exp=`<button class="g-ms-exp" data-msexp aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button>`;
+  const exp=`<button class="g-ms-exp" data-msexp aria-label="Expand record" title="Expand record">${ic('maximize-2')}</button>`;
   // attachments: thumbnails open the viewer, a tile adds files, and an empty cell says files can be dropped on it
   const atts=t.f.type==='attachment'?(val(t.rec,t.f)||[]):null;
   const ids=atts?[]:(val(t.rec,t.f)||[]);
   el.classList.toggle('g-at',!!atts);
   const html=atts?atts.map((a,i)=>{const u=safeImg(a.url);return `<button class="g-at-th" data-atview="${i}" title="${esc(a.name||'File')}" aria-label="Open ${esc(a.name||'file')}">${/^image\//.test(a.type||'')&&u?`<img src="${esc(u)}" alt="">`:`<span class="af">${esc(attExt(a))}</span>`}</button>`;}).join('')
-      +`<button class="g-ms-add" data-atadd aria-label="Add files" title="Add files">${ic('file-plus')}</button>`+(atts.length?'':`<span class="g-at-hint">${ic('arrow-circle-down')}Drop files here</span>`)+exp
+      +`<button class="g-ms-add" data-atadd aria-label="Add files" title="Add files">${ic('file-plus')}</button>`+(atts.length?'':`<span class="g-at-hint">${ic('circle-arrow-down')}Drop files here</span>`)+exp
     :ids.map(id=>choiceOf(t.f,id)).filter(Boolean).map(c=>`<span class="pill c-${esc(c.color||'gray')}">${esc(c.name)}<button class="pill-x" data-msrm="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">${ic('x')}</button></span>`).join('')
     +`<button class="g-ms-add" data-msadd aria-label="Add option" title="Add option">${ic('plus')}</button>`+exp;
   if(el._h!==html){el._h=html;el.innerHTML=html;}
@@ -403,18 +403,18 @@ function fieldMenu(anchor,fid){
   const f=FIELDS.get(fid),t=curTable(),v=curView();if(!f||!t||!v)return;
   const prim=f.id===t.primaryFieldId;const [a,z]=sortLabels(f);
   openMenu(anchor,[
-    S.canWrite&&{icon:'pencil-simple',label:'Edit field',fn:()=>openFieldEditor(anchor,{tableId:t.id,fieldId:fid})},
+    S.canWrite&&{icon:'pencil',label:'Edit field',fn:()=>openFieldEditor(anchor,{tableId:t.id,fieldId:fid})},
     S.canWrite&&{icon:'copy',label:'Duplicate field',fn:()=>duplicateField(t.id,fid,v.id)},
     S.canWrite&&!prim&&{icon:'arrow-left',label:'Insert left',fn:()=>openFieldEditor(anchor,{tableId:t.id,viewId:v.id,ref:fid,side:'left'})},
     S.canWrite&&{icon:'arrow-right',label:'Insert right',fn:()=>openFieldEditor(anchor,{tableId:t.id,viewId:v.id,ref:fid,side:'right'})},
     S.canWrite&&{sep:true},
-    {icon:'sort-ascending',label:`Sort ${a}`,fn:()=>updateView(v.id,{sorts:[{fieldId:fid,dir:'asc'}]})},
-    {icon:'sort-descending',label:`Sort ${z}`,fn:()=>updateView(v.id,{sorts:[{fieldId:fid,dir:'desc'}]})},
+    {icon:'arrow-down-a-z',label:`Sort ${a}`,fn:()=>updateView(v.id,{sorts:[{fieldId:fid,dir:'asc'}]})},
+    {icon:'arrow-down-z-a',label:`Sort ${z}`,fn:()=>updateView(v.id,{sorts:[{fieldId:fid,dir:'desc'}]})},
     {icon:'funnel',label:'Filter by this field',fn:()=>{const k=kindOf(f);const op=OPS[k][0][0];const items=[...(v.filters?.items||[]),{fieldId:fid,op,value:k==='bool'?true:null}];updateView(v.id,{filters:{conj:v.filters?.conj||'and',items}});setTimeout(()=>{const b=$('[data-act=filter]');if(b)popFilter(b);},30);}},
-    v.type==='grid'&&{icon:'rows',label:'Group by this field',fn:()=>updateView(v.id,{groups:[{fieldId:fid,dir:'asc'}]})},
+    v.type==='grid'&&{icon:'rows-3',label:'Group by this field',fn:()=>updateView(v.id,{groups:[{fieldId:fid,dir:'asc'}]})},
     !prim&&{sep:true},
-    !prim&&{icon:'eye-slash',label:'Hide field',fn:()=>updateView(v.id,{hidden:[...new Set([...(v.hidden||[]),fid])]})},
-    S.canWrite&&!prim&&{icon:'trash',label:'Delete field',danger:true,fn:()=>deleteField(t.id,fid)},
+    !prim&&{icon:'eye-off',label:'Hide field',fn:()=>updateView(v.id,{hidden:[...new Set([...(v.hidden||[]),fid])]})},
+    S.canWrite&&!prim&&{icon:'trash-2',label:'Delete field',danger:true,fn:()=>deleteField(t.id,fid)},
   ].filter(Boolean));
 }
 function rowMenu(anchor,rid){
@@ -427,19 +427,19 @@ function rowMenu(anchor,rid){
     {icon:'copy',label:`Copy ${nCells} cells`,fn:copyCells},
     S.canWrite&&{icon:'eraser',label:`Clear ${nCells} cells`,fn:clearCells},
     {sep:true},
-    {icon:'arrows-out-simple',label:'Expand record',fn:()=>openRecord(rid,{list:G.recs?.map(r=>r.id)})},
+    {icon:'maximize-2',label:'Expand record',fn:()=>openRecord(rid,{list:G.recs?.map(r=>r.id)})},
     S.canWrite&&{sep:true},
-    S.canWrite&&{icon:'trash',label:delIds.length>1?`Delete ${delIds.length} records`:'Delete record',danger:true,fn:()=>deleteRecords(delIds)},
+    S.canWrite&&{icon:'trash-2',label:delIds.length>1?`Delete ${delIds.length} records`:'Delete record',danger:true,fn:()=>deleteRecords(delIds)},
   ].filter(Boolean));
   const multi=delIds.length>1;
   openMenu(anchor,[
-    {icon:'arrows-out-simple',label:'Expand record',fn:()=>openRecord(rid,{list:G.recs?.map(r=>r.id)})},
-    S.canWrite&&{icon:'arrow-line-up',label:'Insert record above',disabled:sorted,fn:()=>insertNear(rid,-1)},
-    S.canWrite&&{icon:'arrow-line-down',label:'Insert record below',disabled:sorted,fn:()=>insertNear(rid,1)},
+    {icon:'maximize-2',label:'Expand record',fn:()=>openRecord(rid,{list:G.recs?.map(r=>r.id)})},
+    S.canWrite&&{icon:'arrow-up-to-line',label:'Insert record above',disabled:sorted,fn:()=>insertNear(rid,-1)},
+    S.canWrite&&{icon:'arrow-down-to-line',label:'Insert record below',disabled:sorted,fn:()=>insertNear(rid,1)},
     S.canWrite&&{icon:'copy',label:'Duplicate record',fn:()=>duplicateRecord(rid)},
-    {icon:'clipboard-text',label:'Copy record as text',fn:()=>copyRecordText(rid)},
+    {icon:'clipboard-list',label:'Copy record as text',fn:()=>copyRecordText(rid)},
     S.canWrite&&{sep:true},
-    S.canWrite&&{icon:'trash',label:multi?`Delete ${delIds.length} selected records`:'Delete record',danger:true,fn:()=>deleteRecords(delIds)},
+    S.canWrite&&{icon:'trash-2',label:multi?`Delete ${delIds.length} selected records`:'Delete record',danger:true,fn:()=>deleteRecords(delIds)},
   ].filter(Boolean));
 }
 function copyRecordText(rid){

@@ -50,7 +50,7 @@ function renderAll(){
   POP?.refresh?.();
 }
 // ----- appearance: system / light / dark, remembered on this device when storage is available -----
-const THEME_IC={system:'circle-half',light:'sun',dark:'moon'};
+const THEME_IC={system:'sun-moon',light:'sun',dark:'moon'};
 let THEME=(()=>{try{const t=localStorage.getItem('tc-theme');return THEME_IC[t]?t:'system';}catch{return 'system';}})();
 function applyTheme(){const r=document.documentElement;if(THEME==='system')delete r.dataset.theme;else r.dataset.theme=THEME;}
 function setTheme(t){THEME=t;try{localStorage.setItem('tc-theme',t);}catch{}applyTheme();scheduleRender();VIEWS.grid?.repaint?.();}
@@ -60,51 +60,51 @@ function themeMenu(anchor){
 applyTheme();
 function sizeRen(inp){inp.style.width=`calc(${Math.max(inp.value.length,4)}ch + 22px)`;}
 function renderTop(){
-  setHTML($('#top'),`${U.home?`<span class="lockup">${lockupSVG()}</span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button>${U.renamingBase===U.baseId?`<input class="base-ren" value="${esc(curBase().name||'Untitled base')}" aria-label="Base name" maxlength="80" spellcheck="false">`:`<button class="base-name" data-act="base-menu" title="Double-click to rename"><span>${esc(curBase().name||'Untitled base')}</span>${ic('caret-down')}</button>`}`}
+  setHTML($('#top'),`${U.home?`<span class="lockup">${lockupSVG()}</span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button>${U.renamingBase===U.baseId?`<input class="base-ren" value="${esc(curBase().name||'Untitled base')}" aria-label="Base name" maxlength="80" spellcheck="false">`:`<button class="base-name" data-act="base-menu" title="Double-click to rename"><span>${esc(curBase().name||'Untitled base')}</span>${ic('chevron-down')}</button>`}`}
   <div class="top-sp"></div><span class="sync" id="sync"></span>
-  <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('arrow-counter-clockwise')}</button>
-  <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('arrow-clockwise')}</button>
+  <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('undo-2')}</button>
+  <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('redo-2')}</button>
   <button class="top-btn" data-act="theme" title="Appearance" aria-label="Appearance">${ic(THEME_IC[THEME])}</button>
   <button class="top-btn" data-act="help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">${ic('keyboard')}</button>`);
   setSync();
   const ren=$('#top .base-ren');if(ren&&!ren._f){ren._f=true;sizeRen(ren);ren.focus();ren.select();}
 }
 function renderTabs(){
-  setHTML($('#tabs'),`<div class="tabs-in">${tablesSorted().map(t=>`<button class="tab${t.id===U.tableId?' on':''}" data-tid="${esc(t.id)}"><span>${esc(t.name)}</span>${t.id===U.tableId?`<span class="tab-caret" data-act="table-menu" role="button" aria-label="Table options">${ic('caret-down')}</span>`:''}</button>`).join('')}${S.canWrite&&S.loaded?`<button class="tab-add" data-act="add-table">${ic('plus')}<span>Add table</span></button>`:''}</div>`);
+  setHTML($('#tabs'),`<div class="tabs-in">${tablesSorted().map(t=>`<button class="tab${t.id===U.tableId?' on':''}" data-tid="${esc(t.id)}"><span>${esc(t.name)}</span>${t.id===U.tableId?`<span class="tab-caret" data-act="table-menu" role="button" aria-label="Table options">${ic('chevron-down')}</span>`:''}</button>`).join('')}${S.canWrite&&S.loaded?`<button class="tab-add" data-act="add-table">${ic('plus')}<span>Add table</span></button>`:''}</div>`);
 }
 function renderSide(){
   const el=$('#side');document.body.classList.toggle('side-open',!!U.side&&!!curTable());
-  if(!el._built){el._built=true;el.innerHTML=`<div class="side-top"></div><div class="side-search">${ic('magnifying-glass')}<input id="viewq" placeholder="Find a view" aria-label="Find a view"></div><div class="side-list"></div>`;}
+  if(!el._built){el._built=true;el.innerHTML=`<div class="side-top"></div><div class="side-search">${ic('search')}<input id="viewq" placeholder="Find a view" aria-label="Find a view"></div><div class="side-list"></div>`;}
   const t=curTable();if(!t)return;
   const q=U.viewQ.trim().toLowerCase();
   const vs=viewsOf(t.id).filter(v=>!q||v.name.toLowerCase().includes(q));
   const cur=curView();
   const list=(cur?.tmp?[cur]:[]).concat(vs);
-  setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic" style="color:${VT[v.type]?.color}">${ic(VT[v.type]?.icon||'table')}</span>${U.renaming===v.id?`<input class="side-ren" value="${esc(v.name)}" aria-label="View name" data-vid="${esc(v.id)}">`:`<span class="side-vn">${esc(v.name)}</span>`}${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('dots-three')}</button>`:''}${S.canWrite&&!v.tmp&&!q?`<span class="side-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
+  setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic" style="color:${VT[v.type]?.color}">${ic(VT[v.type]?.icon||'sheet')}</span>${U.renaming===v.id?`<input class="side-ren" value="${esc(v.name)}" aria-label="View name" data-vid="${esc(v.id)}">`:`<span class="side-vn">${esc(v.name)}</span>`}${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('ellipsis')}</button>`:''}${S.canWrite&&!v.tmp&&!q?`<span class="side-drag" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
   setHTML($('.side-top',el),S.canWrite?`<button class="side-new" data-act="create-view">${ic('plus')}<span>Create new…</span></button>`:'');
   const ren=$('.side-ren',el);if(ren&&!ren._f){ren._f=true;ren.focus();ren.select();}
 }
 function tbBtn(act,icon,label,cls=''){return `<button class="tb${cls?' on '+cls:''}" data-act="${act}">${ic(icon)}<span class="tb-l">${esc(label)}</span></button>`;}
-function hideBtn(v,t){const n=(v.hidden||[]).filter(id=>FIELDS.get(id)&&FTABLE.get(id)===t.id&&id!==t.primaryFieldId).length;return tbBtn('hide','eye-slash',n?`${n} hidden field${n>1?'s':''}`:'Hide fields',n?'f-hide':'');}
+function hideBtn(v,t){const n=(v.hidden||[]).filter(id=>FIELDS.get(id)&&FTABLE.get(id)===t.id&&id!==t.primaryFieldId).length;return tbBtn('hide','eye-off',n?`${n} hidden field${n>1?'s':''}`:'Hide fields',n?'f-hide':'');}
 function filterBtn(v){const its=(v.filters?.items||[]).filter(i=>FIELDS.get(i.fieldId));const names=[...new Set(its.map(i=>FIELDS.get(i.fieldId).name))];return tbBtn('filter','funnel',its.length?(names.length===1?`Filtered by ${names[0]}`:`Filtered by ${names.length} fields`):'Filter',its.length?'f-filter':'');}
-function groupBtn(v){const n=(v.groups||[]).filter(g=>FIELDS.get(g.fieldId)).length;return tbBtn('group','rows',n?`Grouped by ${n} field${n>1?'s':''}`:'Group',n?'f-group':'');}
+function groupBtn(v){const n=(v.groups||[]).filter(g=>FIELDS.get(g.fieldId)).length;return tbBtn('group','rows-3',n?`Grouped by ${n} field${n>1?'s':''}`:'Group',n?'f-group':'');}
 // single-field grouping used by Timeline (groupField) and Kanban (kanbanField), shown where Grid shows Group
-function oneGroupBtn(act,f,label,on){return tbBtn(act,'rows',f?`${on} ${f.name}`:label,f?'f-group':'');}
-function sortBtn(v){const n=(v.sorts||[]).filter(g=>FIELDS.get(g.fieldId)).length;return tbBtn('sort','arrows-down-up',n?`Sorted by ${n} field${n>1?'s':''}`:'Sort',n?'f-sort':'');}
+function oneGroupBtn(act,f,label,on){return tbBtn(act,'rows-3',f?`${on} ${f.name}`:label,f?'f-group':'');}
+function sortBtn(v){const n=(v.sorts||[]).filter(g=>FIELDS.get(g.fieldId)).length;return tbBtn('sort','arrow-up-down',n?`Sorted by ${n} field${n>1?'s':''}`:'Sort',n?'f-sort':'');}
 function colorBtn(v){const f=FIELDS.get(v.colorField);return tbBtn('color','paint-bucket',f?`Colored by ${f.name}`:'Color',f?'f-color':'');}
 function renderBar(){
   const v=curView(),t=curTable();
   if(!v||!t){setHTML($('#vbar-l'),'');setHTML($('#selbar'),'');return;}
   const vt=VT[v.type]||VT.grid;const tools=[];
   switch(v.type){
-    case 'grid':tools.push(hideBtn(v,t),filterBtn(v),groupBtn(v),sortBtn(v),colorBtn(v),tbBtn('rowheight','arrows-out-line-vertical','Row height'));break;
+    case 'grid':tools.push(hideBtn(v,t),filterBtn(v),groupBtn(v),sortBtn(v),colorBtn(v),tbBtn('rowheight','unfold-vertical','Row height'));break;
     case 'kanban':tools.push(tbBtn('cards','sliders-horizontal','Customize cards'),filterBtn(v),oneGroupBtn('kbstack',FIELDS.get(v.kanbanField),'Stacked by','Stacked by'),sortBtn(v),colorBtn(v));break;
     case 'gallery':tools.push(tbBtn('cards','sliders-horizontal','Customize cards'),filterBtn(v),sortBtn(v),colorBtn(v));break;
-    case 'calendar':tools.push(tbBtn('calset','calendar-blank','Date settings'),filterBtn(v),colorBtn(v));break;
-    case 'timeline':tools.push(tbBtn('tlset','sliders-horizontal','Timeline settings'),tbBtn('bars','eye-slash','Customize bars'),filterBtn(v),oneGroupBtn('tlgroup',FIELDS.get(v.groupField),'Group','Grouped by'),sortBtn(v),colorBtn(v));break;
+    case 'calendar':tools.push(tbBtn('calset','calendar','Date settings'),filterBtn(v),colorBtn(v));break;
+    case 'timeline':tools.push(tbBtn('tlset','sliders-horizontal','Timeline settings'),tbBtn('bars','eye-off','Customize bars'),filterBtn(v),oneGroupBtn('tlgroup',FIELDS.get(v.groupField),'Group','Grouped by'),sortBtn(v),colorBtn(v));break;
     case 'form':tools.push(`<span class="muted" style="padding:0 8px;white-space:nowrap">Submissions become records in ${esc(t.name)}</span>`);break;
   }
-  setHTML($('#vbar-l'),`<button class="tb tb-ic${U.side?' on':''}" data-act="toggle-side" aria-label="Views sidebar" title="Views sidebar">${ic('list')}</button><button class="tb tb-view" data-act="view-menu-bar"><span class="vt-ic" style="color:${vt.color}">${ic(vt.icon)}</span><span class="tb-vn">${esc(v.name)}</span>${ic('caret-down')}</button><span class="vb-sp"></span>${tools.join('')}`);
+  setHTML($('#vbar-l'),`<button class="tb tb-ic${U.side?' on':''}" data-act="toggle-side" aria-label="Views sidebar" title="Views sidebar">${ic('list')}</button><button class="tb tb-view" data-act="view-menu-bar"><span class="vt-ic" style="color:${vt.color}">${ic(vt.icon)}</span><span class="tb-vn">${esc(v.name)}</span>${ic('chevron-down')}</button><span class="vb-sp"></span>${tools.join('')}`);
   const n=[...U.sel].filter(id=>S.records.has(id)).length;
   setHTML($('#selbar'),n?`<span>${n} selected</span>${S.canWrite?`<button class="danger" data-act="del-sel">Delete</button>`:''}<button data-act="clear-sel">Clear</button>`:'');
   $('.search')?.classList.toggle('hidden-s',v.type==='form');
@@ -116,7 +116,7 @@ function renderHome(){
   if(!S.loaded){setHTML(el,`<div class="loading"><div class="spin"></div><div>Opening…</div></div>`);return;}
   const op=recall('tc-opened');const bs=basesSorted().sort((a,b)=>(op[b.id]||0)-(op[a.id]||0)||(a.order??0)-(b.order??0));
   setHTML(el,`<div class="home-in"><div class="home-h"><h1>Home</h1></div>
-  ${bs.length?`<div class="home-grid">${bs.map(b=>`<div class="bcard" data-bid="${esc(b.id)}" role="button" tabindex="0"><span class="bcard-ic" style="background:${BASE_HEX[b.color]||BASE_HEX.blue}">${esc(initials(b.name))}</span><span class="bcard-t"><span class="bcard-n">${esc(b.name||'Untitled base')}</span><span class="bcard-s">${esc(ago(op[b.id]))}</span></span><button class="bcard-m" data-act="base-card-menu" aria-label="Base options">${ic('dots-three')}</button></div>`).join('')}</div>`
+  ${bs.length?`<div class="home-grid">${bs.map(b=>`<div class="bcard" data-bid="${esc(b.id)}" role="button" tabindex="0"><span class="bcard-ic" style="background:${BASE_HEX[b.color]||BASE_HEX.blue}">${esc(initials(b.name))}</span><span class="bcard-t"><span class="bcard-n">${esc(b.name||'Untitled base')}</span><span class="bcard-s">${esc(ago(op[b.id]))}</span></span><button class="bcard-m" data-act="base-card-menu" aria-label="Base options">${ic('ellipsis')}</button></div>`).join('')}</div>`
   :`<div class="empty">${logoSVG('tm-logo big')}<h2>No bases yet</h2><p>A base holds related tables, like a project tracker or a content calendar.${S.canWrite?' Use the + button to create one.':''}</p></div>`}</div>${S.canWrite?`<button class="home-fab" data-act="new-base" title="Create base" aria-label="Create base">${ic('plus')}</button>`:''}`);
 }
 let VIEW_KEY=null;
@@ -124,7 +124,7 @@ function renderView(){
   const el=$('#view');
   if(!S.loaded&&!S.tables.size){VIEW_KEY=null;setHTML(el,`<div class="loading"><div class="spin"></div><div>Opening base…</div></div>`);return;}
   const t=curTable(),v=curView();
-  if(!t||!v){VIEW_KEY=null;setHTML(el,`<div class="empty">${ic('table','ph-big')}<h2>This base has no tables yet</h2><p>Create a table to start adding records. You can also ask Claude to build one for you: it can read and write this base directly.</p>${S.canWrite?'<button class="btn base" data-act="add-table">'+ic('plus')+' Create a table</button>':''}</div>`);return;}
+  if(!t||!v){VIEW_KEY=null;setHTML(el,`<div class="empty">${ic('table','ic-big')}<h2>This base has no tables yet</h2><p>Create a table to start adding records. You can also ask Claude to build one for you: it can read and write this base directly.</p>${S.canWrite?'<button class="btn base" data-act="add-table">'+ic('plus')+' Create a table</button>':''}</div>`);return;}
   const key=v.id+':'+v.type;
   if(key!==VIEW_KEY){VIEW_KEY=key;el._h=null;el.innerHTML='';el.className='view v-'+v.type;(VIEWS[v.type]||VIEWS.grid).mount(el,v,t);}
   (VIEWS[v.type]||VIEWS.grid).render(el,v,t);
@@ -152,16 +152,16 @@ async function deleteBase(bid){
 }
 function baseMenu(anchor,bid=U.baseId,{onHome=false}={}){
   openMenu(anchor,[
-    onHome&&{icon:'arrow-square-out',label:'Open base',fn:()=>openBase(bid)},
-    S.canWrite&&{icon:'pencil-simple',label:'Rename base',fn:()=>renameBase(bid)},
+    onHome&&{icon:'external-link',label:'Open base',fn:()=>openBase(bid)},
+    S.canWrite&&{icon:'pencil',label:'Rename base',fn:()=>renameBase(bid)},
     S.canWrite&&{icon:'palette',label:'Change base color',fn:()=>colorPicker(anchor,bid)},
-    !onHome&&{icon:'download-simple',label:'Download this view as CSV',fn:()=>exportCSV()},
+    !onHome&&{icon:'download',label:'Download this view as CSV',fn:()=>exportCSV()},
     !onHome&&{icon:'copy',label:'Copy this view as CSV',fn:()=>exportCSV(true)},
     !onHome&&{sep:true},
     !onHome&&{icon:'house',label:'All bases',fn:goHome},
     !onHome&&{icon:'keyboard',label:'Keyboard shortcuts',fn:showHelp},
     onHome&&S.canWrite&&{sep:true},
-    onHome&&S.canWrite&&{icon:'trash',label:'Delete base',danger:true,fn:()=>deleteBase(bid)},
+    onHome&&S.canWrite&&{icon:'trash-2',label:'Delete base',danger:true,fn:()=>deleteBase(bid)},
   ].filter(Boolean));
 }
 function colorPicker(anchor,bid=U.baseId){const cur=S.meta.get(bid)?.color;
@@ -171,20 +171,20 @@ function colorPicker(anchor,bid=U.baseId){const cur=S.meta.get(bid)?.color;
 function tableMenu(anchor){
   const t=curTable();if(!t)return;
   openMenu(anchor,[
-    S.canWrite&&{icon:'pencil-simple',label:'Rename table',fn:()=>renameTable(t.id)},
-    {icon:'download-simple',label:'Download CSV',fn:()=>exportCSV()},
+    S.canWrite&&{icon:'pencil',label:'Rename table',fn:()=>renameTable(t.id)},
+    {icon:'download',label:'Download CSV',fn:()=>exportCSV()},
     S.canWrite&&{sep:true},
-    S.canWrite&&{icon:'trash',label:'Delete table',danger:true,fn:()=>deleteTable(t.id)},
+    S.canWrite&&{icon:'trash-2',label:'Delete table',danger:true,fn:()=>deleteTable(t.id)},
   ].filter(Boolean));
 }
 function viewMenu(anchor,vid){
   const v=S.views.get(vid)||curView();if(!v)return;
   openMenu(anchor,[
-    S.canWrite&&!v.tmp&&{icon:'pencil-simple',label:'Rename view',fn:()=>renameView(v.id)},
+    S.canWrite&&!v.tmp&&{icon:'pencil',label:'Rename view',fn:()=>renameView(v.id)},
     S.canWrite&&!v.tmp&&{icon:'copy',label:'Duplicate view',fn:()=>duplicateView(v.id)},
-    v.type!=='form'&&{icon:'download-simple',label:'Download CSV',fn:()=>exportCSV()},
+    v.type!=='form'&&{icon:'download',label:'Download CSV',fn:()=>exportCSV()},
     S.canWrite&&!v.tmp&&{sep:true},
-    S.canWrite&&!v.tmp&&{icon:'trash',label:'Delete view',danger:true,fn:()=>deleteView(v.id)},
+    S.canWrite&&!v.tmp&&{icon:'trash-2',label:'Delete view',danger:true,fn:()=>deleteView(v.id)},
   ].filter(Boolean));
 }
 function csvOf(v,t){

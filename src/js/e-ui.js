@@ -134,7 +134,7 @@ function banner(msg){
 // ===== Cell rendering =====
 const pill=c=>`<span class="pill c-${esc(c.color||'gray')}">${esc(c.name)}</span>`;
 const lchip=id=>`<span class="lchip" data-rid="${esc(id)}">${esc(primaryText(S.records.get(id)))}</span>`;
-function ratingHTML(v,max=5,interactive=true){let h='<span class="stars">';for(let i=1;i<=max;i++)h+=`<span ${interactive?`data-star="${i}"`:''} class="${i<=(v||0)?'on':''}">${ic('star',i<=(v||0)?'fill':'')}</span>`;return h+'</span>';}
+function ratingHTML(v,max=5,interactive=true){let h='<span class="stars">';for(let i=1;i<=max;i++)h+=`<span ${interactive?`data-star="${i}"`:''} class="${i<=(v||0)?'on':''}">${i<=(v||0)?STAR_F:ic('star')}</span>`;return h+'</span>';}
 function attExt(a){return (String(a?.name||'').split('.').pop()||'file').slice(0,4);}
 function fmtSize(n){if(!(n>=0))return '';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1).replace(/\.0$/,'')+' KB';return (n/1048576).toFixed(1).replace(/\.0$/,'')+' MB';}
 /* ---------- Attachment viewer: full-screen, one file at a time, strip of thumbnails, download and delete ---------- */
@@ -150,10 +150,10 @@ function openAttViewer(list,start,{remove}={}){
       :`<div class="av-file"><div class="af">${esc(attExt(a))}</div><div>No preview for this file type</div></div>`;
     const kind=(t.split('/')[1]||attExt(a)).split(/[+;.-]/)[0].toUpperCase();
     el.innerHTML=`<div class="av-top"><button class="av-ic" data-av="close" aria-label="Close">${ic('x')}</button><div class="av-name">${esc(a.name||'File')}</div><span class="av-n">${list.length>1?`${i+1} of ${list.length}`:''}</span></div>
-      <div class="av-stage">${list.length>1?`<button class="av-ic av-prev" data-av="prev" aria-label="Previous file">${ic('caret-left')}</button>`:''}<div class="av-media">${body}</div>${list.length>1?`<button class="av-ic av-next" data-av="next" aria-label="Next file">${ic('caret-right')}</button>`:''}</div>
+      <div class="av-stage">${list.length>1?`<button class="av-ic av-prev" data-av="prev" aria-label="Previous file">${ic('chevron-left')}</button>`:''}<div class="av-media">${body}</div>${list.length>1?`<button class="av-ic av-next" data-av="next" aria-label="Next file">${ic('chevron-right')}</button>`:''}</div>
       <div class="av-bot"><div class="av-meta">${esc([kind,fmtSize(a.size)].filter(Boolean).join(' · '))}</div>
         <div class="av-strip">${list.map((x,j)=>{const xu=safeImg(x.url);return `<button class="av-th${j===i?' on':''}" data-av-go="${j}" aria-label="${esc(x.name||'File')}">${/^image\//.test(x.type||'')&&xu?`<img src="${esc(xu)}" alt="">`:`<span class="af">${esc(attExt(x))}</span>`}</button>`;}).join('')}</div>
-        <div class="av-act">${remove&&S.canWrite?`<button class="av-ic" data-av="del" aria-label="Remove file" title="Remove file">${ic('trash')}</button>`:''}${href?`<button class="btn pri" data-av="dl">${ic('download-simple')} Download</button>`:''}</div></div>`;
+        <div class="av-act">${remove&&S.canWrite?`<button class="av-ic" data-av="del" aria-label="Remove file" title="Remove file">${ic('trash-2')}</button>`:''}${href?`<button class="btn pri" data-av="dl">${ic('download')} Download</button>`:''}</div></div>`;
   };
   const close=()=>{el.remove();removeEventListener('keydown',key,true);prevFocus?.focus?.();};
   const go=d=>{i=(i+d+list.length)%list.length;paint();};
@@ -179,7 +179,7 @@ function attHTML(list){return `<span class="att">${(list||[]).slice(0,6).map(a=>
 function computedHTML(v,o){
   if(isErr(v))return '<span class="err">#ERROR!</span>';
   if(v==null||v==='')return '';
-  if(typeof v==='boolean')return v?`<span class="boolc">${ic('check-circle')}</span>`:'';
+  if(typeof v==='boolean')return v?`<span class="boolc">${ic('circle-check')}</span>`:'';
   if(typeof v==='number')return `<span class="num">${esc(fmtComputed(v,o))}</span>`;
   return `<span class="tx">${esc(fmtComputed(v,o))}</span>`;
 }
@@ -192,7 +192,7 @@ function cellHTML(rec,f,mode){
     case 'email':return isEmptyV(v)?'':(mode==='expanded'?`<a class="lnk" href="mailto:${esc(v)}">${esc(v)}</a>`:`<span class="tx lnk">${esc(v)}</span>`);
     case 'url':{if(isEmptyV(v))return '';const u=safeUrl(v);return mode==='expanded'&&u?`<a class="lnk" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:`<span class="tx lnk">${esc(v)}</span>`;}
     case 'number':case 'currency':case 'percent':return isEmptyV(v)?'':`<span class="num">${esc(dispVal(v,f))}</span>`;
-    case 'checkbox':return `<span class="chk${v?' on':''}" role="checkbox" aria-checked="${!!v}">${v?ic('check-fat','fill'):''}</span>`;
+    case 'checkbox':return `<span class="chk${v?' on':''}" role="checkbox" aria-checked="${!!v}">${v?ic('check','fill'):''}</span>`;
     case 'singleSelect':{const c=choiceOf(f,v);return c?pill(c):'';}
     case 'multipleSelect':return (v||[]).map(id=>choiceOf(f,id)).filter(Boolean).map(pill).join('');
     case 'date':case 'createdTime':case 'lastModifiedTime':return isEmptyV(v)?'':`<span class="tx">${esc(fmtDate(v,o))}</span>`;
