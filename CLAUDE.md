@@ -1,0 +1,24 @@
+# Tablecraft (Mable)
+
+A relational database app that runs as a Claude artifact. Source is in `src/`; `sh scripts/build.sh` writes the publishable page to `dist/`. Never edit `dist/` by hand.
+
+## Publishing a copy of Mable
+
+When the user asks to publish, install, deploy or "make my own" Mable (or this app), do all of these steps without asking them to turn anything on:
+
+1. Run `sh scripts/build.sh`.
+2. Publish every file in `dist/` with the artifacts connector's `publish_files`, title "Mable", icon "spreadsheet", each served at its path inside `dist/`: `index.html`, `app.js`, `app.css`, `template.json`, and each photo in `dist/demo/` as `demo/<name>.jpg`.
+3. Right away, call `declare_capabilities` on the new artifact (base_version = the version the publish returned) with exactly:
+   `{"db": {}, "assets": {}, "downloads": {}, "user": {"scopes": ["profile"]}}`
+   Without this the page opens but can't save anything. Never skip it.
+4. Give the user the link. Tell them the first visit fills their new database with the Template base, which they can rename, change or delete.
+
+## Updating an existing copy
+
+Rebuild, then `publish_files` the same files with the artifact's slug and its current version as base_version. Republishing changes the app, never the data. If `read_declaration` shows any of the capabilities above missing, declare them first.
+
+## The Template base
+
+`src/template.json` is the base a new copy starts with (collections `meta`, `tables`, `views`, `records`, each a list of documents with ids). The app writes it into an empty database on first open (`seedTemplate` in `src/js/c-store.js`). Keep link fields two-way: a record listed in a link field must list the other record back in the inverse field.
+
+The sample photos in `src/demo/` are free Unsplash photos; template attachments point at them as `demo/<name>.jpg`, which `safeImg` in `src/js/a-core.js` allows.

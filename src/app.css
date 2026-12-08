@@ -365,7 +365,7 @@ textarea.rf-in{min-height:80px;resize:vertical;line-height:1.5}
 .att-card img{display:block;width:100%;height:72px;object-fit:cover}
 .att-card .af{display:grid;place-items:center;height:72px;font-weight:700;color:var(--ink2);text-transform:uppercase}
 .att-card span{display:block;padding:3px 6px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.att-card button{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
+.att-card button[data-att-rm]{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
 .rm-side{width:340px;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg);flex:none}
 .rm-side-h{padding:14px 18px;font-weight:600;border-bottom:1px solid var(--line)}
 .cm-list{flex:1;overflow:auto;padding:14px 18px;display:flex;flex-direction:column}
@@ -465,7 +465,8 @@ textarea.rf-in{min-height:80px;resize:vertical;line-height:1.5}
 .kb-gap{flex:none;pointer-events:none}
 .list-gap{flex:none;pointer-events:none}
 .ldragging{display:none!important}
-.card-color{position:absolute;left:0;top:0;bottom:0;width:4px}
+/* the colour stripe runs along the bottom of the card */
+.card-color{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:1}
 .card-cover{height:140px;background:var(--bg3);display:grid;place-items:center;overflow:hidden}
 .card-cover img{width:100%;height:100%;object-fit:cover}
 .card-ph{height:120px;display:grid;place-items:center;font-size:40px;font-weight:700;color:var(--pf,var(--ink3));background:var(--pb,var(--bg3));letter-spacing:-.02em}

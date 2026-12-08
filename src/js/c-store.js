@@ -93,7 +93,7 @@ function startDb(){
   S.mode='db';
   const need=new Set(['tables','views','records','meta']);
   const timer=setTimeout(()=>{if(!S.loaded)banner('The base can’t be reached yet. It will appear as soon as the connection returns.');},10000);
-  const done=n=>{need.delete(n);if(!need.size&&!S.loaded){S.loaded=true;clearTimeout(timer);banner(null);changed('tables');}};
+  const done=n=>{need.delete(n);if(!need.size&&!S.loaded){S.loaded=true;clearTimeout(timer);banner(null);changed('tables');seedTemplate();}};
   const fail=(n,err)=>{console.warn(n,err);done(n);if(err?.code==='revoked'){S.canWrite=false;banner('This view lost its connection to the base. Reload to reconnect.');}};
   for(const coll of ['tables','views','records','comments','meta']){
     DB.collection(coll).onSnapshot(snap=>{
@@ -104,9 +104,19 @@ function startDb(){
     },err=>fail(coll,err));
   }
 }
+// a brand-new copy of the app has an empty database: fill it with the Template base so people can see how it works.
+// Every doc keeps its id, so two first visitors writing it at once just write the same thing twice.
+async function seedTemplate(){
+  if(!S.canWrite||S.meta.size||S.tables.size)return;
+  let tpl;try{tpl=await (await fetch('template.json')).json();}catch(e){console.warn('no template',e);return;}
+  if(S.meta.size||S.tables.size)return;
+  TX_OFF++;
+  try{for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])put(coll,d.id,d);}
+  finally{TX_OFF--;}
+}
 async function startLocal(msg){
   S.mode='local';
-  try{const r=await fetch('seed.json');const seed=await r.json();S.meta.set(DEFAULT_BASE,{id:DEFAULT_BASE,...seed.meta});for(const t of seed.tables)S.tables.set(t.id,t);for(const v of seed.views)S.views.set(v.id,v);for(const x of seed.records)S.records.set(x.id,x);}
+  try{const tpl=await (await fetch('template.json')).json();for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])S[coll].set(d.id,d);}
   catch(e){console.warn('no sample data',e);}
   S.loaded=true;changed('tables');setSync();
   if(msg)banner(msg);

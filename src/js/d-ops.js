@@ -182,7 +182,7 @@ function viewDefaults(t,type){
   if(type==='kanban')cfg.kanbanField=fs.find(f=>f.type==='singleSelect')?.id||null;
   if(type==='calendar')cfg.dateField=fs.find(f=>f.type==='date')?.id||fs.find(isDateType)?.id||null;
   if(type==='timeline'){const ds=fs.filter(f=>f.type==='date');cfg.startField=ds[0]?.id||null;cfg.endField=ds[1]?.id||null;cfg.scale='week';}
-  if(type==='gallery'||type==='kanban'){cfg.coverField=fs.find(f=>f.type==='attachment')?.id||null;const keep=new Set(fs.filter(f=>f.id!==t.primaryFieldId&&f.type!=='attachment'&&f.id!==cfg.kanbanField).slice(0,4).map(f=>f.id));cfg.hidden=fs.filter(f=>f.id!==t.primaryFieldId&&!keep.has(f.id)).map(f=>f.id);}
+  if(type==='gallery'||type==='kanban'){cfg.coverField=fs.find(f=>f.type==='attachment')?.id||null;const keep=new Set(fs.filter(f=>f.id!==t.primaryFieldId&&f.type!=='attachment'&&f.id!==cfg.kanbanField).slice(0,4).map(f=>f.id));cfg.hidden=fs.filter(f=>f.id!==t.primaryFieldId&&f.id!==cfg.coverField&&!keep.has(f.id)).map(f=>f.id);}
   if(type==='form')cfg.form={title:t.name,desc:'',fields:fs.filter(f=>!isComputed(f)).map(f=>({id:f.id,required:f.id===t.primaryFieldId}))};
   return cfg;
 }

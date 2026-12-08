@@ -34,13 +34,14 @@ async function boot(){
   scheduleRender();
   const api=window.claude;
   if(!api||typeof api.use!=='function'){startLocal('Preview: changes are not saved. Open this page as a Claude artifact to save them.');return;}
-  try{DB=await api.use('db');}catch(e){console.warn('db unavailable',e);DB=null;}
+  // use() gives null when the page never declared the capability, and throws when the database can't be reached
+  let DB_OFF=false;try{DB=await api.use('db');DB_OFF=!DB;}catch(e){console.warn('db unavailable',e);DB=null;}
   try{USER=await api.use('user');}catch{USER=null;}
   try{ASSETS=await api.use('assets');}catch{ASSETS=null;}
   try{DL=await api.use('downloads');}catch{DL=null;}
   try{ME=USER?(await USER.id())||null:null;}catch{ME=null;}
   try{if(USER&&typeof USER.can==='function'){const ok=await USER.can('data.write');if(ok===false)S.canWrite=false;}}catch{}
   if(DB)startDb();
-  else startLocal('This base can’t reach its database right now, so you’re looking at sample data and changes are not saved.');
+  else startLocal(DB_OFF?'This copy of Mable doesn’t have its database turned on yet, so changes are not saved. Ask Claude: “Turn on the db, assets, downloads and user capabilities for my Mable artifact.”':'This base can’t reach its database right now, so you’re looking at sample data and changes are not saved.');
 }
 boot();
