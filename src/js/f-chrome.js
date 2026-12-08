@@ -51,7 +51,8 @@ function renderAll(){
 }
 // ----- appearance: system / light / dark, remembered on this device when storage is available -----
 const THEME_IC={system:'sun-moon',light:'sun',dark:'moon'};
-let THEME=(()=>{try{const t=localStorage.getItem('tc-theme');return THEME_IC[t]?t:'system';}catch{return 'system';}})();
+// light unless this browser picked something else in Appearance
+let THEME=(()=>{try{const t=localStorage.getItem('tc-theme');return THEME_IC[t]?t:'light';}catch{return 'light';}})();
 function applyTheme(){const r=document.documentElement;if(THEME==='system')delete r.dataset.theme;else r.dataset.theme=THEME;}
 function setTheme(t){THEME=t;try{localStorage.setItem('tc-theme',t);}catch{}applyTheme();scheduleRender();VIEWS.grid?.repaint?.();}
 function themeMenu(anchor){
