@@ -101,6 +101,8 @@ function promptDialog({title,value='',ok='Save',placeholder=''}){
 /* ---------- Tooltips: any element with data-tip shows its text on hover or keyboard focus, after a short pause ---------- */
 const TIP={el:null,on:null,t:0};
 function showTip(a){
+  // data-tip-trunc names the text inside a that must be cut off for the tip to show
+  const tr=a.dataset.tipTrunc;if(tr){const t=a.querySelector(tr);if(!t||t.scrollWidth<=t.clientWidth+1)return;}
   if(!TIP.el){TIP.el=document.createElement('div');TIP.el.className='tip';TIP.el.setAttribute('role','tooltip');document.body.appendChild(TIP.el);}
   TIP.on=a;TIP.el.textContent=a.dataset.tip;TIP.el.classList.add('on');
   const r=a.getBoundingClientRect(),w=TIP.el.offsetWidth,h=TIP.el.offsetHeight;
