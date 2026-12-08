@@ -323,7 +323,7 @@ VIEWS.form={
       else{
         FM.side.style.display='';
         const on=new Map(items.map(x=>[x.id,x]));const rest=fieldsOf(t).filter(f=>!isComputed(f)&&!on.has(f.id));
-        FM.side.innerHTML=`<h3>Fields</h3><p>Turn fields on or off, mark them required and set their order.</p>${items.map((x,i)=>`<div class="fm-si" data-fid="${esc(x.id)}"><span class="tgl on" data-act="fm-toggle" role="switch" aria-checked="true" aria-label="Show ${esc(x.f.name)}"></span>${ic(FT[x.f.type].icon)}<span>${esc(x.f.name)}</span><button class="ibtn req${x.required?' on':''}" data-act="fm-req" title="Required" aria-label="Required">${ic('asterisk')}</button><button class="ibtn" data-act="fm-up" ${i?'':'disabled'} aria-label="Move up">${ic('caret-up')}</button><button class="ibtn" data-act="fm-down" ${i<items.length-1?'':'disabled'} aria-label="Move down">${ic('caret-down')}</button></div>`).join('')}${rest.map(f=>`<div class="fm-si off" data-fid="${esc(f.id)}"><span class="tgl" data-act="fm-toggle" role="switch" aria-checked="false" aria-label="Show ${esc(f.name)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span></div>`).join('')}${fieldsOf(t).some(isComputed)?'<p style="margin-top:10px">Computed fields such as formulas and lookups can’t be filled in on a form.</p>':''}`;
+        FM.side.innerHTML=`<h3>Fields</h3><p>Turn fields on or off, mark them required and set their order.</p>${items.map((x,i)=>`<div class="fm-si" data-fid="${esc(x.id)}"><span class="tgl on" data-act="fm-toggle" role="switch" aria-checked="true" aria-label="Show ${esc(x.f.name)}"></span>${ic(FT[x.f.type].icon)}<span>${esc(x.f.name)}</span><button class="ibtn req${x.required?' on':''}" data-act="fm-req" title="Required" aria-label="Required">${ic('asterisk')}</button>${S.canWrite&&items.length>1?`<span class="fm-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}</div>`).join('')}${rest.map(f=>`<div class="fm-si off" data-fid="${esc(f.id)}"><span class="tgl" data-act="fm-toggle" role="switch" aria-checked="false" aria-label="Show ${esc(f.name)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span></div>`).join('')}${fieldsOf(t).some(isComputed)?'<p style="margin-top:10px">Computed fields such as formulas and lookups can’t be filled in on a form.</p>':''}`;
       }
     }
   }
@@ -367,6 +367,15 @@ function bindForm(){
     const r=createRecord(t.id,cells,{label:'submit form',pin:false});
     if(r){FM.errs=null;U.formDone[v.id]=true;U.formDraft[v.id]={};scheduleRender();}
   });
+  FM.side.addEventListener('pointerdown',e=>{
+    const g=e.target.closest('.fm-drag');if(!g||e.button!==0||!S.canWrite)return;
+    listDrag(e,g.closest('.fm-si'),FM.side,'.fm-si:not(.off)',to=>{
+      if(to==null)return;const v=curView(),t=curTable();
+      const form=clone(v.form||{title:t.name,desc:'',fields:[]});const by=new Map((form.fields||[]).map(x=>[x.id,x]));
+      const fields=[...FM.side.querySelectorAll('.fm-si:not(.off)')].map(r=>by.get(r.dataset.fid)).filter(Boolean);
+      if(fields.map(x=>x.id).join()!==(form.fields||[]).map(x=>x.id).join()){form.fields=fields;updateView(v.id,{form});}
+    });
+  });
   FM.side.addEventListener('click',e=>{
     const b=e.target.closest('[data-act]');if(!b)return;const v=curView(),t=curTable();const fid=b.closest('[data-fid]').dataset.fid;
     const form=clone(v.form||{title:t.name,desc:'',fields:[]});form.fields=(form.fields||[]).filter(x=>FIELDS.get(x.id));
@@ -374,8 +383,6 @@ function bindForm(){
     switch(b.dataset.act){
       case 'fm-toggle':if(i>=0)form.fields.splice(i,1);else form.fields.push({id:fid,required:false});break;
       case 'fm-req':if(i>=0)form.fields[i].required=!form.fields[i].required;break;
-      case 'fm-up':if(i>0)[form.fields[i-1],form.fields[i]]=[form.fields[i],form.fields[i-1]];break;
-      case 'fm-down':if(i>=0&&i<form.fields.length-1)[form.fields[i+1],form.fields[i]]=[form.fields[i],form.fields[i+1]];break;
     }
     updateView(v.id,{form});
   });

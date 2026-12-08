@@ -87,20 +87,10 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
     const g=e.target.closest('.fe-chg');if(!g||e.button!==0)return;e.preventDefault();
     if(pal>=0){pal=-1;paint();}
     const from=+g.closest('[data-ci]').dataset.ci;const box=$('.fe-chs',wrap);const row=box.querySelector(`[data-ci="${from}"]`);if(!row)return;
-    row.classList.add('dragging');document.body.classList.add('is-dragging');
-    const move=ev=>{
-      const rows=[...box.querySelectorAll('.fe-ch')].filter(r=>r!==row);
-      const before=rows.find(r=>{const b=r.getBoundingClientRect();return ev.clientY<b.top+b.height/2;});
-      if(before){if(before.previousElementSibling!==row)box.insertBefore(row,before);}else if(box.lastElementChild!==row)box.appendChild(row);
-    };
-    const up=()=>{
-      removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
-      row.classList.remove('dragging');document.body.classList.remove('is-dragging');
-      const to=[...box.querySelectorAll('.fe-ch')].indexOf(row);
-      if(to>=0&&to!==from){const ch=D.options.choices;const [c]=ch.splice(from,1);ch.splice(to,0,c);}
-      paint();
-    };
-    addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+    listDrag(e,row,box,'.fe-ch',to=>{
+      if(to!=null&&to>=0&&to!==from){const ch=D.options.choices;const [c]=ch.splice(from,1);ch.splice(to,0,c);}
+      if(to!=null)paint();
+    });
   });
   wrap.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&e.target.matches('[data-name]')){e.preventDefault();save();}
@@ -163,21 +153,26 @@ function fieldSelect(k,t,cur,{blank,filter}={}){const fs=fieldsOf(t).filter(filt
 function fieldToggles(v,t,q){
   const hid=new Set(v.hidden||[]);const s=(q||'').trim().toLowerCase();
   const fs=orderedFields(v,t).slice(1).filter(f=>!(v.type==='kanban'&&f.id===v.kanbanField));
-  return `<div class="flist" data-flist>${fs.map(f=>`<div class="fl-i" data-fid="${esc(f.id)}" draggable="${S.canWrite&&!s}" ${s&&!f.name.toLowerCase().includes(s)?'style="display:none"':''}><span class="tgl${hid.has(f.id)?'':' on'}" data-act="fl-tgl" role="switch" aria-checked="${!hid.has(f.id)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span>${S.canWrite&&!s?ic('dots-six-vertical','fl-drag'):''}</div>`).join('')||'<div class="pop-empty">No other fields</div>'}</div>`;
+  return `<div class="flist" data-flist>${fs.map(f=>`<div class="fl-i" data-fid="${esc(f.id)}" ${s&&!f.name.toLowerCase().includes(s)?'style="display:none"':''}><span class="tgl${hid.has(f.id)?'':' on'}" data-act="fl-tgl" role="switch" aria-checked="${!hid.has(f.id)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span>${S.canWrite&&!s?ic('dots-six-vertical','fl-drag'):''}</div>`).join('')||'<div class="pop-empty">No other fields</div>'}</div>`;
 }
 function bindFieldToggles(el,V){
   let drag=null;
   el.addEventListener('click',e=>{
+    if(Date.now()-(e.target.closest('[data-flist]')?._dragEnd||0)<350||e.target.closest('.fl-drag'))return;
     const tg=e.target.closest('[data-act=fl-tgl],.fl-i');if(!tg||!e.target.closest('.fl-i'))return;
     const fid=e.target.closest('.fl-i').dataset.fid;const v=V();const hid=new Set(v.hidden||[]);hid.has(fid)?hid.delete(fid):hid.add(fid);updateView(v.id,{hidden:[...hid]});
   });
-  el.addEventListener('dragstart',e=>{const r=e.target.closest?.('.fl-i');if(!r)return;drag=r.dataset.fid;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',drag);});
-  el.addEventListener('dragover',e=>{const r=e.target.closest('.fl-i');if(!r||!drag)return;e.preventDefault();$$('.fl-i.dropb,.fl-i.dropa',el).forEach(x=>x.classList.remove('dropb','dropa'));const b=r.getBoundingClientRect();r.classList.add(e.clientY<b.top+b.height/2?'dropb':'dropa');});
-  el.addEventListener('dragend',()=>{drag=null;$$('.fl-i.dropb,.fl-i.dropa',el).forEach(x=>x.classList.remove('dropb','dropa'));});
-  el.addEventListener('drop',e=>{
-    const r=e.target.closest('.fl-i');if(!r||!drag)return;e.preventDefault();const before=r.classList.contains('dropb');
-    const v=V(),t=tableOf(v);const ids=orderedFields(v,t).slice(1).map(f=>f.id).filter(id=>id!==drag);
-    let i=ids.indexOf(r.dataset.fid);if(i<0)return;if(!before)i++;ids.splice(i,0,drag);drag=null;updateView(v.id,{fieldOrder:ids});
+  el.addEventListener('pointerdown',e=>{
+    const g=e.target.closest('.fl-drag');if(!g||e.button!==0||!S.canWrite)return;
+    const row=g.closest('.fl-i'),box=row.parentNode;
+    listDrag(e,row,box,'.fl-i',to=>{
+      if(to==null)return;
+      const v=V(),t=tableOf(v);const all=orderedFields(v,t).slice(1).map(f=>f.id);
+      const shown=[...box.querySelectorAll('.fl-i')].map(r=>r.dataset.fid);const set=new Set(shown);
+      // keep fields this list leaves out (the kanban stack field) where they were
+      let k=0;const ids=all.map(id=>set.has(id)?shown[k++]:id);
+      if(ids.join()!==all.join())updateView(v.id,{fieldOrder:ids});
+    });
   });
 }
 function popHide(anchor){

@@ -98,6 +98,22 @@ function promptDialog({title,value='',ok='Save',placeholder=''}){
     m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=no]')){done=true;closeModal(m);res(null);}});
   });
 }
+/* ---------- Tooltips: any element with data-tip shows its text on hover or keyboard focus, after a short pause ---------- */
+const TIP={el:null,on:null,t:0};
+function showTip(a){
+  if(!TIP.el){TIP.el=document.createElement('div');TIP.el.className='tip';TIP.el.setAttribute('role','tooltip');document.body.appendChild(TIP.el);}
+  TIP.on=a;TIP.el.textContent=a.dataset.tip;TIP.el.classList.add('on');
+  const r=a.getBoundingClientRect(),w=TIP.el.offsetWidth,h=TIP.el.offsetHeight;
+  let x=r.left+r.width/2-w/2;x=Math.max(8,Math.min(x,innerWidth-w-8));
+  let y=r.bottom+8;if(y+h>innerHeight-8)y=r.top-h-8; // below, or above when there's no room
+  TIP.el.style.left=x+'px';TIP.el.style.top=y+'px';
+}
+function hideTip(){clearTimeout(TIP.t);TIP.on=null;TIP.el?.classList.remove('on');}
+document.addEventListener('mouseover',e=>{const a=e.target.closest?.('[data-tip]');if(a===TIP.on)return;hideTip();if(a)TIP.t=setTimeout(()=>{if(document.contains(a))showTip(a);},250);});
+document.addEventListener('focusin',e=>{const a=e.target.closest?.('[data-tip]');if(a)showTip(a);});
+document.addEventListener('focusout',hideTip);
+document.addEventListener('pointerdown',hideTip,true);
+document.addEventListener('scroll',hideTip,true);
 function toast(msg,{action,fn,ms=4200}={}){
   const el=document.createElement('div');el.className='toast';
   const s=document.createElement('span');s.textContent=msg;el.appendChild(s);
@@ -117,6 +133,46 @@ function banner(msg){
 const pill=c=>`<span class="pill c-${esc(c.color||'gray')}">${esc(c.name)}</span>`;
 const lchip=id=>`<span class="lchip" data-rid="${esc(id)}">${esc(primaryText(S.records.get(id)))}</span>`;
 function ratingHTML(v,max=5,interactive=true){let h='<span class="stars">';for(let i=1;i<=max;i++)h+=`<span ${interactive?`data-star="${i}"`:''} class="${i<=(v||0)?'on':''}">${ic('star',i<=(v||0)?'fill':'')}</span>`;return h+'</span>';}
+function attExt(a){return (String(a?.name||'').split('.').pop()||'file').slice(0,4);}
+function fmtSize(n){if(!(n>=0))return '';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1).replace(/\.0$/,'')+' KB';return (n/1048576).toFixed(1).replace(/\.0$/,'')+' MB';}
+/* ---------- Attachment viewer: full-screen, one file at a time, strip of thumbnails, download and delete ---------- */
+function openAttViewer(list,start,{remove}={}){
+  list=[...list];if(!list.length)return;let i=clamp(start||0,0,list.length-1);
+  closePop();document.querySelector('.av')?.remove();
+  const el=document.createElement('div');el.className='av';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.tabIndex=-1;
+  const prevFocus=document.activeElement;
+  const paint=()=>{
+    const a=list[i];const u=safeImg(a.url),href=u||safeUrl(a.url);const t=a.type||'';
+    const body=/^image\//.test(t)&&u?`<img src="${esc(u)}" alt="${esc(a.name||'')}">`
+      :/^video\//.test(t)&&href?`<video src="${esc(href)}" controls></video>`
+      :`<div class="av-file"><div class="af">${esc(attExt(a))}</div><div>No preview for this file type</div></div>`;
+    const kind=(t.split('/')[1]||attExt(a)).split(/[+;.-]/)[0].toUpperCase();
+    el.innerHTML=`<div class="av-top"><button class="av-ic" data-av="close" aria-label="Close">${ic('x')}</button><div class="av-name">${esc(a.name||'File')}</div><span class="av-n">${list.length>1?`${i+1} of ${list.length}`:''}</span></div>
+      <div class="av-stage">${list.length>1?`<button class="av-ic av-prev" data-av="prev" aria-label="Previous file">${ic('caret-left')}</button>`:''}<div class="av-media">${body}</div>${list.length>1?`<button class="av-ic av-next" data-av="next" aria-label="Next file">${ic('caret-right')}</button>`:''}</div>
+      <div class="av-bot"><div class="av-meta">${esc([kind,fmtSize(a.size)].filter(Boolean).join(' · '))}</div>
+        <div class="av-strip">${list.map((x,j)=>{const xu=safeImg(x.url);return `<button class="av-th${j===i?' on':''}" data-av-go="${j}" aria-label="${esc(x.name||'File')}">${/^image\//.test(x.type||'')&&xu?`<img src="${esc(xu)}" alt="">`:`<span class="af">${esc(attExt(x))}</span>`}</button>`;}).join('')}</div>
+        <div class="av-act">${remove&&S.canWrite?`<button class="av-ic" data-av="del" aria-label="Remove file" title="Remove file">${ic('trash')}</button>`:''}${href?`<button class="btn pri" data-av="dl">${ic('download-simple')} Download</button>`:''}</div></div>`;
+  };
+  const close=()=>{el.remove();removeEventListener('keydown',key,true);prevFocus?.focus?.();};
+  const go=d=>{i=(i+d+list.length)%list.length;paint();};
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}else if(e.key==='ArrowLeft'&&list.length>1){e.preventDefault();e.stopPropagation();go(-1);}else if(e.key==='ArrowRight'&&list.length>1){e.preventDefault();e.stopPropagation();go(1);}};
+  el.addEventListener('click',async e=>{
+    const g=e.target.closest('[data-av-go]');if(g){i=+g.dataset.avGo;paint();return;}
+    const b=e.target.closest('[data-av]');const act=b?.dataset.av;
+    if(!b){if(e.target===el||e.target.matches('.av-stage,.av-media,.av-top,.av-bot,.av-act,.av-strip'))close();return;}
+    if(act==='close')close();else if(act==='prev')go(-1);else if(act==='next')go(1);
+    else if(act==='del'){remove(i);list.splice(i,1);if(!list.length){close();return;}i=Math.min(i,list.length-1);paint();toast('File removed',{action:'Undo',fn:()=>undo()});}
+    else if(act==='dl')downloadAtt(list[i]);
+  });
+  addEventListener('keydown',key,true);
+  paint();document.body.appendChild(el);el.focus();
+}
+// save through the page's downloads permission when there is one; otherwise open the file so the browser can save it
+async function downloadAtt(a){
+  const href=safeImg(a.url)||safeUrl(a.url);if(!href)return;
+  if(DL){try{const blob=await (await fetch(href)).blob();await DL.save({filename:a.name||'file',data:blob});return;}catch(e){if(e&&e.code==='cancelled')return;}}
+  const l=document.createElement('a');l.href=href;l.target='_blank';l.rel='noopener noreferrer';l.click();
+}
 function attHTML(list){return `<span class="att">${(list||[]).slice(0,6).map(a=>{const u=safeImg(a.url);return /^image\//.test(a.type||'')&&u?`<img src="${esc(u)}" alt="${esc(a.name||'')}" loading="lazy">`:`<span class="af" title="${esc(a.name||'')}">${esc((String(a.name||'').split('.').pop()||'file').slice(0,4))}</span>`;}).join('')}</span>`;}
 function computedHTML(v,o){
   if(isErr(v))return '<span class="err">#ERROR!</span>';
@@ -195,6 +251,34 @@ function parseInput(text,f,{create=false}={}){
     case 'attachment':return undefined;
   }
   return tr===''?null:s;
+}
+
+// ===== List reorder drag: same feel as kanban cards (ghost under the pointer, a gap opens where it will land) =====
+function listDrag(e,row,box,sel,onDone){
+  e.preventDefault();
+  const r=row.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+  const g=row.cloneNode(true);g.classList.add('drag-ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.left=r.left+'px';g.style.top=r.top+'px';
+  const gap=document.createElement('div');gap.className='list-gap';gap.style.height=r.height+'px';
+  const items=()=>[...box.querySelectorAll(sel)].filter(x=>x!==row);
+  const slide=fn=>{const it=items();const b=new Map(it.map(x=>[x,x.getBoundingClientRect().top]));fn();for(const x of it){const d=b.get(x)-x.getBoundingClientRect().top;if(d)x.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:140,easing:'cubic-bezier(.2,.7,.3,1)'});}};
+  let on=false;const x0=e.clientX,y0=e.clientY;
+  const begin=()=>{on=true;document.body.appendChild(g);box.insertBefore(gap,row);row.classList.add('ldragging');document.body.classList.add('is-dragging');};
+  const move=ev=>{
+    if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<4)return;begin();}
+    g.style.left=(ev.clientX-dx)+'px';g.style.top=(ev.clientY-dy)+'px';
+    const it=items();const before=it.find(x=>{const b=x.getBoundingClientRect();return ev.clientY<b.top+b.height/2;});
+    const ref=before||it[it.length-1]?.nextSibling||null;
+    if(gap.nextSibling!==ref&&gap!==ref)slide(()=>box.insertBefore(gap,ref));
+  };
+  const stop=drop=>{
+    removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',cancel);removeEventListener('keydown',esc,true);
+    if(!on){onDone(null);return;}
+    g.remove();row.classList.remove('ldragging');document.body.classList.remove('is-dragging');
+    if(drop)box.insertBefore(row,gap);gap.remove();box._dragEnd=Date.now();
+    onDone(drop?[...box.querySelectorAll(sel)].indexOf(row):null);
+  };
+  const up=()=>stop(true),cancel=()=>stop(false),esc=ev=>{if(ev.key==='Escape'){ev.stopPropagation();stop(false);}};
+  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',cancel);addEventListener('keydown',esc,true);
 }
 
 // ===== Pointer drag (mouse drag, or long-press then drag on touch) =====
