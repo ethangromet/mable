@@ -53,7 +53,7 @@ input,select,textarea{background:var(--bg)}
 #app{display:flex;flex-direction:column;height:100dvh}
 .top{display:flex;align-items:center;gap:6px;height:52px;padding:0 12px 0 12px;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);flex:none}
 .base-ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;padding:0;color:var(--ink)}
-.tm-logo{width:24px;height:24px;display:block}
+.tm-logo{width:24px;height:24px;display:block;color:var(--ink)}
 .tm-logo.big{width:48px;height:48px;margin:0 auto 4px}
 .base-name{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;border-radius:6px;font-size:17px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
 .base-name:hover,.top-btn:hover{background:var(--hover)}.base-ic:hover{background:var(--hover)}

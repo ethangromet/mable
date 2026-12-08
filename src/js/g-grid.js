@@ -97,7 +97,7 @@ function itemHTML(it,idx){
   const v=G.v,t=G.t,W=G.totalW;
   if(it.k==='r'){
     const r=it.rec,sel=U.sel.has(r.id),act=U.active&&U.active.rid===r.id,ri=G.ri.get(r.id);const color=rowColor(v,r);
-    let h=`<div class="g-row${sel?' is-sel':''}" data-r="${esc(r.id)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-c g-rn sticky0">${canDragRows()?`<span class="g-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}${color?`<span class="g-color" style="background:var(--s-${color})"></span>`:''}<span class="g-num">${it.i}</span>${S.canWrite?`<input type="checkbox" class="g-chk" ${sel?'checked':''} aria-label="Select record">`:''}<button class="g-exp" data-act="expand" aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button></div>`;
+    let h=`<div class="g-row${sel?' is-sel':''}${G.dragIds?.has(r.id)?' dragging':''}" data-r="${esc(r.id)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-c g-rn sticky0">${canDragRows()?`<span class="g-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}${color?`<span class="g-color" style="background:var(--s-${color})"></span>`:''}<span class="g-num">${it.i}</span>${S.canWrite?`<input type="checkbox" class="g-chk" ${sel?'checked':''} aria-label="Select record">`:''}<button class="g-exp" data-act="expand" aria-label="Expand record" title="Expand record">${ic('arrows-out-simple')}</button></div>`;
     G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}${G.tint?.[f.id]||''}${inRng(ri,i)?' in-rng':''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${cellHTML(r,f,'grid')}</div>`;});
     return h+'</div>';
   }
@@ -453,8 +453,11 @@ function canDragRows(){const v=G.v;return S.canWrite&&!(v.sorts||[]).some(x=>FIE
 function startRowDrag(e,row){
   if(!row||!canDragRows())return;e.preventDefault();
   const rid=row.dataset.r;const sc=G.sc;const y0=e.clientY;let moved=false,drop=null,raf=0,lastY=y0;
+  // grabbing a selected row drags every selected row, in this view's order
+  const vis=G.items.filter(it=>it.k==='r').map(it=>it.rec.id);
+  const ids=U.sel.size>1&&U.sel.has(rid)?vis.filter(id=>U.sel.has(id)):[rid];
   const line=document.createElement('div');line.className='g-dropline';
-  const ghost=document.createElement('div');ghost.className='g-rowghost';ghost.textContent=primaryText(S.records.get(rid));
+  const ghost=document.createElement('div');ghost.className='g-rowghost';ghost.textContent=ids.length>1?`${ids.length} records`:primaryText(S.records.get(rid));
   const contentY=cy=>cy-sc.getBoundingClientRect().top+sc.scrollTop-HEAD_H;
   const locate=cy=>{
     const y=contentY(cy);const recs=G.items.filter(it=>it.k==='r');if(!recs.length)return null;
@@ -469,13 +472,13 @@ function startRowDrag(e,row){
     ghost.style.top=(lastY-14)+'px';ghost.style.left=(sc.getBoundingClientRect().left+RN_W)+'px';
   };
   const scrollTick=()=>{if(!moved)return;const b=sc.getBoundingClientRect();let d=0;if(lastY<b.top+HEAD_H+30)d=-12;else if(lastY>b.bottom-FOOT_H-30)d=12;if(d){sc.scrollTop+=d;paint();}G.dragScroll=requestAnimationFrame(scrollTick);};
-  const mv=ev=>{lastY=ev.clientY;if(!moved){if(Math.abs(lastY-y0)<4)return;moved=true;G.cv.appendChild(line);document.body.appendChild(ghost);row.classList.add('dragging');document.body.classList.add('is-dragging');scrollTick();}if(!raf)raf=requestAnimationFrame(paint);};
+  const mv=ev=>{lastY=ev.clientY;if(!moved){if(Math.abs(lastY-y0)<4)return;moved=true;G.cv.appendChild(line);document.body.appendChild(ghost);G.dragIds=new Set(ids);ids.forEach(id=>$(`.g-row[data-r="${CSS.escape(id)}"]`,G.cv)?.classList.add('dragging'));document.body.classList.add('is-dragging');scrollTick();}if(!raf)raf=requestAnimationFrame(paint);};
   const up=()=>{
     removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',cancel);
-    cancelAnimationFrame(G.dragScroll);line.remove();ghost.remove();document.body.classList.remove('is-dragging');
+    cancelAnimationFrame(G.dragScroll);line.remove();ghost.remove();document.body.classList.remove('is-dragging');G.dragIds=null;
     if(!moved)return;paint();line.remove();
-    const d=drop;if(!d||d.it.rec.id===rid)return gridPaint(true);
-    moveRecord(rid,d.it,d.before);
+    const d=drop;if(!d||ids.includes(d.it.rec.id))return gridPaint(true);
+    if(ids.length>1)moveRecords(ids,d.it,d.before);else moveRecord(rid,d.it,d.before);
   };
   const cancel=()=>{moved=false;up();gridPaint(true);};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',cancel);
@@ -487,6 +490,22 @@ function orderBetween(tid,rid,prev,next){
   // the table order is shared by every view: keep it strictly between the neighbors there too
   if(prev&&next&&!((prev.o??0)<o&&o<(next.o??0))){const all=recsOf(tid).filter(r=>r.id!==rid);const j=all.indexOf(next);const p2=all[j-1];o=p2?((p2.o??0)+(next.o??0))/2:(next.o??0)-1;}
   return o;
+}
+// move several records as a block, keeping their order, to just before/after the target
+function moveRecords(ids,target,before){
+  if(!guard())return;const v=G.v;const set=new Set(ids);
+  const order=G.items.filter(it=>it.k==='r').map(it=>it.rec).filter(r=>!set.has(r.id));
+  const ti=order.findIndex(r=>r.id===target.rec.id);const at=before?ti:ti+1;
+  let prev=order[at-1];const next=order[at];
+  txLabel('move records');const cells=[];
+  for(const id of ids){
+    const o=orderBetween(v.tableId,id,prev,next);if(o==null)return;
+    patch('records',id,{o});prev={o};
+    const rec=S.records.get(id);
+    for(const [fid,val0] of Object.entries(target.preset||{})){const f=FIELDS.get(fid);if(!f||isComputed(f))continue;if(!sameVal(raw(rec,f)??null,val0??null))cells.push({rid:id,fid,value:val0});}
+  }
+  if(cells.length)setCells(cells,'move records');
+  toast(`Moved ${ids.length} records`,{action:'Undo',fn:undo});
 }
 function moveRecord(rid,target,before){
   if(!guard())return;const v=G.v;
