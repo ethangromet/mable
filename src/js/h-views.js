@@ -13,7 +13,7 @@ function cardHTML(r,v,t,fs,{big=false}={}){
   const rows=fs.map(f=>{const h=cellHTML(r,f,'card');if(!h&&v.hideEmpty!==false)return '';return `<div class="card-f"><div class="card-fl">${esc(f.name)}</div><div class="card-fv">${h||'<span class="muted">—</span>'}</div></div>`;}).join('');
   return `<div class="card" data-r="${esc(r.id)}" tabindex="0">${color&&!big?`<span class="card-color" style="background:var(--s-${color})"></span>`:''}${coverHTML(r,v,big)}<div class="card-b"><div class="card-t">${esc(primaryText(r))}</div>${rows}</div></div>`;
 }
-function setupHTML(icon,title,body,btn){return `<div class="setup">${ic(icon,'ph-big')}<h3>${esc(title)}</h3><p>${esc(body)}</p>${btn||''}</div>`;}
+function setupHTML(icon,title,body,btn){return `<div class="setup">${ic(icon,'ic-big')}<h3>${esc(title)}</h3><p>${esc(body)}</p>${btn||''}</div>`;}
 
 // ===== Kanban =====
 const KB={};
@@ -34,7 +34,7 @@ VIEWS.kanban={
     const scrolls={};$$('.kb-col',KB.root).forEach(c=>{scrolls[c.dataset.stack]=$('.kb-cards',c).scrollTop;});
     KB.root.innerHTML=stacks.map(s=>{
       const list=by.get(s.id);if(s.id===''&&!list.length)return '';
-      return `<div class="kb-col" data-stack="${esc(s.id)}"><div class="kb-h">${s.id?pill(s):'<span class="kb-unc">Uncategorized</span>'}<span class="kb-n">${list.length}</span>${S.canWrite&&s.id?`<button class="ibtn kb-hm" data-act="stack-menu" aria-label="Stack options">${ic('dots-three')}</button>`:''}</div><div class="kb-cards">${list.map(r=>cardHTML(r,v,t,fs)).join('')}${S.canWrite?`<button class="kb-add" data-act="add-card" aria-label="Add a card">${ic('plus')}</button>`:''}</div></div>`;
+      return `<div class="kb-col" data-stack="${esc(s.id)}"><div class="kb-h">${s.id?pill(s):'<span class="kb-unc">Uncategorized</span>'}<span class="kb-n">${list.length}</span>${S.canWrite&&s.id?`<button class="ibtn kb-hm" data-act="stack-menu" aria-label="Stack options">${ic('ellipsis')}</button>`:''}</div><div class="kb-cards">${list.map(r=>cardHTML(r,v,t,fs)).join('')}${S.canWrite?`<button class="kb-add" data-act="add-card" aria-label="Add a card">${ic('plus')}</button>`:''}</div></div>`;
     }).join('')+(S.canWrite?`<button class="kb-addstack" data-act="add-stack">${ic('plus')} Add stack</button>`:'');
     $$('.kb-col',KB.root).forEach(c=>{const s=scrolls[c.dataset.stack];if(s)$('.kb-cards',c).scrollTop=s;});
   }
@@ -99,10 +99,10 @@ function bindKanban(root){
 function choiceMenu(anchor,fid,cid){
   const f=FIELDS.get(fid),c=choiceOf(f,cid);if(!c)return;const tid=FTABLE.get(fid);
   openMenu(anchor,[
-    {icon:'pencil-simple',label:'Rename option',fn:async()=>{const n=await promptDialog({title:'Rename option',value:c.name});if(n&&n.trim())updateField(tid,fid,{options:{...f.options,choices:f.options.choices.map(x=>x.id===cid?{...x,name:n.trim()}:x)}});}},
+    {icon:'pencil',label:'Rename option',fn:async()=>{const n=await promptDialog({title:'Rename option',value:c.name});if(n&&n.trim())updateField(tid,fid,{options:{...f.options,choices:f.options.choices.map(x=>x.id===cid?{...x,name:n.trim()}:x)}});}},
     {icon:'palette',label:'Change color',fn:()=>{const el=openPop(anchor,`<div class="pop-pad"><div class="fe-pal" style="margin:0;background:none">${COLORS.map(k=>`<button class="c-${k}${c.color===k?' on':''}" data-c="${k}" aria-label="${k}"></button>`).join('')}</div></div>`);el.addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b)return;const ff=FIELDS.get(fid);updateField(tid,fid,{options:{...ff.options,choices:ff.options.choices.map(x=>x.id===cid?{...x,color:b.dataset.c}:x)}});closePop();});}},
     {sep:true},
-    {icon:'trash',label:'Delete option',danger:true,fn:async()=>{if(await confirmDialog({title:`Delete option “${c.name}”?`,body:'Records with this option move to Uncategorized. You can undo this.',ok:'Delete option',danger:true}))updateField(tid,fid,{options:{...f.options,choices:f.options.choices.filter(x=>x.id!==cid)}});}},
+    {icon:'trash-2',label:'Delete option',danger:true,fn:async()=>{if(await confirmDialog({title:`Delete option “${c.name}”?`,body:'Records with this option move to Uncategorized. You can undo this.',ok:'Delete option',danger:true}))updateField(tid,fid,{options:{...f.options,choices:f.options.choices.filter(x=>x.id!==cid)}});}},
   ]);
 }
 
@@ -145,7 +145,7 @@ VIEWS.calendar={
       for(let d=s0<start?start:s0;d<=e0&&d<=end;d=addDays(d,1)){const k=ymd(d);if(!map.has(k))map.set(k,[]);map.get(k).push({r,time:hasTime(s)&&ymd(d)===ymd(s0)?fmtTime(s):''});}
     });
     const title=st.mode==='week'?`${MON[start.getMonth()]} ${start.getDate()} – ${start.getMonth()!==end.getMonth()?MON[end.getMonth()]+' ':''}${end.getDate()}, ${end.getFullYear()}`:`${MONTHS[a.getMonth()]} ${a.getFullYear()}`;
-    bar.innerHTML=`<button class="ibtn" data-act="prev" aria-label="Previous">${ic('caret-left')}</button><button class="btn ghost" data-act="today" style="height:30px">Today</button><button class="ibtn" data-act="next" aria-label="Next">${ic('caret-right')}</button><h2>${esc(title)}</h2><span class="muted">${esc(f.name)}</span><span class="sp"></span><div class="seg"><button class="${st.mode==='month'?'on':''}" data-act="mode" data-m="month">Month</button><button class="${st.mode==='week'?'on':''}" data-act="mode" data-m="week">Week</button></div><button class="btn ghost" data-act="side" style="height:30px">${ic('tray')} ${unsched.length} without date</button>`;
+    bar.innerHTML=`<button class="ibtn" data-act="prev" aria-label="Previous">${ic('chevron-left')}</button><button class="btn ghost" data-act="today" style="height:30px">Today</button><button class="ibtn" data-act="next" aria-label="Next">${ic('chevron-right')}</button><h2>${esc(title)}</h2><span class="muted">${esc(f.name)}</span><span class="sp"></span><div class="seg"><button class="${st.mode==='month'?'on':''}" data-act="mode" data-m="month">Month</button><button class="${st.mode==='week'?'on':''}" data-act="mode" data-m="week">Week</button></div><button class="btn ghost" data-act="side" style="height:30px">${ic('inbox')} ${unsched.length} without date</button>`;
     dow.innerHTML=DOW3.map(d=>`<div>${d}</div>`).join('');
     grid.classList.toggle('week',st.mode==='week');
     const gh=grid.clientHeight;CA.lastH=gh;
@@ -257,14 +257,14 @@ VIEWS.timeline={
     let rh='';
     rows.forEach((row,i)=>{
       const y=i*TROW;
-      if(row.k==='g'){const g=row.g;rh+=`<div class="tl-row tl-grp" data-gk="${esc(g.key)}" style="top:${y}px;height:${TROW}px;width:${LBL_W+W}px"><div class="tl-lbl" style="width:${LBL_W}px">${ic(g.col?'caret-right':'caret-down')}<span>${g.key===''?'<span class="muted">Empty</span>':groupLabel(g.rep,gf,g.key)}</span><span class="tl-n">${g.recs.length}</span></div><div class="tl-track" style="width:${W}px"></div></div>`;return;}
+      if(row.k==='g'){const g=row.g;rh+=`<div class="tl-row tl-grp" data-gk="${esc(g.key)}" style="top:${y}px;height:${TROW}px;width:${LBL_W+W}px"><div class="tl-lbl" style="width:${LBL_W}px">${ic(g.col?'chevron-right':'chevron-down')}<span>${g.key===''?'<span class="muted">Empty</span>':groupLabel(g.rep,gf,g.key)}</span><span class="tl-n">${g.recs.length}</span></div><div class="tl-track" style="width:${W}px"></div></div>`;return;}
       const r=row.r;const sp=spans.get(r.id);const color=rowColor(v,r);const name=primaryText(r);
       let bar='';
       if(sp){const x=dayDiff(start,sp[0])*px;const w=Math.max(px,(dayDiff(sp[0],sp[1])+1)*px);const extra=(v.barFields||[]).map(id=>FIELDS.get(id)).filter(f=>f&&FTABLE.get(f.id)===t.id).map(f=>disp(r,f)).filter(Boolean);const label=[name,...extra].join(' · ');const tip=`${label}\n${fmtDate(sp[0])}${ef?' – '+fmtDate(sp[1]):''}`;bar=`<div class="tl-bar-r${color?' c-'+color:''}" data-r="${esc(r.id)}" style="left:${x}px;width:${w}px" data-tip="${esc(tip)}" data-tip-trunc=".tl-bt">${S.canWrite&&!isComputed(sf)?'<span class="tl-hd l" data-h="l"></span>':''}<span class="tl-bt">${esc(name)}${extra.map(x=>`<span class="tl-x"> · ${esc(x)}</span>`).join('')}</span>${S.canWrite&&ef&&!isComputed(ef)?'<span class="tl-hd r" data-h="r"></span>':''}</div>`;}
       else if(S.canWrite&&!isComputed(sf))bar=`<span class="tl-hint" style="left:${Math.max(12,TL.sc.scrollLeft+12)}px">Click a day to schedule</span>`;
       rh+=`<div class="tl-row" data-r="${esc(r.id)}" style="top:${y}px;height:${TROW}px;width:${LBL_W+W}px"><div class="tl-lbl" style="width:${LBL_W}px"${color?` `:''}><span>${esc(name)}</span></div><div class="tl-track" style="width:${W}px">${bar}</div></div>`;
     });
-    TL.bar.innerHTML=`<button class="btn ghost" data-act="tl-today" style="height:30px">Today</button><button class="ibtn" data-act="tl-prev" aria-label="Scroll back">${ic('caret-left')}</button><button class="ibtn" data-act="tl-next" aria-label="Scroll forward">${ic('caret-right')}</button><h2>${esc(sf.name)}${ef?' → '+esc(ef.name):''}</h2><span class="sp"></span><div class="seg">${Object.entries(TL_SCALES).map(([k,s])=>`<button class="${k===scale?'on':''}" data-act="tl-scale" data-s="${k}">${s.label}</button>`).join('')}</div>`;
+    TL.bar.innerHTML=`<button class="btn ghost" data-act="tl-today" style="height:30px">Today</button><button class="ibtn" data-act="tl-prev" aria-label="Scroll back">${ic('chevron-left')}</button><button class="ibtn" data-act="tl-next" aria-label="Scroll forward">${ic('chevron-right')}</button><h2>${esc(sf.name)}${ef?' → '+esc(ef.name):''}</h2><span class="sp"></span><div class="seg">${Object.entries(TL_SCALES).map(([k,s])=>`<button class="${k===scale?'on':''}" data-act="tl-scale" data-s="${k}">${s.label}</button>`).join('')}</div>`;
     TL.cv.style.height='';TL.cv.style.width=(LBL_W+W)+'px';
     TL.cv.innerHTML=`<div class="tl-head"><div class="tl-corner" style="width:${LBL_W}px">${recs.length} record${recs.length===1?'':'s'}</div><div class="tl-scale" style="width:${W}px"><div class="tl-t1">${tierHTML(tiers[0],true)}</div><div class="tl-t2">${tierHTML(tiers[1],false)}</div></div></div><div class="tl-rows" style="height:${Math.max(H,TL.sc.clientHeight-THEAD)}px"><div class="tl-bg" style="left:${LBL_W}px;width:${W}px;top:0;height:${Math.max(H,TL.sc.clientHeight-THEAD)}px">${bg}<div class="tl-now" style="left:${nowX}px"></div></div>${rh}</div>`;
     if(TL.first){TL.first=false;TL.sc.scrollLeft=Math.max(0,nowX-vw*0.3);}
@@ -327,7 +327,7 @@ VIEWS.form={
     const key=JSON.stringify([form.title,form.desc,items.map(x=>[x.id,x.required,x.f.name,x.f.type,x.f.options,x.f.desc]),done,S.canWrite,FM.errs]);
     if(key!==FM.key){
       FM.key=key;
-      if(done){FM.main.innerHTML=`<div class="fm-card"><div class="fm-band"></div><div class="fm-done">${ic('check-circle')}<h2>Thanks for submitting the form!</h2><p class="muted">Your response was added to ${esc(t.name)}.</p><button class="btn base" data-act="fm-again">Submit another response</button></div></div>`;}
+      if(done){FM.main.innerHTML=`<div class="fm-card"><div class="fm-band"></div><div class="fm-done">${ic('circle-check')}<h2>Thanks for submitting the form!</h2><p class="muted">Your response was added to ${esc(t.name)}.</p><button class="btn base" data-act="fm-again">Submit another response</button></div></div>`;}
       else{
         const ro=!S.canWrite;
         FM.main.innerHTML=`<form class="fm-card" novalidate><div class="fm-band"></div><div class="fm-in">${S.canWrite?`<input class="fm-title" data-fm="title" value="${esc(form.title||'')}" placeholder="Form title" aria-label="Form title"><textarea class="fm-desc" data-fm="desc" rows="2" placeholder="Add a description (optional)" aria-label="Form description">${esc(form.desc||'')}</textarea>`:`<div class="fm-title">${esc(form.title||'')}</div><p class="fm-desc">${esc(form.desc||'')}</p>`}
@@ -343,7 +343,7 @@ VIEWS.form={
       else{
         FM.side.style.display='';
         const on=new Map(items.map(x=>[x.id,x]));const rest=fieldsOf(t).filter(f=>!isComputed(f)&&!on.has(f.id));
-        FM.side.innerHTML=`<h3>Fields</h3><p>Turn fields on or off, mark them required and set their order.</p>${items.map((x,i)=>`<div class="fm-si" data-fid="${esc(x.id)}"><span class="tgl on" data-act="fm-toggle" role="switch" aria-checked="true" aria-label="Show ${esc(x.f.name)}"></span>${ic(FT[x.f.type].icon)}<span>${esc(x.f.name)}</span><button class="ibtn req${x.required?' on':''}" data-act="fm-req" title="Required" aria-label="Required">${ic('asterisk')}</button>${S.canWrite&&items.length>1?`<span class="fm-drag" title="Drag to reorder" aria-hidden="true">${ic('dots-six-vertical')}</span>`:''}</div>`).join('')}${rest.map(f=>`<div class="fm-si off" data-fid="${esc(f.id)}"><span class="tgl" data-act="fm-toggle" role="switch" aria-checked="false" aria-label="Show ${esc(f.name)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span></div>`).join('')}${fieldsOf(t).some(isComputed)?'<p style="margin-top:10px">Computed fields such as formulas and lookups can’t be filled in on a form.</p>':''}`;
+        FM.side.innerHTML=`<h3>Fields</h3><p>Turn fields on or off, mark them required and set their order.</p>${items.map((x,i)=>`<div class="fm-si" data-fid="${esc(x.id)}"><span class="tgl on" data-act="fm-toggle" role="switch" aria-checked="true" aria-label="Show ${esc(x.f.name)}"></span>${ic(FT[x.f.type].icon)}<span>${esc(x.f.name)}</span><button class="ibtn req${x.required?' on':''}" data-act="fm-req" title="Required" aria-label="Required">${ic('asterisk')}</button>${S.canWrite&&items.length>1?`<span class="fm-drag" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}</div>`).join('')}${rest.map(f=>`<div class="fm-si off" data-fid="${esc(f.id)}"><span class="tgl" data-act="fm-toggle" role="switch" aria-checked="false" aria-label="Show ${esc(f.name)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span></div>`).join('')}${fieldsOf(t).some(isComputed)?'<p style="margin-top:10px">Computed fields such as formulas and lookups can’t be filled in on a form.</p>':''}`;
       }
     }
   }
@@ -357,7 +357,7 @@ function formCtl(f,draft){
     case 'singleSelect':case 'multipleSelect':{const sel=f.type==='multipleSelect'?(v||[]):(v?[v]:[]);return `<div class="fm-choices" role="group">${(o.choices||[]).map(c=>`<button type="button" class="pill c-${esc(c.color)}${sel.includes(c.id)?' on':''}" data-choice="${esc(c.id)}" aria-pressed="${sel.includes(c.id)}">${esc(c.name)}</button>`).join('')||'<span class="muted">No options yet</span>'}</div>`;}
     case 'rating':return ratingHTML(v,o.max||5,true);
     case 'link':{const ids=(v||[]).filter(id=>S.records.has(id));return `<div class="rf-links">${ids.map(id=>linkCard(id,true)).join('')}${o.single&&ids.length?'':`<button type="button" class="rf-add" data-act="fm-link">${ic('plus')} Link a record from ${esc(S.tables.get(o.tableId)?.name||'another table')}</button>`}</div>`;}
-    case 'attachment':return `<div class="atts">${(v||[]).map((a,i)=>attCard(a,i)).join('')}</div><button type="button" class="rf-add" data-act="fm-upload" style="margin-top:6px">${ic('upload-simple')} Upload a file</button>`;
+    case 'attachment':return `<div class="atts">${(v||[]).map((a,i)=>attCard(a,i)).join('')}</div><button type="button" class="rf-add" data-act="fm-upload" style="margin-top:6px">${ic('upload')} Upload a file</button>`;
     case 'number':case 'currency':case 'percent':return `<input class="rf-in" inputmode="decimal" id="${esc(id)}" data-in="${esc(f.id)}" value="${esc(v??'')}" style="max-width:260px" placeholder="${f.type==='currency'?esc(o.symbol||'$'):''}${f.type==='percent'?'%':''}">`;
     default:return `<input class="rf-in" type="${f.type==='email'?'email':f.type==='url'?'url':f.type==='phone'?'tel':'text'}" id="${esc(id)}" data-in="${esc(f.id)}" value="${esc(v||'')}">`;
   }

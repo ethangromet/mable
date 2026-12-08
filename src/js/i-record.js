@@ -77,7 +77,7 @@ function openChoicePicker(anchor,fid,get,set,init,{cellMode=false}={}){
 
 // ===== Attachment popover (grid cells) =====
 function openAttachPicker(anchor,get,set){
-  const build=()=>{const list=get()||[];return `<div class="pop-pad" style="width:300px"><div class="pop-t">Attachments</div>${list.length?`<div class="atts">${list.map((a,i)=>attCard(a,i,S.canWrite)).join('')}</div>`:'<div class="pop-empty">No files yet.</div>'}${S.canWrite?`<div class="att-drop" data-act="upload">${ic('upload-simple')}<span>Drop files here or <b>browse</b></span></div>`:''}</div>`;};
+  const build=()=>{const list=get()||[];return `<div class="pop-pad" style="width:300px"><div class="pop-t">Attachments</div>${list.length?`<div class="atts">${list.map((a,i)=>attCard(a,i,S.canWrite)).join('')}</div>`:'<div class="pop-empty">No files yet.</div>'}${S.canWrite?`<div class="att-drop" data-act="upload">${ic('upload')}<span>Drop files here or <b>browse</b></span></div>`:''}</div>`;};
   const el=livePop(anchor,build);
   const addFiles=async files=>{const up=await uploadFiles(files);if(up.length)set([...(get()||[]),...up]);};
   el.addEventListener('click',async e=>{
@@ -103,7 +103,7 @@ function openLinkPicker(fid,get,set){
   };
   const paint=()=>{
     const sel=new Set(get()||[]);const ms=matches();const shown=ms.slice(0,200);kb=clamp(kb,0,Math.max(0,shown.length-1));
-    list.innerHTML=shown.map((r,i)=>`<button class="lp-i${sel.has(r.id)?' on':''}${i===kb?' hl':''}" data-rid="${esc(r.id)}" role="option" aria-selected="${sel.has(r.id)}">${linkCard(r.id,false).replace(/^<div class="lcard"[^>]*>/,'').replace(/<\/div>$/,'')}${sel.has(r.id)?ic('check-circle','lp-ck fill'):''}</button>`).join('')
+    list.innerHTML=shown.map((r,i)=>`<button class="lp-i${sel.has(r.id)?' on':''}${i===kb?' hl':''}" data-rid="${esc(r.id)}" role="option" aria-selected="${sel.has(r.id)}">${linkCard(r.id,false).replace(/^<div class="lcard"[^>]*>/,'').replace(/<\/div>$/,'')}${sel.has(r.id)?ic('circle-check','lp-ck fill'):''}</button>`).join('')
       +(ms.length>200?`<div class="muted" style="padding:8px 10px">Showing 200 of ${ms.length}. Type to narrow the list.</div>`:'')
       +(!ms.length?`<div class="se-empty">No records match${q.trim()?` “${esc(q.trim())}”`:''}.</div>`:'');
     $('.lp-n',m.el).textContent=sel.size?`${sel.size} linked`:'';
@@ -149,7 +149,7 @@ function openRecord(rid,{list=null,focusPrimary=false}={}){
   if(R.m&&MODALS.includes(R.m)){R.hist=[];R.rid=rid;R.list=list;renderRecord(true);return;}
   commitEditor?.();
   R.rid=rid;R.list=list;R.hist=[];
-  R.m=openModal(`<div class="rm-h"></div><div class="rm-b"><div class="rm-fields"><div class="rm-fields-in"></div></div><aside class="rm-side"><div class="rm-side-h">Comments</div><div class="cm-list"></div><form class="cm-in"><div class="cm-box"><textarea placeholder="Leave a comment" aria-label="Comment" rows="1"></textarea><div class="cm-bar"><button class="cm-send" type="submit" aria-label="Send comment">${ic('paper-plane-right')}</button></div></div></form></aside></div>`,{cls:'m-record',onClose:()=>{R.m=null;if(U.viewId)setHash(U.viewId);},refresh:()=>renderRecord(false)});
+  R.m=openModal(`<div class="rm-h"></div><div class="rm-b"><div class="rm-fields"><div class="rm-fields-in"></div></div><aside class="rm-side"><div class="rm-side-h">Comments</div><div class="cm-list"></div><form class="cm-in"><div class="cm-box"><textarea placeholder="Leave a comment" aria-label="Comment" rows="1"></textarea><div class="cm-bar"><button class="cm-send" type="submit" aria-label="Send comment">${ic('send')}</button></div></div></form></aside></div>`,{cls:'m-record',onClose:()=>{R.m=null;if(U.viewId)setHash(U.viewId);},refresh:()=>renderRecord(false)});
   R.m.el.classList.toggle('show-cm',U.showComments);
   bindRecord(R.m);
   renderRecord(true);
@@ -163,7 +163,7 @@ function rfCtl(rec,f){
   }
   if(f.type==='attachment'){
     const list=v||[];
-    return `<div class="atts">${list.map((a,i)=>attCard(a,i,!ro)).join('')}</div>${!ro?`<div class="att-drop" data-act="upload" style="margin-top:${list.length?8:0}px">${ic('upload-simple')}<span>Drop files here or <b>browse</b></span></div>`:''}${ro&&!list.length?'<div class="rf-ro"><span class="muted">No files</span></div>':''}`;
+    return `<div class="atts">${list.map((a,i)=>attCard(a,i,!ro)).join('')}</div>${!ro?`<div class="att-drop" data-act="upload" style="margin-top:${list.length?8:0}px">${ic('upload')}<span>Drop files here or <b>browse</b></span></div>`:''}${ro&&!list.length?'<div class="rf-ro"><span class="muted">No files</span></div>':''}`;
   }
   if(ro){const h=cellHTML(rec,f,'expanded');return `<div class="rf-ro">${h||'<span class="muted">—</span>'}</div>`;}
   const val0=esc(editString(rec,f));
@@ -171,17 +171,17 @@ function rfCtl(rec,f){
     case 'longText':return `<textarea class="rf-in" data-in rows="4">${val0}</textarea>`;
     case 'checkbox':return `<div class="rf-ck">${cellHTML(rec,f,'expanded')}</div>`;
     case 'rating':return `<div class="rf-ck">${ratingHTML(v,o.max||5,true)}</div>`;
-    case 'singleSelect':case 'multipleSelect':return `<div class="rf-box" data-act="choose" tabindex="0" role="button" aria-haspopup="listbox">${cellHTML(rec,f,'expanded')||`<span class="muted">${f.type==='multipleSelect'?'Select options':'Select an option'}</span>`}${ic('caret-down')}</div>`;
+    case 'singleSelect':case 'multipleSelect':return `<div class="rf-box" data-act="choose" tabindex="0" role="button" aria-haspopup="listbox">${cellHTML(rec,f,'expanded')||`<span class="muted">${f.type==='multipleSelect'?'Select options':'Select an option'}</span>`}${ic('chevron-down')}</div>`;
     case 'date':return `<input class="rf-in" data-in type="${o.includeTime?'datetime-local':'date'}" value="${val0}" style="max-width:260px">`;
     case 'number':case 'currency':case 'percent':return `<div class="rf-num">${f.type==='currency'?`<span>${esc(o.symbol||'$')}</span>`:''}<input class="rf-in" data-in inputmode="decimal" value="${val0}">${f.type==='percent'?'<span>%</span>':''}</div>`;
-    case 'url':{const u=safeUrl(v);return `<div class="rf-num"><input class="rf-in" data-in type="url" value="${val0}">${u?`<a class="ibtn" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Open link">${ic('arrow-square-out')}</a>`:''}</div>`;}
-    case 'email':return `<div class="rf-num"><input class="rf-in" data-in type="email" value="${val0}">${v?`<a class="ibtn" href="mailto:${esc(v)}" aria-label="Send email">${ic('envelope-simple')}</a>`:''}</div>`;
+    case 'url':{const u=safeUrl(v);return `<div class="rf-num"><input class="rf-in" data-in type="url" value="${val0}">${u?`<a class="ibtn" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="Open link">${ic('external-link')}</a>`:''}</div>`;}
+    case 'email':return `<div class="rf-num"><input class="rf-in" data-in type="email" value="${val0}">${v?`<a class="ibtn" href="mailto:${esc(v)}" aria-label="Send email">${ic('mail')}</a>`:''}</div>`;
     case 'phone':return `<input class="rf-in" data-in type="tel" value="${val0}">`;
   }
   return `<input class="rf-in" data-in type="text" value="${val0}">`;
 }
 function rfBlock(rec,f){
-  return `<div class="rf-l">${ic(FT[f.type]?.icon||'question')}<span>${esc(f.name)}</span>${isComputed(f)?`<span class="rf-tag">${esc(FT[f.type].label)}</span>`:''}</div>${f.desc?`<div class="rf-d">${esc(f.desc)}</div>`:''}${rfCtl(rec,f)}`;
+  return `<div class="rf-l">${ic(FT[f.type]?.icon||'circle-help')}<span>${esc(f.name)}</span>${isComputed(f)?`<span class="rf-tag">${esc(FT[f.type].label)}</span>`:''}</div>${f.desc?`<div class="rf-d">${esc(f.desc)}</div>`:''}${rfCtl(rec,f)}`;
 }
 function renderRecord(full){
   const m=R.m;if(!m||!MODALS.includes(m))return;
@@ -191,7 +191,7 @@ function renderRecord(full){
   // header
   const i=R.list?R.list.indexOf(R.rid):-1;const back=R.hist.length?S.records.get(R.hist.at(-1)):null;
   const ncm=[...S.comments.values()].filter(c=>c.r===rec.id).length;
-  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record" data-tip="Previous record">${ic('caret-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record" data-tip="Next record">${ic('caret-down')}</button></div>`:''}${back?`<button class="btn ghost rm-back" data-act="rec-back">${ic('arrow-left')}<span>${esc(primaryText(back))}</span></button>`:''}<span class="sp"></span><button class="ibtn" data-act="rec-more" aria-label="Record options" data-tip="More">${ic('dots-three')}</button><button class="ibtn" data-act="rec-link" aria-label="Copy record link" data-tip="Copy record link">${ic('link')}</button><button class="ibtn rm-cmb" data-act="rec-cm" aria-label="Comments" data-tip="Comments">${ic('chat-teardrop')}${ncm?`<span class="rm-cmn">${ncm}</span>`:''}</button><span class="rm-div"></span><button class="ibtn" data-act="rec-close" aria-label="Close" data-tip="Close">${ic('x')}</button>`);
+  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record" data-tip="Previous record">${ic('chevron-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record" data-tip="Next record">${ic('chevron-down')}</button></div>`:''}${back?`<button class="btn ghost rm-back" data-act="rec-back">${ic('arrow-left')}<span>${esc(primaryText(back))}</span></button>`:''}<span class="sp"></span><button class="ibtn" data-act="rec-more" aria-label="Record options" data-tip="More">${ic('ellipsis')}</button><button class="ibtn" data-act="rec-link" aria-label="Copy record link" data-tip="Copy record link">${ic('link')}</button><button class="ibtn rm-cmb" data-act="rec-cm" aria-label="Comments" data-tip="Comments">${ic('message-square')}${ncm?`<span class="rm-cmn">${ncm}</span>`:''}</button><span class="rm-div"></span><button class="ibtn" data-act="rec-close" aria-label="Close" data-tip="Close">${ic('x')}</button>`);
   if(U.viewId)setHash(`${U.viewId}/${rec.id}`);
   // fields
   const pf=primaryField(t);const hid=new Set(v?.hidden||[]);
@@ -203,7 +203,7 @@ function renderRecord(full){
     box._skey=skey;
     // the primary field doubles as the record's title, so the header doesn't repeat the name
     const blk=f=>`<div class="rf${f===pf?' prim':''}" data-fid="${esc(f.id)}" data-type="${esc(f.type)}"></div>`;
-    box.innerHTML=shown.map(blk).join('')+(hidden.length?`<button class="rf-hidden-t" data-act="toggle-hidden">${ic(U.showHidden?'caret-down':'caret-right')}${U.showHidden?'Hide':'Show'} ${hidden.length} hidden field${hidden.length>1?'s':''}</button>${U.showHidden?hidden.map(blk).join(''):''}`:'')+(S.canWrite?`<button class="rf-addf" data-act="rec-addfield">${ic('plus')}Add new field to this table</button>`:'');
+    box.innerHTML=shown.map(blk).join('')+(hidden.length?`<button class="rf-hidden-t" data-act="toggle-hidden">${ic(U.showHidden?'chevron-down':'chevron-right')}${U.showHidden?'Hide':'Show'} ${hidden.length} hidden field${hidden.length>1?'s':''}</button>${U.showHidden?hidden.map(blk).join(''):''}`:'')+(S.canWrite?`<button class="rf-addf" data-act="rec-addfield">${ic('plus')}Add new field to this table</button>`:'');
     if(full)$('.rm-fields',m.el).scrollTop=0;
   }
   for(const el of $$('.rf[data-fid]',box)){
@@ -216,7 +216,7 @@ function renderRecord(full){
   const cms=[...S.comments.values()].filter(c=>c.r===rec.id).sort((a,b)=>cmpText(a.at||'',b.at||''));
   wantProfiles(cms.map(c=>c.by));
   const cl=$('.cm-list',m.el);const atEnd=cl.scrollHeight-cl.scrollTop-cl.clientHeight<40;
-  setHTML(cl,cms.map(c=>{const nm=profileName(c.by);return `<div class="cm"><div class="cm-h"><span class="cm-av" style="background:${avColor(c.by)}">${esc((nm[0]||'?').toUpperCase())}</span><b>${esc(nm)}</b><span title="${esc(fmtDate(c.at,{dateFormat:'friendly',includeTime:true}))}">${esc(relTime(c.at))}</span>${S.canWrite&&(c.by===ME||S.mode==='local')?`<button class="ibtn cm-del" data-act="cm-del" data-cid="${esc(c.id)}" aria-label="Delete comment">${ic('trash')}</button>`:''}</div><div class="cm-t">${esc(c.text)}</div></div>`;}).join('')||`<div class="cm-empty">${ic('chats-circle')}<b>Start a conversation</b><span>Ask questions, keep track of status updates and work through this record with your team.</span></div>`);
+  setHTML(cl,cms.map(c=>{const nm=profileName(c.by);return `<div class="cm"><div class="cm-h"><span class="cm-av" style="background:${avColor(c.by)}">${esc((nm[0]||'?').toUpperCase())}</span><b>${esc(nm)}</b><span title="${esc(fmtDate(c.at,{dateFormat:'friendly',includeTime:true}))}">${esc(relTime(c.at))}</span>${S.canWrite&&(c.by===ME||S.mode==='local')?`<button class="ibtn cm-del" data-act="cm-del" data-cid="${esc(c.id)}" aria-label="Delete comment">${ic('trash-2')}</button>`:''}</div><div class="cm-t">${esc(c.text)}</div></div>`;}).join('')||`<div class="cm-empty">${ic('messages-square')}<b>Start a conversation</b><span>Ask questions, keep track of status updates and work through this record with your team.</span></div>`);
   if(atEnd||full)cl.scrollTop=cl.scrollHeight;
   $('.cm-in',m.el).style.display=S.canWrite?'':'none';
 }
@@ -259,9 +259,9 @@ function bindRecord(m){
       case 'rec-cm':U.showComments=!U.showComments;el.classList.toggle('show-cm',U.showComments);if(U.showComments)setTimeout(()=>$('.cm-in textarea',el)?.focus(),0);return;
       case 'rec-more':{const b=e.target.closest('[data-act]');togglePop(b,()=>openMenu(b,[
         S.canWrite&&{icon:'copy',label:'Duplicate record',fn:()=>{const n=duplicateRecord(R.rid);if(n){R.hist=[];recGo(n.id);}}},
-        {icon:'clipboard-text',label:'Copy record as text',fn:()=>copyRecordText(R.rid)},
+        {icon:'clipboard-list',label:'Copy record as text',fn:()=>copyRecordText(R.rid)},
         S.canWrite&&{sep:true},
-        S.canWrite&&{icon:'trash',label:'Delete record',danger:true,fn:()=>{const id=R.rid;closeModal(m);deleteRecords([id]);}},
+        S.canWrite&&{icon:'trash-2',label:'Delete record',danger:true,fn:()=>{const id=R.rid;closeModal(m);deleteRecords([id]);}},
       ].filter(Boolean),{align:'right'}));return;}
       case 'rec-link':copyRecordLink(R.rid);return;
       case 'rec-addfield':{const b=e.target.closest('[data-act]');const rec=S.records.get(R.rid);if(rec)openFieldEditor(b,{tableId:rec.t});return;}
