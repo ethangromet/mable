@@ -9,6 +9,8 @@ mkdir -p dist
   printf "\n})();\n"
 } > dist/app.js
 cp src/app.css dist/app.css
+cp src/template.json dist/template.json
+rm -rf dist/demo && cp -R src/demo dist/demo
 V=$(date +%s)
 sed "s/__V__/$V/g" src/index.html > dist/index.html
 node --check dist/app.js

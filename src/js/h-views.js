@@ -1,6 +1,7 @@
 // ===== Shared card markup (kanban + gallery) =====
 function coverHTML(r,v,big){
-  const cf=FIELDS.get(v.coverField);if(!cf)return '';
+  // the cover field's own toggle in Customize cards shows or hides the cover; it never shows as a field below
+  const cf=FIELDS.get(v.coverField);if(!cf||(v.hidden||[]).includes(cf.id))return '';
   const a=(val(r,cf)||[]).find(x=>/^image\//.test(x?.type||'')&&safeImg(x.url));
   if(a)return `<div class="card-cover"><img src="${esc(safeImg(a.url))}" alt="" loading="lazy"></div>`;
   if(!big)return '';
@@ -11,7 +12,7 @@ function coverHTML(r,v,big){
 function cardHTML(r,v,t,fs,{big=false}={}){
   const color=rowColor(v,r);
   const rows=fs.map(f=>{const h=cellHTML(r,f,'card');if(!h&&v.hideEmpty!==false)return '';return `<div class="card-f"><div class="card-fl">${esc(f.name)}</div><div class="card-fv">${h||'<span class="muted">—</span>'}</div></div>`;}).join('');
-  return `<div class="card" data-r="${esc(r.id)}" tabindex="0">${color&&!big?`<span class="card-color" style="background:var(--s-${color})"></span>`:''}${coverHTML(r,v,big)}<div class="card-b"><div class="card-t">${esc(primaryText(r))}</div>${rows}</div></div>`;
+  return `<div class="card" data-r="${esc(r.id)}" tabindex="0">${color?`<span class="card-color" style="background:var(--s-${color})"></span>`:''}${coverHTML(r,v,big)}<div class="card-b"><div class="card-t">${esc(primaryText(r))}</div>${rows}</div></div>`;
 }
 function setupHTML(icon,title,body,btn){return `<div class="setup">${ic(icon,'ic-big')}<h3>${esc(title)}</h3><p>${esc(body)}</p>${btn||''}</div>`;}
 
@@ -30,7 +31,7 @@ VIEWS.kanban={
     const stacks=[{id:'',name:'Uncategorized'},...(f.options.choices||[])];
     const by=new Map(stacks.map(s=>[s.id,[]]));
     for(const r of recs){const k=val(r,f)||'';(by.get(k)||by.get('')).push(r);}
-    const fs=visibleFields(v,t).slice(1).filter(x=>x.id!==f.id);
+    const fs=visibleFields(v,t).slice(1).filter(x=>x.id!==f.id&&x.id!==v.coverField);
     const scrolls={};$$('.kb-col',KB.root).forEach(c=>{scrolls[c.dataset.stack]=$('.kb-cards',c).scrollTop;});
     KB.root.innerHTML=stacks.map(s=>{
       const list=by.get(s.id);if(s.id===''&&!list.length)return '';
@@ -113,7 +114,7 @@ VIEWS.gallery={
     GA.root.addEventListener('click',e=>{const t=curTable();if(e.target.closest('[data-act=add-rec]')){const r=createRecord(t.id);if(r)openRecord(r.id,{focusPrimary:true});return;}const c=e.target.closest('.card');if(c)openRecord(c.dataset.r,{list:$$('.card',GA.root).map(x=>x.dataset.r)});});
     GA.root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.card'))openRecord(e.target.dataset.r);});},
   render(el,v,t){
-    const recs=viewRecords(v);const fs=visibleFields(v,t).slice(1);
+    const recs=viewRecords(v);const fs=visibleFields(v,t).slice(1).filter(x=>x.id!==v.coverField);
     GA.grid.style.setProperty('--gw',({small:210,medium:260,large:340})[v.cardSize||'medium']+'px');
     GA.grid.innerHTML=recs.map(r=>cardHTML(r,v,t,fs,{big:true})).join('')+(S.canWrite?`<button class="gal-add" data-act="add-rec">${ic('plus')}<span>Add record</span></button>`:'')+(!recs.length&&!S.canWrite?'<div class="muted">No records</div>':'');
   }

@@ -64,7 +64,8 @@ function debounce(fn,ms){let t,args;const f=(...a)=>{args=a;clearTimeout(t);t=se
 const isEmptyV=v=>v==null||v===''||(Array.isArray(v)&&!v.length);
 function sameVal(a,b){if(a===b)return true;if(isEmptyV(a)&&isEmptyV(b))return true;if(isEmptyV(a)||isEmptyV(b))return false;return JSON.stringify(a)===JSON.stringify(b);}
 function safeUrl(u){u=String(u||'').trim();if(/^https?:\/\//i.test(u))return u;if(/^[\w.-]+\.[a-z]{2,}(\/.*)?$/i.test(u))return 'https://'+u;return null;}
-function safeImg(u){u=String(u||'');return /^(https:\/\/|\/_blob\/|blob:|data:image\/(png|jpe?g|gif|webp);)/i.test(u)?u:null;}
+// demo/… is a sample photo shipped with the app (the Template base uses them)
+function safeImg(u){u=String(u||'');return /^(https:\/\/|\/_blob\/|blob:|data:image\/(png|jpe?g|gif|webp);|demo\/[\w-]+\.(jpe?g|png|webp)$)/i.test(u)?u:null;}
 function uniqueName(names,base){let n=base,i=2;const set=new Set(names.map(x=>String(x).toLowerCase()));while(set.has(n.toLowerCase()))n=base+' '+(i++);return n;}
 const COLORS=['blue','cyan','teal','green','yellow','orange','red','pink','purple','gray'];
 const BASE_HEX={blue:'#1d5fd1',cyan:'#0a78a8',teal:'#0b7a75',green:'#1b7a33',yellow:'#9a6800',orange:'#c24914',red:'#c4173e',pink:'#b0177f',purple:'#6333c9',gray:'#4b4f56'};

@@ -288,7 +288,10 @@ function popCards(anchor){
   const build=()=>{const v=V(),t=tableOf(v);
     return `<div class="pop-pad" style="width:300px"><label class="lbl" style="margin-top:2px">Cover image</label>${fieldSelect('coverField',t,v.coverField,{filter:f=>f.type==='attachment'||(f.type==='lookup'&&terminal(f)?.type==='attachment'),blank:'None'})}${v.type==='gallery'?`<label class="lbl">Card size</label><div class="seg">${['small','medium','large'].map(s=>`<button class="${(v.cardSize||'medium')===s?'on':''}" data-size="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`:''}${tglRow('Hide empty fields','c-empty',v.hideEmpty!==false)}<div class="pop-t" style="margin-top:12px">Fields on cards</div>${fieldToggles(v,t,'')}</div>`;};
   const el=livePop(anchor,build);bindFieldToggles(el,V);
-  el.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)updateView(V().id,{[k]:e.target.value||null});});
+  el.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=V(),val=e.target.value||null;const p={[k]:val};
+    // choosing a cover image switches its field on, since that toggle is what shows or hides the cover
+    if(k==='coverField'&&val&&(v.hidden||[]).includes(val))p.hidden=v.hidden.filter(x=>x!==val);
+    updateView(v.id,p);});
   el.addEventListener('click',e=>{const s=e.target.closest('[data-size]');if(s)updateView(V().id,{cardSize:s.dataset.size});if(e.target.closest('[data-act=c-empty]')){const v=V();updateView(v.id,{hideEmpty:v.hideEmpty===false});}});
 }
 function popCalendar(anchor){
