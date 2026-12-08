@@ -149,7 +149,7 @@ function openRecord(rid,{list=null,focusPrimary=false}={}){
   if(R.m&&MODALS.includes(R.m)){R.hist=[];R.rid=rid;R.list=list;renderRecord(true);return;}
   commitEditor?.();
   R.rid=rid;R.list=list;R.hist=[];
-  R.m=openModal(`<div class="rm-h"></div><div class="rm-b"><div class="rm-fields"><div class="rm-fields-in"></div></div><aside class="rm-side"><div class="rm-side-h">Comments</div><div class="cm-list"></div><form class="cm-in"><textarea placeholder="Leave a comment" aria-label="Comment" rows="1"></textarea><button class="btn pri" type="submit" aria-label="Send comment">${ic('paper-plane-right')}</button></form></aside></div>`,{cls:'m-record',onClose:()=>{R.m=null;},refresh:()=>renderRecord(false)});
+  R.m=openModal(`<div class="rm-h"></div><div class="rm-b"><div class="rm-fields"><div class="rm-fields-in"></div></div><aside class="rm-side"><div class="rm-side-h">Comments</div><div class="cm-list"></div><form class="cm-in"><div class="cm-box"><textarea placeholder="Leave a comment" aria-label="Comment" rows="1"></textarea><div class="cm-bar"><button class="cm-send" type="submit" aria-label="Send comment">${ic('paper-plane-right')}</button></div></div></form></aside></div>`,{cls:'m-record',onClose:()=>{R.m=null;if(U.viewId)setHash(U.viewId);},refresh:()=>renderRecord(false)});
   R.m.el.classList.toggle('show-cm',U.showComments);
   bindRecord(R.m);
   renderRecord(true);
@@ -190,7 +190,9 @@ function renderRecord(full){
   const t=S.tables.get(rec.t);const v=recordView(rec);
   // header
   const i=R.list?R.list.indexOf(R.rid):-1;const back=R.hist.length?S.records.get(R.hist.at(-1)):null;
-  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record">${ic('caret-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record">${ic('caret-down')}</button></div>`:''}${back?`<button class="ibtn" data-act="rec-back" aria-label="Back to ${esc(primaryText(back))}">${ic('arrow-left')}</button>`:''}<div class="rm-tt"><div class="rm-crumb">${ic('table')}<span>${esc(t.name)}</span>${back?`<span>·</span><span>from ${esc(primaryText(back))}</span>`:''}</div></div><button class="btn ghost rm-cmb" data-act="rec-cm">${ic('chat-circle')}<span>${[...S.comments.values()].filter(c=>c.r===rec.id).length||''}</span></button><button class="ibtn" data-act="rec-more" aria-label="Record options">${ic('dots-three')}</button><button class="ibtn" data-act="rec-close" aria-label="Close">${ic('x')}</button>`);
+  const ncm=[...S.comments.values()].filter(c=>c.r===rec.id).length;
+  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record" data-tip="Previous record">${ic('caret-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record" data-tip="Next record">${ic('caret-down')}</button></div>`:''}${back?`<button class="btn ghost rm-back" data-act="rec-back">${ic('arrow-left')}<span>${esc(primaryText(back))}</span></button>`:''}<span class="sp"></span><button class="ibtn" data-act="rec-more" aria-label="Record options" data-tip="More">${ic('dots-three')}</button><button class="ibtn" data-act="rec-link" aria-label="Copy record link" data-tip="Copy record link">${ic('link')}</button><button class="ibtn rm-cmb" data-act="rec-cm" aria-label="Comments" data-tip="Comments">${ic('chat-teardrop')}${ncm?`<span class="rm-cmn">${ncm}</span>`:''}</button><span class="rm-div"></span><button class="ibtn" data-act="rec-close" aria-label="Close" data-tip="Close">${ic('x')}</button>`);
+  if(U.viewId)setHash(`${U.viewId}/${rec.id}`);
   // fields
   const pf=primaryField(t);const hid=new Set(v?.hidden||[]);
   const all=orderedFields(v,t);const shown=all.filter(f=>f===pf||!hid.has(f.id));const hidden=all.filter(f=>f!==pf&&hid.has(f.id));
@@ -201,7 +203,7 @@ function renderRecord(full){
     box._skey=skey;
     // the primary field doubles as the record's title, so the header doesn't repeat the name
     const blk=f=>`<div class="rf${f===pf?' prim':''}" data-fid="${esc(f.id)}" data-type="${esc(f.type)}"></div>`;
-    box.innerHTML=shown.map(blk).join('')+(hidden.length?`<button class="rf-hidden-t" data-act="toggle-hidden">${ic(U.showHidden?'caret-down':'caret-right')}${U.showHidden?'Hide':'Show'} ${hidden.length} hidden field${hidden.length>1?'s':''}</button>${U.showHidden?hidden.map(blk).join(''):''}`:'');
+    box.innerHTML=shown.map(blk).join('')+(hidden.length?`<button class="rf-hidden-t" data-act="toggle-hidden">${ic(U.showHidden?'caret-down':'caret-right')}${U.showHidden?'Hide':'Show'} ${hidden.length} hidden field${hidden.length>1?'s':''}</button>${U.showHidden?hidden.map(blk).join(''):''}`:'')+(S.canWrite?`<button class="rf-addf" data-act="rec-addfield">${ic('plus')}Add new field to this table</button>`:'');
     if(full)$('.rm-fields',m.el).scrollTop=0;
   }
   for(const el of $$('.rf[data-fid]',box)){
@@ -214,9 +216,15 @@ function renderRecord(full){
   const cms=[...S.comments.values()].filter(c=>c.r===rec.id).sort((a,b)=>cmpText(a.at||'',b.at||''));
   wantProfiles(cms.map(c=>c.by));
   const cl=$('.cm-list',m.el);const atEnd=cl.scrollHeight-cl.scrollTop-cl.clientHeight<40;
-  setHTML(cl,cms.map(c=>{const nm=profileName(c.by);return `<div class="cm"><div class="cm-h"><span class="cm-av" style="background:${avColor(c.by)}">${esc((nm[0]||'?').toUpperCase())}</span><b>${esc(nm)}</b><span title="${esc(fmtDate(c.at,{dateFormat:'friendly',includeTime:true}))}">${esc(relTime(c.at))}</span>${S.canWrite&&(c.by===ME||S.mode==='local')?`<button class="ibtn cm-del" data-act="cm-del" data-cid="${esc(c.id)}" aria-label="Delete comment">${ic('trash')}</button>`:''}</div><div class="cm-t">${esc(c.text)}</div></div>`;}).join('')||'<div class="cm-empty">No comments yet. Start a conversation about this record.</div>');
+  setHTML(cl,cms.map(c=>{const nm=profileName(c.by);return `<div class="cm"><div class="cm-h"><span class="cm-av" style="background:${avColor(c.by)}">${esc((nm[0]||'?').toUpperCase())}</span><b>${esc(nm)}</b><span title="${esc(fmtDate(c.at,{dateFormat:'friendly',includeTime:true}))}">${esc(relTime(c.at))}</span>${S.canWrite&&(c.by===ME||S.mode==='local')?`<button class="ibtn cm-del" data-act="cm-del" data-cid="${esc(c.id)}" aria-label="Delete comment">${ic('trash')}</button>`:''}</div><div class="cm-t">${esc(c.text)}</div></div>`;}).join('')||`<div class="cm-empty">${ic('chats-circle')}<b>Start a conversation</b><span>Ask questions, keep track of status updates and work through this record with your team.</span></div>`);
   if(atEnd||full)cl.scrollTop=cl.scrollHeight;
   $('.cm-in',m.el).style.display=S.canWrite?'':'none';
+}
+// a link that opens this record: the page URL with #view/record
+function copyRecordLink(rid){
+  const ref=document.referrer&&/\/artifact\//.test(document.referrer)?document.referrer:location.href;
+  const url=ref.split('#')[0]+'#'+encodeURIComponent(U.viewId||'')+'/'+encodeURIComponent(rid);
+  navigator.clipboard?.writeText(url).then(()=>toast('Copied record link'),()=>toast('Couldn’t copy in this browser'));
 }
 function recGo(rid,pushHist){if(!S.records.has(rid))return;if(pushHist)R.hist.push(R.rid);R.rid=rid;renderRecord(true);}
 function bindRecord(m){
@@ -255,6 +263,8 @@ function bindRecord(m){
         S.canWrite&&{sep:true},
         S.canWrite&&{icon:'trash',label:'Delete record',danger:true,fn:()=>{const id=R.rid;closeModal(m);deleteRecords([id]);}},
       ].filter(Boolean),{align:'right'}));return;}
+      case 'rec-link':copyRecordLink(R.rid);return;
+      case 'rec-addfield':{const b=e.target.closest('[data-act]');const rec=S.records.get(R.rid);if(rec)openFieldEditor(b,{tableId:rec.t});return;}
       case 'toggle-hidden':U.showHidden=!U.showHidden;renderRecord(false);return;
       case 'cm-del':{const id=e.target.closest('[data-cid]').dataset.cid;if(await confirmDialog({title:'Delete comment?',body:'This can’t be undone.',ok:'Delete comment',danger:true}))remove('comments',id);return;}
     }

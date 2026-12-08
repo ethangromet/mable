@@ -6,11 +6,14 @@ function setHTML(el,html){if(el&&el._h!==html){el._h=html;el.innerHTML=html;}}
 // per-device memory: when each base was last opened, and the last view used in each base
 function recall(key){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{return {};}}
 function remember(key,id,v){const m=recall(key);m[id]=v;try{localStorage.setItem(key,JSON.stringify(m));}catch{}}
+// open a record from a #view/record link, with the view's records for the up/down arrows
+function openLinkedRecord(rid){let list=null;try{const v=S.views.get(U.viewId);if(v&&S.records.get(rid)?.t===v.tableId)list=viewRecords(v).map(r=>r.id);}catch(e){console.warn(e);}openRecord(rid,{list:list&&list.includes(rid)?list:null});}
 function setHash(h){try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);}catch{}}
 let LAST_BASE=null;
 function ensureRoute(){
-  const h=decodeURIComponent(location.hash.slice(1));
+  const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');
   if(!U.home&&!U.viewId&&h==='home')U.home=true;
+  if(hr&&!U.recRouted&&S.loaded&&S.records.has(hr)){U.recRouted=true;setTimeout(()=>openLinkedRecord(hr),0);}
   if(U.home){U.baseId=null;U.tableId=null;U.viewId=null;return;}
   if(U.viewId&&S.views.has(U.viewId)){const v=S.views.get(U.viewId);U.tableId=v.tableId;U.baseId=baseOf(S.tables.get(v.tableId));}
   else if(h&&S.views.has(h)){U.viewId=h;U.tableId=S.views.get(h).tableId;U.baseId=baseOf(S.tables.get(U.tableId));}
@@ -277,7 +280,7 @@ function bindChrome(){
   si.addEventListener('keydown',e=>{if(e.key==='Escape'){si.value='';U.search='';$('.search').classList.remove('open');si.blur();scheduleRender();}});
   si.addEventListener('blur',()=>{if(!si.value)$('.search').classList.remove('open');});
   $('#view').addEventListener('click',e=>{if(e.target.closest('[data-act=add-table]')&&!e.target.closest('.grid'))promptDialog({title:'New table',placeholder:'Table name',ok:'Create table'}).then(n=>{if(n!=null)addTable(n.trim()||'Table');});});
-  addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(h==='home'){if(!U.home)goHome();}else if(h&&h!==U.viewId&&S.views.has(h))go(h);});
+  addEventListener('hashchange',()=>{const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');if(hr&&S.records.has(hr)&&R.rid!==hr)setTimeout(()=>openLinkedRecord(hr),0);if(h==='home'){if(!U.home)goHome();}else if(h&&h!==U.viewId&&S.views.has(h))go(h);});
   const home=$('#home');
   home.addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');
