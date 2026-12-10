@@ -1,6 +1,6 @@
 /* VOICE: a working database tool: calm, dense, exact, like a well-kept ledger.
    IDEA: the relational spreadsheet: one set of records seen as a grid, board, calendar, timeline, cards or form.
-   PICTURE: the live view fills the screen under a coloured base header and table tabs.
+   PICTURE: the live view fills the screen under a white header with underlined table tabs.
    COLOUR and TYPE: one committed base colour for the header, white working surface, pastel option pills; Inter at 13px.
    LAYOUT: header, table tabs, view bar, views sidebar on the left, the view canvas taking the rest. */
 :root{color-scheme:light dark;
@@ -53,8 +53,9 @@ svg.ic{width:1em;height:1em}
 
 /* ---------- App frame ---------- */
 #app{display:flex;flex-direction:column;height:100dvh}
-.top{display:flex;align-items:center;gap:6px;height:52px;padding:0 12px 0 12px;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);flex:none}
-.base-ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;padding:0;color:var(--ink)}
+.top{display:flex;align-items:center;gap:6px;height:52px;padding:0 12px 0 12px;background:var(--bg);color:var(--ink);flex:none}
+.base-ic{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;padding:0;color:var(--base)}
+.base-ic .tm-logo{color:inherit}
 .tm-logo{width:24px;height:24px;display:block;color:var(--ink)}
 .tm-logo.big{width:48px;height:48px;margin:0 auto 4px}
 .base-name{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px;border-radius:6px;font-size:17px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
@@ -64,17 +65,15 @@ svg.ic{width:1em;height:1em}
 .top-sp{flex:1}
 .sync{font-size:12.5px;color:var(--ink3);white-space:nowrap;margin-right:6px}
 .top-btn{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;color:var(--ink2)}
-.tabs{background:color-mix(in srgb,var(--base) 7%,var(--bg));flex:none;height:40px}
-/* the bar's bottom rule is an inset shadow so the active tab (a child) paints over it and joins the page */
-.tabs-in{display:flex;align-items:flex-end;height:40px;padding:0 8px;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 -1px 0 var(--line)}
-.tab{position:relative;display:flex;align-items:center;gap:6px;height:37px;font-size:14px;padding:0 16px;border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0;color:var(--ink2);font-weight:500;white-space:nowrap;flex:none}
-.tab::after{content:"";position:absolute;right:-1px;top:50%;width:1px;height:16px;margin-top:-8px;background:color-mix(in srgb,var(--base) 12%,var(--line2))}
-.tab.on::after,.tab:has(+ .tab.on)::after,.tab:hover::after,.tab:has(+ .tab:hover)::after{opacity:0}
-.tab:hover{color:var(--ink);background:color-mix(in srgb,var(--base) 6%,var(--bg))}
-.tab.on{background:var(--bg);color:var(--ink);border-color:var(--line);z-index:1}
+.tabs{background:var(--bg);flex:none;height:40px}
+/* the bar's bottom rule is an inset shadow so the active tab's underline (a child) paints over it */
+.tabs-in{display:flex;align-items:stretch;gap:20px;height:40px;padding:0 20px;overflow-x:auto;scrollbar-width:none;box-shadow:inset 0 -1px 0 var(--line)}
+.tab{position:relative;display:flex;align-items:center;gap:6px;height:40px;font-size:14px;padding:0 2px;color:var(--ink2);font-weight:500;white-space:nowrap;flex:none}
+.tab:hover{color:var(--ink);box-shadow:inset 0 -2px 0 var(--line2)}
+.tab.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--base);z-index:1}
 .tab-caret{display:grid;place-items:center;width:20px;height:20px;border-radius:4px;margin-right:-6px;color:var(--ink2)}
 .tab-caret:hover{background:var(--hover);color:var(--ink)}.tab-caret .ic{font-size:12px}
-.tab-add{display:flex;align-items:center;gap:6px;height:37px;font-size:14px;padding:0 12px;margin-left:4px;color:var(--ink2);white-space:nowrap;flex:none;border-radius:6px 6px 0 0}
+.tab-add{display:flex;align-items:center;gap:6px;height:40px;font-size:14px;padding:0 2px;color:var(--ink3);white-space:nowrap;flex:none}
 .tab-add:hover{color:var(--ink)}
 .vbar{display:flex;align-items:center;gap:4px;min-height:48px;padding:6px 12px 6px 10px;border-bottom:1px solid var(--line);background:var(--bg);flex:none}
 #vbar-l{display:flex;align-items:center;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none}
