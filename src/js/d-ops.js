@@ -92,7 +92,7 @@ function addTable(name){
   const ts=nowIso();for(let i=0;i<3;i++)put('records',uid('rec'),{t:tid,c:{},ct:ts,mt:ts,n:i+1,o:i+1});
   go(vid);
 }
-async function renameTable(tid){const t=S.tables.get(tid);const n=await promptDialog({title:'Rename table',value:t.name});if(n&&n.trim()&&n!==t.name){txLabel('rename table');patch('tables',tid,{name:n.trim()});}}
+async function renameTable(tid){const t=S.tables.get(tid);if(!t||!guard())return;if(!U.home&&baseOf(t)===U.baseId){closePop();U.renamingTable=tid;renderTabs();return;}const n=await promptDialog({title:'Rename table',value:t.name});if(n&&n.trim()&&n!==t.name){txLabel('rename table');patch('tables',tid,{name:n.trim()});}}
 async function deleteTable(tid){
   const t=S.tables.get(tid);if(!t||!guard())return;
   if(tablesSorted().length<=1){toast('A base needs at least one table.');return;}
@@ -183,7 +183,6 @@ function viewDefaults(t,type){
   if(type==='calendar')cfg.dateField=fs.find(f=>f.type==='date')?.id||fs.find(isDateType)?.id||null;
   if(type==='timeline'){const ds=fs.filter(f=>f.type==='date');cfg.startField=ds[0]?.id||null;cfg.endField=ds[1]?.id||null;cfg.scale='week';}
   if(type==='gallery'||type==='kanban'){cfg.coverField=fs.find(f=>f.type==='attachment')?.id||null;const keep=new Set(fs.filter(f=>f.id!==t.primaryFieldId&&f.type!=='attachment'&&f.id!==cfg.kanbanField).slice(0,4).map(f=>f.id));cfg.hidden=fs.filter(f=>f.id!==t.primaryFieldId&&f.id!==cfg.coverField&&!keep.has(f.id)).map(f=>f.id);}
-  if(type==='form')cfg.form={title:t.name,desc:'',fields:fs.filter(f=>!isComputed(f)).map(f=>({id:f.id,required:f.id===t.primaryFieldId}))};
   return cfg;
 }
 function addView(tid,type){

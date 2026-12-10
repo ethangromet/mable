@@ -310,9 +310,20 @@ function popTimeline(anchor){
 function popOneGroup(anchor,k){
   const V=viewRef();
   const build=()=>{const v=V(),t=tableOf(v);const kb=k==='kanbanField';
-    return `<div class="pop-pad" style="width:280px"><label class="lbl" style="margin-top:2px">${kb?'Stack cards by':'Group rows by'}</label>${fieldSelect(k,t,v[k],kb?{filter:f=>f.type==='singleSelect',blank:'Choose a field…'}:{filter:f=>!['attachment','longText'].includes(f.type),blank:'No grouping'})}<p class="fe-desc">${kb?'Each option of this single select becomes a stack.':'Records with the same value share a group.'}</p></div>`;};
+    return `<div class="pop-pad" style="width:280px"><label class="lbl" style="margin-top:2px">${kb?'Stack cards by':'Group rows by'}</label>${fieldSelect(k,t,v[k],kb?{filter:f=>f.type==='singleSelect',blank:'Choose a field…'}:{filter:f=>!['attachment','longText'].includes(f.type),blank:'No grouping'})}<p class="fe-desc">${kb?'Each option of this single select becomes a stack.':'Records with the same value share a group.'}</p>${kb?stackToggles(v,t):''}</div>`;};
   const el=livePop(anchor,build);
-  el.addEventListener('change',e=>{const kk=e.target.dataset.k;if(kk)updateView(V().id,{[kk]:e.target.value||null});});
+  el.addEventListener('change',e=>{const kk=e.target.dataset.k;if(!kk)return;const v=V();const p={[kk]:e.target.value||null};
+    // hidden stacks belong to the old field's options, so a new stack field starts with every stack showing
+    if(kk==='kanbanField'&&v.hiddenStacks?.length)p.hiddenStacks=[];
+    updateView(v.id,p);});
+  el.addEventListener('click',e=>{const r=e.target.closest('[data-sid]');if(!r)return;const v=V();const sid=r.dataset.sid;setStackHidden(v.id,sid,!(v.hiddenStacks||[]).includes(sid));});
+  el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-sid] .tgl')){e.preventDefault();e.target.click();}});
+}
+// show or hide each kanban stack; counts follow the view's filters
+function stackToggles(v,t){
+  const f=FIELDS.get(v.kanbanField);if(!f||f.type!=='singleSelect'||FTABLE.get(f.id)!==t.id)return '';
+  const {stacks,by}=kbStacks(v,f);const hid=new Set(v.hiddenStacks||[]);
+  return `<div class="pop-t" style="margin-top:12px">Stacks</div><div class="flist">${stacks.map(s=>{const on=!hid.has(s.id);return `<div class="fl-i st-i" data-sid="${esc(s.id)}"><span class="tgl${on?' on':''}" role="switch" aria-checked="${on}" aria-label="Show ${esc(s.name)}" tabindex="0"></span>${s.id?pill(s):'<span class="st-unc">Uncategorized</span>'}<span class="st-n">${by.get(s.id).length}</span></div>`;}).join('')}</div>`;
 }
 // fields shown on timeline bars after the name (barFields: ids, in field order); nothing extra by default
 function popBars(anchor){

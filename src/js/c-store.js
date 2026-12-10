@@ -45,7 +45,7 @@ function txClose(){
   U.undo.push({docs,label});if(U.undo.length>100)U.undo.shift();U.redo=[];
 }
 // a readable name for an unlabelled step, from what it changed
-const VIEW_KEY_LABEL={sorts:'sort',filters:'filter',groups:'group',hidden:'hide fields',fieldOrder:'reorder fields',widths:'resize field',colorField:'color',groupField:'group',kanbanField:'stack by',barFields:'customize bars',colorRules:'color',rowHeight:'row height',name:'rename view',order:'reorder views',summaries:'summary',kanbanField:'stack field',dateField:'date field',startField:'timeline dates',endField:'timeline dates',scale:'timeline scale',coverField:'cover field',form:'form'};
+const VIEW_KEY_LABEL={sorts:'sort',filters:'filter',groups:'group',hidden:'hide fields',fieldOrder:'reorder fields',widths:'resize field',colorField:'color',groupField:'group',kanbanField:'stack by',barFields:'customize bars',colorRules:'color',rowHeight:'row height',name:'rename view',order:'reorder views',summaries:'summary',kanbanField:'stack field',dateField:'date field',startField:'timeline dates',endField:'timeline dates',scale:'timeline scale',coverField:'cover field',hiddenStacks:'hide stacks'};
 function autoLabel(docs,cs){
   if(cs.size===1&&cs.has('views')&&docs.length===1&&docs[0].before&&docs[0].after){const ks=Object.keys(diffPatch(docs[0].before,docs[0].after));for(const k of ks)if(VIEW_KEY_LABEL[k])return VIEW_KEY_LABEL[k];return 'view change';}
   if(cs.has('tables'))return 'field change';if(cs.has('views'))return 'view change';if(cs.has('meta'))return 'base change';return 'edit';
@@ -89,6 +89,9 @@ function setSync(){
   const el=$('#sync');if(!el)return;
   el.textContent=S.mode==='local'?'Preview: changes are not saved':!S.canWrite?'Read only':PENDING>0?'Saving…':S.mode==='db'?'All changes saved':'';
 }
+// A view whose type this version doesn't have (form views, removed for now) stays in the database untouched but isn't loaded,
+// so it never shows up, and it comes back as it was if that view type returns.
+const shown=(coll,d)=>coll!=='views'||!d?.type||!!VT[d.type];
 function startDb(){
   S.mode='db';
   const need=new Set(['tables','views','records','meta']);
@@ -98,7 +101,7 @@ function startDb(){
   for(const coll of ['tables','views','records','comments','meta']){
     DB.collection(coll).onSnapshot(snap=>{
       const m=S[coll];
-      for(const ch of snap.docChanges()){if(ch.type==='removed')m.delete(ch.doc.id);else m.set(ch.doc.id,{id:ch.doc.id,...ch.doc.data()});}
+      for(const ch of snap.docChanges()){const d=ch.doc.data();if(ch.type==='removed'||!shown(coll,d))m.delete(ch.doc.id);else m.set(ch.doc.id,{id:ch.doc.id,...d});}
       if(!snap.metadata.fromCache)done(coll);
       changed(coll);
     },err=>fail(coll,err));
@@ -116,7 +119,7 @@ async function seedTemplate(){
 }
 async function startLocal(msg){
   S.mode='local';
-  try{const tpl=await (await fetch('template.json')).json();for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])S[coll].set(d.id,d);}
+  try{const tpl=await (await fetch('template.json')).json();for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])if(shown(coll,d))S[coll].set(d.id,d);}
   catch(e){console.warn('no sample data',e);}
   S.loaded=true;changed('tables');setSync();
   if(msg)banner(msg);

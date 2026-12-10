@@ -11,7 +11,7 @@ document.addEventListener('keydown',e=>{
   }
   if(mod&&!e.altKey&&k==='z'&&!typing&&!POP){e.preventDefault();e.shiftKey?redo():undo();return;}
   if(mod&&!e.altKey&&k==='y'&&!typing&&!POP){e.preventDefault();redo();return;}
-  if(mod&&!e.altKey&&k==='f'&&!MODALS.length&&curView()&&curView().type!=='form'){e.preventDefault();$('.search')?.classList.add('open');$('#search-in')?.focus();return;}
+  if(mod&&!e.altKey&&k==='f'&&!MODALS.length&&curView()){e.preventDefault();$('.search')?.classList.add('open');$('#search-in')?.focus();return;}
   if(e.key==='?'&&!typing&&!MODALS.length&&!POP){showHelp();return;}
   if(MODALS.length||POP||typing)return;
   if(curView()?.type==='grid'&&gridKey(e))e.preventDefault();
