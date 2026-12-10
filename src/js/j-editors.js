@@ -49,6 +49,7 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
         }
         return h;
       }
+      case 'longText':return isPrimary?'':`${tglRow('Rich text formatting','fe-rich',D.options?.richText!==false)}<p class="fe-desc">Bold, italics, headings, lists, checklists, quotes and links. Text is saved as Markdown.</p>`;
       case 'formula':{
         const tt=S.tables.get(tableId);const fns=Object.keys(FN).sort();
         return `<label class="lbl">Formula</label><textarea class="inp wide fe-code" data-o="formula" spellcheck="false" placeholder='e.g. IF({Status} = "Done", "✓", "")'>${esc(o.formula||'')}</textarea><div class="fe-msg"></div><div class="fe-refs">${fieldsOf(tt).filter(f=>f.id!==fieldId).map(f=>`<button type="button" data-ref="${esc(f.name)}">${esc(f.name)}</button>`).join('')}</div><details class="fe-fns"><summary>Functions (${fns.length})</summary><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 8px">${fns.map(n=>`<code data-fn="${esc(n)}" style="cursor:pointer">${esc(n)}()</code>`).join('')}</div></details><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="lbl">Format</label>${selHTML('format',[['auto','Automatic'],['number','Number'],['currency','Currency'],['percent','Percent']],o.format||'auto')}</div>${o.format&&o.format!=='auto'?`<div><label class="lbl">Precision</label>${selHTML('precision',PRECISION,o.precision??0,'data-num')}</div>`:''}</div>`;
@@ -110,6 +111,7 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
       case 'fe-save':save();break;
       case 'fe-adddesc':showDesc=true;paint('[data-desc]');break;
       case 'fe-time':o.includeTime=!o.includeTime;paint();break;
+      case 'fe-rich':(D.options||(D.options={})).richText=D.options.richText===false;paint();break;
       case 'fe-multi':o.single=!o.single;paint();break;
       case 'fe-chadd':{(o.choices||(o.choices=[])).push({id:uid('sel'),name:'',color:COLORS[o.choices.length%COLORS.length]});pal=-1;paint();const ins=$$('[data-cn]',wrap);ins.at(-1)?.focus();break;}
       case 'fe-chdel':{const i=+b.closest('[data-ci]').dataset.ci;o.choices.splice(i,1);pal=-1;paint();break;}

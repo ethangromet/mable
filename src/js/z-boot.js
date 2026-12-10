@@ -3,7 +3,7 @@ document.addEventListener('keydown',e=>{
   const tg=e.target;const typing=!!tg.matches?.('input,textarea,select,[contenteditable="true"]');
   const mod=e.metaKey||e.ctrlKey;const k=e.key.length===1?e.key.toLowerCase():e.key;
   if(e.key==='Escape'){
-    if(tg.matches?.('.g-ed'))return;
+    if(tg.closest?.('.g-ed'))return;
     if(POP){e.preventDefault();closePop();return;}
     if(MODALS.length){e.preventDefault();closeModal();return;}
     if(typing){tg.blur();return;}

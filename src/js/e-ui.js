@@ -188,7 +188,7 @@ function cellHTML(rec,f,mode){
   switch(f.type){
     case 'text':return isEmptyV(v)?'':`<span class="tx">${esc(v)}</span>`;
     case 'phone':return isEmptyV(v)?'':`<span class="tx">${esc(fmtPhone(v))}</span>`;
-    case 'longText':return isEmptyV(v)?'':`<span class="tx">${esc(v)}</span>`;
+    case 'longText':if(isEmptyV(v))return '';if(!isRich(f))return `<span class="tx">${esc(v)}</span>`;return mode==='expanded'?`<div class="rt">${mdToHtml(v)}</div>`:`<span class="tx rt-c">${mdCompact(v)}</span>`;
     case 'email':return isEmptyV(v)?'':(mode==='expanded'?`<a class="lnk" href="mailto:${esc(v)}">${esc(v)}</a>`:`<span class="tx lnk">${esc(v)}</span>`);
     case 'url':{if(isEmptyV(v))return '';const u=safeUrl(v);return mode==='expanded'&&u?`<a class="lnk" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:`<span class="tx lnk">${esc(v)}</span>`;}
     case 'number':case 'currency':case 'percent':return isEmptyV(v)?'':`<span class="num">${esc(dispVal(v,f))}</span>`;
