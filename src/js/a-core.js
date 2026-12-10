@@ -233,6 +233,7 @@ function dispVal(v,f){
     case 'lookup':{const t=terminal(f);return (Array.isArray(v)?v:[v]).map(x=>dispScalar(x,t)).filter(s=>s!=='').join(', ');}
     case 'count':case 'autoNumber':return String(v);
     case 'rollup':case 'formula':return fmtComputed(v,o);
+    case 'longText':return isRich(f)?mdPlain(v):String(v);
     default:return String(v);
   }
 }

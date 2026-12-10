@@ -168,7 +168,7 @@ function rfCtl(rec,f){
   if(ro){const h=cellHTML(rec,f,'expanded');return `<div class="rf-ro">${h||'<span class="muted">—</span>'}</div>`;}
   const val0=esc(editString(rec,f));
   switch(f.type){
-    case 'longText':return `<textarea class="rf-in" data-in rows="4">${val0}</textarea>`;
+    case 'longText':return isRich(f)?rtEditorHTML(editString(rec,f),{label:f.name,rid:rec.id}):`<textarea class="rf-in" data-in rows="4">${val0}</textarea>`;
     case 'checkbox':return `<div class="rf-ck">${cellHTML(rec,f,'expanded')}</div>`;
     case 'rating':return `<div class="rf-ck">${ratingHTML(v,o.max||5,true)}</div>`;
     case 'singleSelect':case 'multipleSelect':return `<div class="rf-box" data-act="choose" tabindex="0" role="button" aria-haspopup="listbox">${cellHTML(rec,f,'expanded')||`<span class="muted">${f.type==='multipleSelect'?'Select options':'Select an option'}</span>`}${ic('chevron-down')}</div>`;
@@ -208,7 +208,7 @@ function renderRecord(full){
   }
   for(const el of $$('.rf[data-fid]',box)){
     const f=FIELDS.get(el.dataset.fid);if(!f)continue;
-    if(el.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))continue;
+    if(el.contains(document.activeElement)&&document.activeElement.matches('input,textarea,[contenteditable="true"]'))continue;
     const h=rfBlock(rec,f);if(el._h!==h){el._h=h;el.innerHTML=h;}
   }
   if(focusFid&&!box.contains(document.activeElement))$(`.rf[data-fid="${CSS.escape(focusFid)}"] [data-in]`,box)?.focus();
@@ -230,6 +230,8 @@ function recGo(rid,pushHist){if(!S.records.has(rid))return;if(pushHist)R.hist.pu
 function bindRecord(m){
   const el=m.el;
   const ctx=e=>{const b=e.target.closest('.rf[data-fid]');if(!b)return null;const fid=b.dataset.fid;const rid=R.rid;return {b,fid,f:FIELDS.get(fid),get:()=>val(S.records.get(rid),FIELDS.get(fid)),set:v=>setCell(rid,fid,v)};};
+  // rich text saves to the record it was opened on, even after moving to the next one
+  rtBind(el,(ed,md)=>{const rid=ed.closest('.rt-wrap')?.dataset.rid;const f=FIELDS.get(ed.closest('.rf[data-fid]')?.dataset.fid);const rec=S.records.get(rid);if(!f||!rec)return;const nv=parseInput(md,f);if(nv!==undefined&&!sameVal(nv,val(rec,f)??null))setCell(rid,f.id,nv);});
   el.addEventListener('change',e=>{
     if(!e.target.matches('[data-in]'))return;const c=ctx(e);if(!c?.f)return;
     const nv=parseInput(e.target.value,c.f);

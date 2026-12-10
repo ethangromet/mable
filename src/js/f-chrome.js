@@ -13,7 +13,8 @@ let LAST_BASE=null;
 function ensureRoute(){
   const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');
   if(!U.home&&!U.viewId&&h==='home')U.home=true;
-  if(hr&&!U.recRouted&&S.loaded&&S.records.has(hr)){U.recRouted=true;setTimeout(()=>openLinkedRecord(hr),0);}
+  // a record in the address on first load opens once; later the hash only follows records opened in the app
+  if(S.loaded&&!U.recRouted){U.recRouted=true;if(hr&&S.records.has(hr)&&R.rid!==hr)setTimeout(()=>openLinkedRecord(hr),0);}
   if(U.home){U.baseId=null;U.tableId=null;U.viewId=null;return;}
   if(U.viewId&&S.views.has(U.viewId)){const v=S.views.get(U.viewId);U.tableId=v.tableId;U.baseId=baseOf(S.tables.get(v.tableId));}
   else if(h&&S.views.has(h)){U.viewId=h;U.tableId=S.views.get(h).tableId;U.baseId=baseOf(S.tables.get(U.tableId));}

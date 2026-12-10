@@ -265,6 +265,7 @@ function beginEdit(rid,fid,init){
 }
 function openInlineEditor(cell,rec,f,init){
   commitEditor();
+  if(isRich(f))return openRichEditor(rec,f,init);
   const long=f.type==='longText';
   const ed=document.createElement(long?'textarea':'input');
   if(f.type==='date')ed.type=f.options?.includeTime?'datetime-local':'date';
@@ -282,13 +283,30 @@ function openInlineEditor(cell,rec,f,init){
   });
   ed.addEventListener('blur',()=>{if(G.ed&&G.ed.el===ed)commitEditor(true);});
 }
+// rich long text: a formatting editor over the cell. Enter saves, Shift+Enter starts a new line or list item
+function openRichEditor(rec,f,init){
+  const w=document.createElement('div');w.className='g-ed long g-rt';
+  w.innerHTML=rtEditorHTML(init!=null?rtEsc(init):editString(rec,f),{label:f.name});
+  const ed=$('.rt-ed',w);G.cv.appendChild(w);
+  G.ed={el:w,rid:rec.id,fid:f.id,orig:rtToMd(ed),val:()=>rtToMd(ed)};
+  positionEditor();ed.focus({preventScroll:true});rtCaretEnd(ed);
+  rtBind(w,null);
+  w.addEventListener('keydown',e=>{
+    if(e.target.closest('.rt-linkbar'))return;
+    e.stopPropagation();
+    if(e.key==='Escape'){e.preventDefault();cancelEditor();}
+    else if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(e.shiftKey)document.execCommand('insertParagraph');else commitEditor();}
+    else if(e.key==='Tab'){e.preventDefault();commitEditor();moveActive(0,e.shiftKey?-1:1);}
+  });
+  w.addEventListener('focusout',e=>{if(!w.contains(e.relatedTarget)&&G.ed&&G.ed.el===w)commitEditor(true);});
+}
 function positionEditor(){
   const ed=G.ed;if(!ed)return;const cell=cellEl(ed.rid,ed.fid);if(!cell){commitEditor(true);return;}
   const cr=G.cv.getBoundingClientRect(),r=cell.getBoundingClientRect();const s=ed.el.style;
   s.left=(r.left-cr.left)+'px';s.top=(r.top-cr.top)+'px';s.width=Math.max(r.width,ed.el.classList.contains('long')?340:140)+'px';s.minHeight=r.height+'px';s.height=ed.el.classList.contains('long')?'':r.height+'px';
 }
 function commitEditor(noFocus){
-  const ed=G.ed;if(!ed)return;G.ed=null;const f=FIELDS.get(ed.fid);const v=ed.el.value;ed.el.remove();
+  const ed=G.ed;if(!ed)return;G.ed=null;const f=FIELDS.get(ed.fid);const v=ed.val?ed.val():ed.el.value;ed.el.remove();
   if(f&&v!==ed.orig){const pv=parseInput(v,f);if(pv===undefined)toast(`“${v}” isn’t a valid ${FT[f.type].label.toLowerCase()}`);else setCell(ed.rid,ed.fid,pv);}
   if(!noFocus)G.sc?.focus({preventScroll:true});
 }
