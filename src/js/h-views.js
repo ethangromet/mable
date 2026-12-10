@@ -27,16 +27,17 @@ VIEWS.kanban={
       KB.root.innerHTML=setupHTML('kanban','Pick a field to stack records by','Kanban stacks records by a single select field, one column per option.',opts.length?`<select class="sel" data-kbpick><option value="">Choose a field…</option>${opts.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>`:(S.canWrite?`<button class="btn base" data-act="kb-newfield">${ic('plus')} Create a single select field</button>`:''));
       return;
     }
-    const recs=viewRecords(v);
-    const stacks=[{id:'',name:'Uncategorized'},...(f.options.choices||[])];
-    const by=new Map(stacks.map(s=>[s.id,[]]));
-    for(const r of recs){const k=val(r,f)||'';(by.get(k)||by.get('')).push(r);}
+    const {stacks,by}=kbStacks(v,f);
+    // hiddenStacks: option ids ('' is Uncategorized) left off the board; an empty Uncategorized never shows, so it doesn't count as hidden
+    const hid=new Set(v.hiddenStacks||[]);
+    const nHid=stacks.filter(s=>hid.has(s.id)&&(s.id||by.get('').length)).length;
     const fs=visibleFields(v,t).slice(1).filter(x=>x.id!==f.id&&x.id!==v.coverField);
     const scrolls={};$$('.kb-col',KB.root).forEach(c=>{scrolls[c.dataset.stack]=$('.kb-cards',c).scrollTop;});
+    const end=(S.canWrite?`<button class="kb-addstack" data-act="add-stack">${ic('plus')} Add stack</button>`:'')+(nHid?`<button class="kb-addstack kb-hidden" data-act="kb-hidden">${ic('eye-off')} ${nHid} hidden stack${nHid>1?'s':''}</button>`:'');
     KB.root.innerHTML=stacks.map(s=>{
-      const list=by.get(s.id);if(s.id===''&&!list.length)return '';
-      return `<div class="kb-col" data-stack="${esc(s.id)}"><div class="kb-h">${s.id?pill(s):'<span class="kb-unc">Uncategorized</span>'}<span class="kb-n">${list.length}</span>${S.canWrite&&s.id?`<button class="ibtn kb-hm" data-act="stack-menu" aria-label="Stack options">${ic('ellipsis')}</button>`:''}</div><div class="kb-cards">${list.map(r=>cardHTML(r,v,t,fs)).join('')}${S.canWrite?`<button class="kb-add" data-act="add-card" aria-label="Add a card">${ic('plus')}</button>`:''}</div></div>`;
-    }).join('')+(S.canWrite?`<button class="kb-addstack" data-act="add-stack">${ic('plus')} Add stack</button>`:'');
+      const list=by.get(s.id);if(hid.has(s.id)||(s.id===''&&!list.length))return '';
+      return `<div class="kb-col" data-stack="${esc(s.id)}"><div class="kb-h">${s.id?pill(s):'<span class="kb-unc">Uncategorized</span>'}<span class="kb-n">${list.length}</span><button class="ibtn kb-hm" data-act="stack-menu" aria-label="Stack options">${ic('ellipsis')}</button></div><div class="kb-cards">${list.map(r=>cardHTML(r,v,t,fs)).join('')}${S.canWrite?`<button class="kb-add" data-act="add-card" aria-label="Add a card">${ic('plus')}</button>`:''}</div></div>`;
+    }).join('')+(end?`<div class="kb-end">${end}</div>`:'');
     $$('.kb-col',KB.root).forEach(c=>{const s=scrolls[c.dataset.stack];if(s)$('.kb-cards',c).scrollTop=s;});
   }
 };
@@ -92,19 +93,31 @@ function bindKanban(root){
     if(a==='kb-newfield'){openFieldEditor(b,{tableId:t.id,preset:{type:'singleSelect',name:'Stage',options:{choices:[{id:uid('sel'),name:'To do',color:'red'},{id:uid('sel'),name:'Doing',color:'yellow'},{id:uid('sel'),name:'Done',color:'green'}]}},onCreate:f=>updateView(v.id,{kanbanField:f.id})});return;}
     if(a==='add-card'){const sid=b.closest('.kb-col').dataset.stack||null;const r=createRecord(t.id,sid?{[v.kanbanField]:sid}:{});if(r)openRecord(r.id,{focusPrimary:true});return;}
     if(a==='add-stack'){const n=await promptDialog({title:'New stack',placeholder:'Option name',ok:'Add stack'});if(n&&n.trim())ensureChoices(v.kanbanField,[n.trim()]);return;}
-    if(a==='stack-menu'){const sid=b.closest('.kb-col').dataset.stack;togglePop(b,()=>choiceMenu(b,v.kanbanField,sid));return;}
+    if(a==='stack-menu'){const sid=b.closest('.kb-col').dataset.stack;togglePop(b,()=>openMenu(b,[{icon:'eye-off',label:'Hide stack',fn:()=>setStackHidden(v.id,sid,true)},...(S.canWrite&&sid?[{sep:true},...choiceItems(b,v.kanbanField,sid)]:[])]));return;}
+    if(a==='kb-hidden'){togglePop(b,()=>popOneGroup(b,'kanbanField'));return;}
     const card=e.target.closest('.card');if(card)openRecord(card.dataset.r,{list:$$('.card',root).map(c=>c.dataset.r)});
   });
   root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.card'))openRecord(e.target.dataset.r);});
 }
-function choiceMenu(anchor,fid,cid){
-  const f=FIELDS.get(fid),c=choiceOf(f,cid);if(!c)return;const tid=FTABLE.get(fid);
-  openMenu(anchor,[
+// stacks in board order (Uncategorized first) and the view's records in each; a value that's no longer an option counts as Uncategorized
+function kbStacks(v,f){
+  const stacks=[{id:'',name:'Uncategorized'},...(f.options?.choices||[])];
+  const by=new Map(stacks.map(s=>[s.id,[]]));
+  for(const r of viewRecords(v)){const k=val(r,f)||'';(by.get(k)||by.get('')).push(r);}
+  return {stacks,by};
+}
+function setStackHidden(vid,sid,hide){
+  const v=S.views.get(vid)||curView();if(!v)return;const hid=new Set(v.hiddenStacks||[]);
+  if(hid.has(sid)===hide)return;hide?hid.add(sid):hid.delete(sid);updateView(v.id,{hiddenStacks:[...hid]});
+}
+function choiceItems(anchor,fid,cid){
+  const f=FIELDS.get(fid),c=choiceOf(f,cid);if(!c)return [];const tid=FTABLE.get(fid);
+  return [
     {icon:'pencil',label:'Rename option',fn:async()=>{const n=await promptDialog({title:'Rename option',value:c.name});if(n&&n.trim())updateField(tid,fid,{options:{...f.options,choices:f.options.choices.map(x=>x.id===cid?{...x,name:n.trim()}:x)}});}},
     {icon:'palette',label:'Change color',fn:()=>{const el=openPop(anchor,`<div class="pop-pad"><div class="fe-pal" style="margin:0;background:none">${COLORS.map(k=>`<button class="c-${k}${c.color===k?' on':''}" data-c="${k}" aria-label="${k}"></button>`).join('')}</div></div>`);el.addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(!b)return;const ff=FIELDS.get(fid);updateField(tid,fid,{options:{...ff.options,choices:ff.options.choices.map(x=>x.id===cid?{...x,color:b.dataset.c}:x)}});closePop();});}},
     {sep:true},
     {icon:'trash-2',label:'Delete option',danger:true,fn:async()=>{if(await confirmDialog({title:`Delete option “${c.name}”?`,body:'Records with this option move to Uncategorized. You can undo this.',ok:'Delete option',danger:true}))updateField(tid,fid,{options:{...f.options,choices:f.options.choices.filter(x=>x.id!==cid)}});}},
-  ]);
+  ];
 }
 
 // ===== Gallery =====
@@ -314,97 +327,5 @@ function bindTimeline(){
       if(ef&&(mode==='move'||mode==='r')){const n=mode==='r'?Math.max(dd,-dayDiff(sp[0],sp[1])):dd;list.push({rid,fid:ef.id,value:dateValue(ef,addDays(sp[1],n),val(r,ef))});}
       setCells(list,mode==='move'?'move bar':'resize bar');};
     bar.addEventListener('pointermove',mv);bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
-  });
-}
-
-// ===== Form =====
-const FM={};
-VIEWS.form={
-  mount(el){el.innerHTML='<div class="fm"><div class="fm-main"></div><aside class="fm-side"></aside></div>';FM.main=$('.fm-main',el);FM.side=$('.fm-side',el);FM.key=null;FM.skey=null;bindForm();},
-  render(el,v,t){
-    const form=v.form||{title:t.name,desc:'',fields:fieldsOf(t).filter(f=>!isComputed(f)).map(f=>({id:f.id,required:f.id===t.primaryFieldId}))};
-    const items=(form.fields||[]).map(x=>({...x,f:FIELDS.get(x.id)})).filter(x=>x.f&&FTABLE.get(x.id)===t.id&&!isComputed(x.f));
-    const draft=U.formDraft[v.id]||(U.formDraft[v.id]={});const done=U.formDone[v.id];
-    const key=JSON.stringify([form.title,form.desc,items.map(x=>[x.id,x.required,x.f.name,x.f.type,x.f.options,x.f.desc]),done,S.canWrite,FM.errs]);
-    if(key!==FM.key){
-      FM.key=key;
-      if(done){FM.main.innerHTML=`<div class="fm-card"><div class="fm-band"></div><div class="fm-done">${ic('circle-check')}<h2>Thanks for submitting the form!</h2><p class="muted">Your response was added to ${esc(t.name)}.</p><button class="btn base" data-act="fm-again">Submit another response</button></div></div>`;}
-      else{
-        const ro=!S.canWrite;
-        FM.main.innerHTML=`<form class="fm-card" novalidate><div class="fm-band"></div><div class="fm-in">${S.canWrite?`<input class="fm-title" data-fm="title" value="${esc(form.title||'')}" placeholder="Form title" aria-label="Form title"><textarea class="fm-desc" data-fm="desc" rows="2" placeholder="Add a description (optional)" aria-label="Form description">${esc(form.desc||'')}</textarea>`:`<div class="fm-title">${esc(form.title||'')}</div><p class="fm-desc">${esc(form.desc||'')}</p>`}
-        ${items.map(x=>`<div class="fm-f" data-fid="${esc(x.id)}"><label class="fm-l" for="fm_${esc(x.id)}">${esc(x.f.name)}${x.required?'<span class="fm-req">*</span>':''}</label>${x.f.desc?`<div class="rf-d">${esc(x.f.desc)}</div>`:''}<div class="fm-ctl"></div>${FM.errs?.includes(x.id)?'<div class="fm-err">This field is required.</div>':''}</div>`).join('')||'<p class="muted">No fields on this form yet. Turn some on in the panel on the right.</p>'}
-        <button class="btn base fm-sub" type="submit" ${ro?'disabled':''}>Submit</button>${ro?'<p class="muted">You have read-only access, so you can’t submit this form.</p>':''}</div></form>`;
-        for(const x of items)$(`.fm-f[data-fid="${CSS.escape(x.id)}"] .fm-ctl`,FM.main).innerHTML=formCtl(x.f,draft);
-      }
-    }else if(!done){for(const x of items){const box=$(`.fm-f[data-fid="${CSS.escape(x.id)}"] .fm-ctl`,FM.main);if(box&&!box.contains(document.activeElement)&&['link','singleSelect','multipleSelect','attachment','rating','checkbox'].includes(x.f.type))box.innerHTML=formCtl(x.f,draft);}}
-    const skey=JSON.stringify([form.fields,fieldsOf(t).map(f=>[f.id,f.name,f.type]),S.canWrite]);
-    if(skey!==FM.skey){
-      FM.skey=skey;
-      if(!S.canWrite){FM.side.style.display='none';}
-      else{
-        FM.side.style.display='';
-        const on=new Map(items.map(x=>[x.id,x]));const rest=fieldsOf(t).filter(f=>!isComputed(f)&&!on.has(f.id));
-        FM.side.innerHTML=`<h3>Fields</h3><p>Turn fields on or off, mark them required and set their order.</p>${items.map((x,i)=>`<div class="fm-si" data-fid="${esc(x.id)}"><span class="tgl on" data-act="fm-toggle" role="switch" aria-checked="true" aria-label="Show ${esc(x.f.name)}"></span>${ic(FT[x.f.type].icon)}<span>${esc(x.f.name)}</span><button class="ibtn req${x.required?' on':''}" data-act="fm-req" title="Required" aria-label="Required">${ic('asterisk')}</button>${S.canWrite&&items.length>1?`<span class="fm-drag" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}</div>`).join('')}${rest.map(f=>`<div class="fm-si off" data-fid="${esc(f.id)}"><span class="tgl" data-act="fm-toggle" role="switch" aria-checked="false" aria-label="Show ${esc(f.name)}"></span>${ic(FT[f.type].icon)}<span>${esc(f.name)}</span></div>`).join('')}${fieldsOf(t).some(isComputed)?'<p style="margin-top:10px">Computed fields such as formulas and lookups can’t be filled in on a form.</p>':''}`;
-      }
-    }
-  }
-};
-function formCtl(f,draft){
-  const v=draft[f.id];const id='fm_'+f.id;const o=f.options||{};
-  switch(f.type){
-    case 'longText':return `<textarea class="rf-in" id="${esc(id)}" data-in="${esc(f.id)}" rows="4">${esc(v||'')}</textarea>`;
-    case 'checkbox':return `<label class="fm-check"><input type="checkbox" id="${esc(id)}" data-in="${esc(f.id)}" ${v?'checked':''}> <span>Yes</span></label>`;
-    case 'date':return `<input class="rf-in" type="${o.includeTime?'datetime-local':'date'}" id="${esc(id)}" data-in="${esc(f.id)}" value="${esc(v||'')}" style="max-width:260px">`;
-    case 'singleSelect':case 'multipleSelect':{const sel=f.type==='multipleSelect'?(v||[]):(v?[v]:[]);return `<div class="fm-choices" role="group">${(o.choices||[]).map(c=>`<button type="button" class="pill c-${esc(c.color)}${sel.includes(c.id)?' on':''}" data-choice="${esc(c.id)}" aria-pressed="${sel.includes(c.id)}">${esc(c.name)}</button>`).join('')||'<span class="muted">No options yet</span>'}</div>`;}
-    case 'rating':return ratingHTML(v,o.max||5,true);
-    case 'link':{const ids=(v||[]).filter(id=>S.records.has(id));return `<div class="rf-links">${ids.map(id=>linkCard(id,true)).join('')}${o.single&&ids.length?'':`<button type="button" class="rf-add" data-act="fm-link">${ic('plus')} Link a record from ${esc(S.tables.get(o.tableId)?.name||'another table')}</button>`}</div>`;}
-    case 'attachment':return `<div class="atts">${(v||[]).map((a,i)=>attCard(a,i)).join('')}</div><button type="button" class="rf-add" data-act="fm-upload" style="margin-top:6px">${ic('upload')} Upload a file</button>`;
-    case 'number':case 'currency':case 'percent':return `<input class="rf-in" inputmode="decimal" id="${esc(id)}" data-in="${esc(f.id)}" value="${esc(v??'')}" style="max-width:260px" placeholder="${f.type==='currency'?esc(o.symbol||'$'):''}${f.type==='percent'?'%':''}">`;
-    default:return `<input class="rf-in" type="${f.type==='email'?'email':f.type==='url'?'url':f.type==='phone'?'tel':'text'}" id="${esc(id)}" data-in="${esc(f.id)}" value="${esc(v||'')}">`;
-  }
-}
-function bindForm(){
-  FM.main.addEventListener('input',e=>{const v=curView();const fid=e.target.dataset.in;if(fid){const d=U.formDraft[v.id];d[fid]=e.target.type==='checkbox'?e.target.checked:e.target.value;}});
-  FM.main.addEventListener('change',e=>{const v=curView();const k=e.target.dataset.fm;if(k&&S.canWrite){const form={...(v.form||{}),[k]:e.target.value};updateView(v.id,{form});}});
-  FM.main.addEventListener('click',async e=>{
-    const v=curView(),t=curTable();const d=U.formDraft[v.id]||(U.formDraft[v.id]={});
-    if(e.target.closest('[data-act=fm-again]')){U.formDone[v.id]=false;U.formDraft[v.id]={};FM.errs=null;scheduleRender();return;}
-    const box=e.target.closest('.fm-f');if(!box)return;const fid=box.dataset.fid;const f=FIELDS.get(fid);
-    const ch=e.target.closest('[data-choice]');
-    if(ch){const id=ch.dataset.choice;if(f.type==='multipleSelect'){const a=d[fid]||[];d[fid]=a.includes(id)?a.filter(x=>x!==id):[...a,id];}else d[fid]=d[fid]===id?null:id;FM.key=null;scheduleRender();return;}
-    const st=e.target.closest('[data-star]');if(st){const n=+st.dataset.star;d[fid]=d[fid]===n?null:n;FM.key=null;scheduleRender();return;}
-    if(e.target.closest('[data-act=fm-link]')){openLinkPicker(fid,()=>d[fid]||[],ids=>{d[fid]=ids;FM.key=null;scheduleRender();});return;}
-    const x=e.target.closest('[data-act=unlink]');if(x){d[fid]=(d[fid]||[]).filter(id=>id!==x.dataset.rid);FM.key=null;scheduleRender();return;}
-    const rmA=e.target.closest('[data-att-rm]');if(rmA){d[fid]=(d[fid]||[]).filter((_,i)=>i!==+rmA.dataset.attRm);FM.key=null;scheduleRender();return;}
-    if(e.target.closest('[data-act=fm-upload]')){const files=await pickFiles();if(!files.length)return;const up=await uploadFiles(files);d[fid]=[...(d[fid]||[]),...up];FM.key=null;scheduleRender();}
-  });
-  FM.main.addEventListener('submit',e=>{
-    e.preventDefault();if(!guard())return;const v=curView(),t=curTable();const form=v.form||{};const d=U.formDraft[v.id]||{};
-    const items=(form.fields||[]).map(x=>({...x,f:FIELDS.get(x.id)})).filter(x=>x.f&&!isComputed(x.f));
-    const errs=items.filter(x=>x.required&&isEmptyV(d[x.id])&&!(x.f.type==='checkbox'&&d[x.id])).map(x=>x.id);
-    if(errs.length){FM.errs=errs;FM.key=null;scheduleRender();return;}
-    const cells={...(form.defaults||{})};
-    for(const x of items){const raw=d[x.id];if(isEmptyV(raw))continue;let val=raw;if(typeof raw==='string'&&!['singleSelect'].includes(x.f.type)){val=parseInput(raw,x.f);if(val===undefined){FM.errs=[x.id];FM.key=null;scheduleRender();toast(`Check the value in “${x.f.name}”.`);return;}}cells[x.id]=val;}
-    const r=createRecord(t.id,cells,{label:'submit form',pin:false});
-    if(r){FM.errs=null;U.formDone[v.id]=true;U.formDraft[v.id]={};scheduleRender();}
-  });
-  FM.side.addEventListener('pointerdown',e=>{
-    const g=e.target.closest('.fm-drag');if(!g||e.button!==0||!S.canWrite)return;
-    listDrag(e,g.closest('.fm-si'),FM.side,'.fm-si:not(.off)',to=>{
-      if(to==null)return;const v=curView(),t=curTable();
-      const form=clone(v.form||{title:t.name,desc:'',fields:[]});const by=new Map((form.fields||[]).map(x=>[x.id,x]));
-      const fields=[...FM.side.querySelectorAll('.fm-si:not(.off)')].map(r=>by.get(r.dataset.fid)).filter(Boolean);
-      if(fields.map(x=>x.id).join()!==(form.fields||[]).map(x=>x.id).join()){form.fields=fields;updateView(v.id,{form});}
-    });
-  });
-  FM.side.addEventListener('click',e=>{
-    const b=e.target.closest('[data-act]');if(!b)return;const v=curView(),t=curTable();const fid=b.closest('[data-fid]').dataset.fid;
-    const form=clone(v.form||{title:t.name,desc:'',fields:[]});form.fields=(form.fields||[]).filter(x=>FIELDS.get(x.id));
-    const i=form.fields.findIndex(x=>x.id===fid);
-    switch(b.dataset.act){
-      case 'fm-toggle':if(i>=0)form.fields.splice(i,1);else form.fields.push({id:fid,required:false});break;
-      case 'fm-req':if(i>=0)form.fields[i].required=!form.fields[i].required;break;
-    }
-    updateView(v.id,{form});
   });
 }

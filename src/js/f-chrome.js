@@ -71,7 +71,8 @@ function renderTop(){
   const ren=$('#top .base-ren');if(ren&&!ren._f){ren._f=true;sizeRen(ren);ren.focus();ren.select();}
 }
 function renderTabs(){
-  setHTML($('#tabs'),`<div class="tabs-in">${tablesSorted().map(t=>`<button class="tab${t.id===U.tableId?' on':''}" data-tid="${esc(t.id)}"><span>${esc(t.name)}</span>${t.id===U.tableId?`<span class="tab-caret" data-act="table-menu" role="button" aria-label="Table options">${ic('chevron-down')}</span>`:''}</button>`).join('')}${S.canWrite&&S.loaded?`<button class="tab-add" data-act="add-table">${ic('plus')}<span>Add table</span></button>`:''}</div>`);
+  setHTML($('#tabs'),`<div class="tabs-in">${tablesSorted().map(t=>U.renamingTable===t.id?`<div class="tab${t.id===U.tableId?' on':''}" data-tid="${esc(t.id)}"><input class="tab-ren" value="${esc(t.name)}" aria-label="Table name" maxlength="80" spellcheck="false"></div>`:`<button class="tab${t.id===U.tableId?' on':''}" data-tid="${esc(t.id)}"><span>${esc(t.name)}</span>${t.id===U.tableId?`<span class="tab-caret" data-act="table-menu" role="button" aria-label="Table options">${ic('chevron-down')}</span>`:''}</button>`).join('')}${S.canWrite&&S.loaded?`<button class="tab-add" data-act="add-table">${ic('plus')}<span>Add table</span></button>`:''}</div>`);
+  const ren=$('#tabs .tab-ren');if(ren&&!ren._f){ren._f=true;sizeRen(ren);ren.focus();ren.select();}
 }
 function renderSide(){
   const el=$('#side');document.body.classList.toggle('side-open',!!U.side&&!!curTable());
@@ -103,12 +104,10 @@ function renderBar(){
     case 'gallery':tools.push(tbBtn('cards','sliders-horizontal','Customize cards'),filterBtn(v),sortBtn(v),colorBtn(v));break;
     case 'calendar':tools.push(tbBtn('calset','calendar','Date settings'),filterBtn(v),colorBtn(v));break;
     case 'timeline':tools.push(tbBtn('tlset','sliders-horizontal','Timeline settings'),tbBtn('bars','eye-off','Customize bars'),filterBtn(v),oneGroupBtn('tlgroup',FIELDS.get(v.groupField),'Group','Grouped by'),sortBtn(v),colorBtn(v));break;
-    case 'form':tools.push(`<span class="muted" style="padding:0 8px;white-space:nowrap">Submissions become records in ${esc(t.name)}</span>`);break;
   }
   setHTML($('#vbar-l'),`<button class="tb tb-ic${U.side?' on':''}" data-act="toggle-side" aria-label="Views sidebar" title="Views sidebar">${ic('list')}</button><button class="tb tb-view" data-act="view-menu-bar"><span class="vt-ic" style="color:${vt.color}">${ic(vt.icon)}</span><span class="tb-vn">${esc(v.name)}</span>${ic('chevron-down')}</button><span class="vb-sp"></span>${tools.join('')}`);
   const n=[...U.sel].filter(id=>S.records.has(id)).length;
   setHTML($('#selbar'),n?`<span>${n} selected</span>${S.canWrite?`<button class="danger" data-act="del-sel">Delete</button>`:''}<button data-act="clear-sel">Clear</button>`:'');
-  $('.search')?.classList.toggle('hidden-s',v.type==='form');
 }
 function ago(ts){if(!ts)return 'Not opened yet on this device';const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'Opened just now';if(m<60)return `Opened ${m} minute${m===1?'':'s'} ago`;const h=Math.round(m/60);if(h<24)return `Opened ${h} hour${h===1?'':'s'} ago`;const d=Math.round(h/24);return d<30?`Opened ${d} day${d===1?'':'s'} ago`:`Opened ${new Date(ts).toLocaleDateString()}`;}
 const initials=n=>{const s=(n||'?').trim();return (s[0]||'?').toUpperCase()+(s[1]||'').toLowerCase();};
@@ -133,6 +132,7 @@ function renderView(){
 
 // ----- chrome events -----
 async function renameBase(bid){const b=S.meta.get(bid);if(!b||!guard())return;if(!U.home&&bid===U.baseId){closePop();U.renamingBase=bid;renderTop();return;}const n=await promptDialog({title:'Rename base',value:b.name});if(n&&n.trim()&&n.trim()!==b.name){txLabel('rename base');patch('meta',bid,{name:n.trim()});}}
+function endTableRename(inp,save){const tid=U.renamingTable;if(!tid)return;U.renamingTable=null;const t=S.tables.get(tid);const n=inp.value.trim();if(save&&t&&n&&n!==t.name){txLabel('rename table');patch('tables',tid,{name:n});}renderTabs();}
 function endBaseRename(inp,save){const bid=U.renamingBase;if(!bid)return;U.renamingBase=null;const b=S.meta.get(bid);const n=inp.value.trim();if(save&&b&&n&&n!==b.name){txLabel('rename base');patch('meta',bid,{name:n});}renderTop();}
 // like a new Google Sheet: create it straight away as "Untitled base"; rename it inline from the top bar
 function newBase(){
@@ -183,7 +183,7 @@ function viewMenu(anchor,vid){
   openMenu(anchor,[
     S.canWrite&&!v.tmp&&{icon:'pencil',label:'Rename view',fn:()=>renameView(v.id)},
     S.canWrite&&!v.tmp&&{icon:'copy',label:'Duplicate view',fn:()=>duplicateView(v.id)},
-    v.type!=='form'&&{icon:'download',label:'Download CSV',fn:()=>exportCSV()},
+    {icon:'download',label:'Download CSV',fn:()=>exportCSV()},
     S.canWrite&&!v.tmp&&{sep:true},
     S.canWrite&&!v.tmp&&{icon:'trash-2',label:'Delete view',danger:true,fn:()=>deleteView(v.id)},
   ].filter(Boolean));
@@ -224,12 +224,15 @@ function bindChrome(){
     if(a?.dataset.act==='add-table'){promptDialog({title:'New table',value:'',placeholder:'Table name',ok:'Create table'}).then(n=>{if(n!=null)addTable(n.trim()||'Table');});return;}
     const tab=e.target.closest('[data-tid]');if(tab&&tab.dataset.tid!==U.tableId){const v=viewsOf(tab.dataset.tid)[0];if(v)go(v.id);else{U.tableId=tab.dataset.tid;U.viewId=null;scheduleRender();}}
   });
-  $('#tabs').addEventListener('dblclick',e=>{const tab=e.target.closest('[data-tid]');if(tab&&S.canWrite)renameTable(tab.dataset.tid);});
+  $('#tabs').addEventListener('dblclick',e=>{if(e.target.closest('.tab-ren,.tab-caret'))return;const tab=e.target.closest('[data-tid]');if(tab&&S.canWrite)renameTable(tab.dataset.tid);});
+  $('#tabs').addEventListener('keydown',e=>{if(!e.target.matches('.tab-ren'))return;e.stopPropagation();if(e.key==='Enter')endTableRename(e.target,true);else if(e.key==='Escape')endTableRename(e.target,false);});
+  $('#tabs').addEventListener('input',e=>{if(e.target.matches('.tab-ren'))sizeRen(e.target);});
+  $('#tabs').addEventListener('focusout',e=>{if(e.target.matches('.tab-ren'))endTableRename(e.target,true);});
   const side=$('#side');
   side.addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');
     if(a?.dataset.act==='view-menu'){e.stopPropagation();togglePop(a,()=>viewMenu(a,a.closest('[data-vid]').dataset.vid));return;}
-    if(a?.dataset.act==='create-view'){togglePop(a,()=>openMenu(a,Object.entries(VT).map(([k,x])=>(k==='form'?[{sep:true}]:[]).concat({icon:x.icon,color:x.color,label:x.label,fn:()=>addView(U.tableId,k)})).flat(),{align:'flyout'}));return;}
+    if(a?.dataset.act==='create-view'){togglePop(a,()=>openMenu(a,Object.entries(VT).map(([k,x])=>({icon:x.icon,color:x.color,label:x.label,fn:()=>addView(U.tableId,k)})),{align:'flyout'}));return;}
     if(e.target.closest('.side-ren,.side-drag'))return;
     const row=e.target.closest('[data-vid]');if(row)go(row.dataset.vid);
   });

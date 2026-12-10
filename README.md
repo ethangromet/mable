@@ -1,6 +1,6 @@
 # Mable
 
-A relational database app that runs as a Claude artifact: grid, kanban, calendar, timeline, gallery and form views over linked tables, with data stored in the artifact's built-in database.
+A relational database app that runs as a Claude artifact: grid, kanban, calendar, timeline and gallery views over linked tables, with data stored in the artifact's built-in database.
 
 ## Make your own Mable
 

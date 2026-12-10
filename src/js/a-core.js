@@ -110,7 +110,6 @@ const VT={
   calendar:{label:'Calendar',icon:'calendar',color:'#d54401'},
   timeline:{label:'Timeline',icon:'chart-gantt',color:'#dc043b'},
   gallery:{label:'Gallery',icon:'layout-grid',color:'#7c37ef'},
-  form:{label:'Form',icon:'clipboard-list',color:'#dd04a8'},
 };
 function defaultOptions(type){
   switch(type){
@@ -132,7 +131,7 @@ function defaultOptions(type){
 
 // ===== State =====
 const S={tables:new Map(),views:new Map(),records:new Map(),comments:new Map(),meta:new Map(),byTable:new Map(),mode:'loading',canWrite:true,loaded:false};
-const U={baseId:null,home:false,tableId:null,viewId:null,side:innerWidth>900,search:'',viewQ:'',active:null,sel:new Set(),collapsed:new Set(),pinned:new Set(),undo:[],redo:[],cal:{},tl:{},showHidden:false,showComments:innerWidth>1100,formDraft:{},formDone:{}};
+const U={baseId:null,home:false,tableId:null,viewId:null,side:innerWidth>900,search:'',viewQ:'',active:null,sel:new Set(),collapsed:new Set(),pinned:new Set(),undo:[],redo:[],cal:{},tl:{},showHidden:false,showComments:innerWidth>1100};
 const FIELDS=new Map(),FTABLE=new Map();
 let CACHE=new Map(),KIND_CACHE=new Map(),BYT_DIRTY=true;
 function reindexFields(){FIELDS.clear();FTABLE.clear();for(const t of S.tables.values())for(const f of t.fields||[]){FIELDS.set(f.id,f);FTABLE.set(f.id,t.id);}}
