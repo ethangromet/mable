@@ -402,16 +402,16 @@ function startResize(e,hc){
 function startColDrag(e,hc){
   const fid=hc.dataset.f;if(fid===G.t.primaryFieldId)return;const x0=e.clientX;let d=null;
   const mv=ev=>{
-    if(!d){if(Math.abs(ev.clientX-x0)<6)return;const gh=document.createElement('div');gh.className='g-ghost';gh.textContent=FIELDS.get(fid)?.name||'';const ind=document.createElement('div');ind.className='g-ind';G.cv.append(gh,ind);d={gh,ind,target:null};document.body.style.cursor='grabbing';}
+    if(!d){if(Math.abs(ev.clientX-x0)<6)return;const f=FIELDS.get(fid);const gh=document.createElement('div');gh.className='g-ghost';gh.innerHTML=`${ic(FT[f?.type]?.icon||'circle-help')}<span>${esc(f?.name||'')}</span>`;gh.style.width=Math.min(260,Math.max(120,hc.offsetWidth))+'px';hc.classList.add('g-hc-drag');const ind=document.createElement('div');ind.className='g-ind';G.cv.append(gh,ind);d={gh,ind,target:null};document.body.style.cursor='grabbing';}
     const cr=G.cv.getBoundingClientRect();const x=ev.clientX-cr.left;let idx=G.cols.length;
     for(let i=1;i<G.cols.length;i++){if(x<G.colX[i]+colW(G.v,G.cols[i],G.t)/2){idx=i;break;}}
     d.target=G.cols[idx]?.id||null;
     const lx=idx<G.cols.length?G.colX[idx]:G.colX.at(-1)+colW(G.v,G.cols.at(-1),G.t);
-    d.ind.style.left=(lx-1)+'px';d.ind.style.top=G.sc.scrollTop+'px';d.ind.style.height=G.sc.clientHeight+'px';d.gh.style.left=(x-60)+'px';d.gh.style.top=G.sc.scrollTop+'px';
+    d.ind.style.left=(lx-1)+'px';d.ind.style.top=G.sc.scrollTop+'px';d.ind.style.height=G.sc.clientHeight+'px';d.gh.style.left=(x-Math.min(60,d.gh.offsetWidth/2))+'px';d.gh.style.top=(G.sc.scrollTop+3)+'px';
   };
   const up=()=>{
     removeEventListener('pointermove',mv);removeEventListener('pointerup',up);document.body.style.cursor='';
-    if(!d){selectColumn(fid,e.shiftKey);return;}d.gh.remove();d.ind.remove();if(d.target===fid)return;
+    if(!d){selectColumn(fid,e.shiftKey);return;}hc.classList.remove('g-hc-drag');d.gh.remove();d.ind.remove();if(d.target===fid)return;
     const ids=orderedFields(G.v,G.t).slice(1).map(f=>f.id).filter(id=>id!==fid);
     const at=d.target?ids.indexOf(d.target):ids.length;ids.splice(at<0?ids.length:at,0,fid);
     updateView(G.v.id,{fieldOrder:ids});

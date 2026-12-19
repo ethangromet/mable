@@ -52,16 +52,6 @@
 "type":"longText"
 },
 {
-"id":"fldProjOwner",
-"name":"Owner",
-"options":{
-"inverseFieldId":"fldTeamProjects",
-"single":true,
-"tableId":"tblTeam"
-},
-"type":"link"
-},
-{
 "id":"fldProjStart",
 "name":"Kickoff",
 "options":{
@@ -209,12 +199,8 @@
 {
 "id":"fldTaskAssignee",
 "name":"Assignee",
-"options":{
-"inverseFieldId":"fldTeamTasks",
-"single":true,
-"tableId":"tblTeam"
-},
-"type":"link"
+"options":{},
+"type":"user"
 },
 {
 "id":"fldTaskProject",
@@ -384,46 +370,6 @@
 "type":"email"
 },
 {
-"id":"fldTeamTasks",
-"name":"Tasks",
-"options":{
-"inverseFieldId":"fldTaskAssignee",
-"single":false,
-"tableId":"tblTasks"
-},
-"type":"link"
-},
-{
-"id":"fldTeamProjects",
-"name":"Projects owned",
-"options":{
-"inverseFieldId":"fldProjOwner",
-"single":false,
-"tableId":"tblProjects"
-},
-"type":"link"
-},
-{
-"id":"fldTeamTaskCount",
-"name":"Task count",
-"options":{
-"linkFieldId":"fldTeamTasks"
-},
-"type":"count"
-},
-{
-"id":"fldTeamHours",
-"name":"Hours assigned",
-"options":{
-"fieldId":"fldTaskEst",
-"fn":"SUM",
-"format":"number",
-"linkFieldId":"fldTeamTasks",
-"precision":0
-},
-"type":"rollup"
-},
-{
 "id":"fldTeamPhoto",
 "name":"Photo",
 "options":{},
@@ -460,7 +406,6 @@
 "coverField":"fldProjCover",
 "fieldOrder":[
 "fldProjStatus",
-"fldProjOwner",
 "fldProjLaunch",
 "fldProjProgress",
 "fldProjBudget"
@@ -631,34 +576,24 @@
 "fieldOrder":[
 "fldTeamRole",
 "fldTeamEmail",
-"fldTeamTasks",
-"fldTeamProjects",
-"fldTeamTaskCount",
-"fldTeamHours",
 "fldTeamPhoto"
 ],
 "name":"Team",
 "order":1,
 "rowHeight":"tall",
 "sorts":null,
-"summaries":{
-"fldTeamHours":"sum"
-},
+"summaries":{},
 "tableId":"tblTeam",
 "type":"grid",
 "widths":{
-"fldTeamEmail":240,
-"fldTeamTasks":300
+"fldTeamEmail":240
 }
 },
 {
 "id":"viwTeamDir",
 "colorField":"fldTeamRole",
 "coverField":"fldTeamPhoto",
-"hidden":[
-"fldTeamTasks",
-"fldTeamProjects"
-],
+"hidden":[],
 "name":"Directory",
 "order":2,
 "tableId":"tblTeam",
@@ -671,19 +606,7 @@
 "c":{
 "fldTeamEmail":"priya.natarajan@example.com",
 "fldTeamName":"Priya Natarajan",
-"fldTeamProjects":[
-"recP05"
-],
 "fldTeamRole":"selRDesign",
-"fldTeamTasks":[
-"recT01",
-"recT02",
-"recT09",
-"recT15",
-"recT18",
-"recT23",
-"recT03"
-],
 "fldTeamPhoto":[
 {
 "id":"demo-priya",
@@ -705,15 +628,7 @@
 "c":{
 "fldTeamEmail":"sam.okafor@example.com",
 "fldTeamName":"Sam Okafor",
-"fldTeamProjects":[
-"recP02"
-],
 "fldTeamRole":"selREng",
-"fldTeamTasks":[
-"recT05",
-"recT12",
-"recT16"
-],
 "fldTeamPhoto":[
 {
 "id":"demo-sam",
@@ -735,18 +650,7 @@
 "c":{
 "fldTeamEmail":"lena.fischer@example.com",
 "fldTeamName":"Lena Fischer",
-"fldTeamProjects":[
-"recP04"
-],
 "fldTeamRole":"selRMkt",
-"fldTeamTasks":[
-"recT08",
-"recT13",
-"recT20",
-"recT22",
-"recT07",
-"recT25"
-],
 "fldTeamPhoto":[
 {
 "id":"demo-lena",
@@ -769,9 +673,6 @@
 "fldProjBudget":180000,
 "fldProjLaunch":"2027-01-29",
 "fldProjName":"Mobile app 2.0",
-"fldProjOwner":[
-"recM02"
-],
 "fldProjStart":"2026-11-02",
 "fldProjStatus":"selActive",
 "fldProjSummary":"Rebuild the mobile app around offline-first task lists and a simpler navigation model.",
@@ -806,9 +707,6 @@
 "fldProjBudget":65000,
 "fldProjLaunch":"2026-12-23",
 "fldProjName":"Self-serve onboarding",
-"fldProjOwner":[
-"recM04"
-],
 "fldProjStart":"2026-11-16",
 "fldProjStatus":"selActive",
 "fldProjSummary":"Get new workspaces to their first shared project in under ten minutes, without a sales call.",
@@ -842,9 +740,6 @@
 "fldProjBudget":120000,
 "fldProjLaunch":"2026-12-18",
 "fldProjName":"Billing migrations",
-"fldProjOwner":[
-"recM01"
-],
 "fldProjStart":"2026-10-19",
 "fldProjStatus":"selRisk",
 "fldProjSummary":"Move every account to the new billing provider with zero double charges.",
@@ -877,9 +772,6 @@
 "fldProjBudget":90000,
 "fldProjLaunch":"2027-03-12",
 "fldProjName":"Spring launch campaigns",
-"fldProjOwner":[
-"recM05"
-],
 "fldProjStart":"2027-01-04",
 "fldProjStatus":"selPlanning",
 "fldProjSummary":"Launch campaign for Mobile app 2.0: video, landing page, press and partner outreach.",
@@ -911,9 +803,6 @@
 "fldProjBudget":40000,
 "fldProjLaunch":"2026-11-13",
 "fldProjName":"Design system v3",
-"fldProjOwner":[
-"recM03"
-],
 "fldProjStart":"2026-09-07",
 "fldProjStatus":"selShipped",
 "fldProjSummary":"New tokens, components and documentation shared by web and mobile.",
@@ -941,9 +830,6 @@
 {
 "id":"recT01",
 "c":{
-"fldTaskAssignee":[
-"recM03"
-],
 "fldTaskDue":"2026-09-18",
 "fldTaskEst":24,
 "fldTaskName":"Audit current component library",
@@ -967,9 +853,6 @@
 {
 "id":"recT02",
 "c":{
-"fldTaskAssignee":[
-"recM03"
-],
 "fldTaskDue":"2026-10-09",
 "fldTaskEst":32,
 "fldTaskName":"Ship new color tokens",
@@ -993,9 +876,6 @@
 {
 "id":"recT03",
 "c":{
-"fldTaskAssignee":[
-"recM03"
-],
 "fldTaskDue":"2026-12-03",
 "fldTaskEst":16,
 "fldTaskName":"Document button and form patterns",
@@ -1018,9 +898,6 @@
 {
 "id":"recT04",
 "c":{
-"fldTaskAssignee":[
-"recM01"
-],
 "fldTaskDue":"2026-12-18",
 "fldTaskEst":20,
 "fldTaskName":"Map legacy billing data model",
@@ -1044,9 +921,6 @@
 {
 "id":"recT05",
 "c":{
-"fldTaskAssignee":[
-"recM04"
-],
 "fldTaskBlocked":true,
 "fldTaskDue":"2026-11-18",
 "fldTaskEst":60,
@@ -1071,9 +945,6 @@
 {
 "id":"recT06",
 "c":{
-"fldTaskAssignee":[
-"recM01"
-],
 "fldTaskDue":"2026-12-16",
 "fldTaskEst":30,
 "fldTaskName":"Dual-run billing for 10% of accounts",
@@ -1097,9 +968,6 @@
 {
 "id":"recT07",
 "c":{
-"fldTaskAssignee":[
-"recM05"
-],
 "fldTaskDue":"2026-12-04",
 "fldTaskEst":10,
 "fldTaskName":"Write migration runbook",
@@ -1123,9 +991,6 @@
 {
 "id":"recT08",
 "c":{
-"fldTaskAssignee":[
-"recM05"
-],
 "fldTaskDue":"2026-12-26",
 "fldTaskEst":8,
 "fldTaskName":"Customer comms for billing change",
@@ -1148,9 +1013,6 @@
 {
 "id":"recT09",
 "c":{
-"fldTaskAssignee":[
-"recM03"
-],
 "fldTaskDue":"2026-11-06",
 "fldTaskEst":18,
 "fldTaskName":"Onboarding flow wireframes",
@@ -1182,9 +1044,6 @@
 {
 "id":"recT10",
 "c":{
-"fldTaskAssignee":[
-"recM02"
-],
 "fldTaskDue":"2026-12-15",
 "fldTaskEst":14,
 "fldTaskName":"Usability test with 8 new signups",
@@ -1208,9 +1067,6 @@
 {
 "id":"recT11",
 "c":{
-"fldTaskAssignee":[
-"recM01"
-],
 "fldTaskDue":"2026-12-02",
 "fldTaskEst":40,
 "fldTaskName":"Build guided setup checklist",
@@ -1233,9 +1089,6 @@
 {
 "id":"recT12",
 "c":{
-"fldTaskAssignee":[
-"recM04"
-],
 "fldTaskDue":"2026-12-18",
 "fldTaskEst":16,
 "fldTaskName":"Sample data for empty workspaces",
@@ -1258,9 +1111,6 @@
 {
 "id":"recT13",
 "c":{
-"fldTaskAssignee":[
-"recM05"
-],
 "fldTaskDue":"2026-12-08",
 "fldTaskEst":12,
 "fldTaskName":"Welcome email sequence",
@@ -1283,9 +1133,6 @@
 {
 "id":"recT14",
 "c":{
-"fldTaskAssignee":[
-"recM02"
-],
 "fldTaskDue":"2026-12-22",
 "fldTaskEst":10,
 "fldTaskName":"Activation metrics dashboard",
@@ -1308,9 +1155,6 @@
 {
 "id":"recT15",
 "c":{
-"fldTaskAssignee":[
-"recM03"
-],
 "fldTaskDue":"2026-11-20",
 "fldTaskEst":36,
 "fldTaskName":"App 2.0 navigation redesign",
@@ -1333,9 +1177,6 @@
 {
 "id":"recT16",
 "c":{
-"fldTaskAssignee":[
-"recM04"
-],
 "fldTaskBlocked":true,
 "fldTaskDue":"2026-12-23",
 "fldTaskEst":80,
@@ -1360,9 +1201,6 @@
 {
 "id":"recT17",
 "c":{
-"fldTaskAssignee":[
-"recM06"
-],
 "fldTaskDue":"2027-01-08",
 "fldTaskEst":28,
 "fldTaskName":"Push notification settings",
@@ -1385,9 +1223,6 @@
 {
 "id":"recT18",
 "c":{
-"fldTaskAssignee":[
-"recM03"
-],
 "fldTaskDue":"2027-01-15",
 "fldTaskEst":20,
 "fldTaskName":"Accessibility pass on core screens",
@@ -1411,9 +1246,6 @@
 {
 "id":"recT19",
 "c":{
-"fldTaskAssignee":[
-"recM01"
-],
 "fldTaskDue":"2026-12-28",
 "fldTaskEst":8,
 "fldTaskName":"Beta release to TestFlight",
@@ -1437,9 +1269,6 @@
 {
 "id":"recT20",
 "c":{
-"fldTaskAssignee":[
-"recM05"
-],
 "fldTaskDue":"2027-01-11",
 "fldTaskEst":12,
 "fldTaskName":"App store screenshots and copy",
@@ -1463,9 +1292,6 @@
 {
 "id":"recT21",
 "c":{
-"fldTaskAssignee":[
-"recM06"
-],
 "fldTaskDue":"2026-12-25",
 "fldTaskEst":12,
 "fldTaskName":"Crash reporting and alerts",
@@ -1488,9 +1314,6 @@
 {
 "id":"recT22",
 "c":{
-"fldTaskAssignee":[
-"recM05"
-],
 "fldTaskDue":"2027-01-15",
 "fldTaskEst":16,
 "fldTaskName":"Campaign brief and audience",
@@ -1513,9 +1336,6 @@
 {
 "id":"recT23",
 "c":{
-"fldTaskAssignee":[
-"recM03"
-],
 "fldTaskDue":"2027-01-14",
 "fldTaskEst":24,
 "fldTaskName":"Launch video storyboard",
@@ -1548,9 +1368,6 @@
 {
 "id":"recT24",
 "c":{
-"fldTaskAssignee":[
-"recM06"
-],
 "fldTaskDue":"2027-01-26",
 "fldTaskEst":30,
 "fldTaskName":"Landing page refresh",
@@ -1574,9 +1391,6 @@
 {
 "id":"recT25",
 "c":{
-"fldTaskAssignee":[
-"recM05"
-],
 "fldTaskDue":"2027-02-04",
 "fldTaskEst":10,
 "fldTaskName":"Press and partner outreach list",
@@ -1599,9 +1413,6 @@
 {
 "id":"recT26",
 "c":{
-"fldTaskAssignee":[
-"recM02"
-],
 "fldTaskDue":"2026-12-23",
 "fldTaskEst":6,
 "fldTaskName":"Pricing page experiment",
@@ -1630,15 +1441,6 @@
 "fldTeamName":"Diego Ramirez",
 "fldTeamRole":"selREng",
 "fldTeamEmail":"diego.ramirez@example.com",
-"fldTeamTasks":[
-"recT04",
-"recT06",
-"recT11",
-"recT19"
-],
-"fldTeamProjects":[
-"recP03"
-],
 "fldTeamPhoto":[
 {
 "id":"demo-diego",
@@ -1661,14 +1463,6 @@
 "fldTeamName":"Maya Chen",
 "fldTeamRole":"selRProduct",
 "fldTeamEmail":"maya.chen@example.com",
-"fldTeamTasks":[
-"recT10",
-"recT14",
-"recT26"
-],
-"fldTeamProjects":[
-"recP01"
-],
 "fldTeamPhoto":[
 {
 "id":"demo-maya",
@@ -1691,12 +1485,6 @@
 "fldTeamName":"Jonah Brooks",
 "fldTeamRole":"selREng",
 "fldTeamEmail":"jonah.brooks@example.com",
-"fldTeamTasks":[
-"recT17",
-"recT21",
-"recT24"
-],
-"fldTeamProjects":[],
 "fldTeamPhoto":[
 {
 "id":"demo-jonah",
