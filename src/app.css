@@ -213,7 +213,9 @@ body.g-selecting,body.g-selecting *{cursor:cell!important}
 .g-c.ft-checkbox{justify-content:center}
 .g-c.ft-multipleSelect,.g-c.ft-link,.g-c.ft-lookup,.g-c.ft-attachment,.g-c.ft-user{flex-wrap:nowrap}
 .g-tall .g-c{align-items:flex-start;padding-top:6px}
-.g-tall .g-c.ft-multipleSelect,.g-tall .g-c.ft-link,.g-tall .g-c.ft-lookup,.g-tall .g-c.ft-user{flex-wrap:wrap;align-content:flex-start}
+.g-tall .g-c.ft-multipleSelect,.g-tall .g-c.ft-link,.g-tall .g-c.ft-lookup,.g-tall .g-c.ft-user{padding-top:5px}
+.g-chips{display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px 4px;min-width:0;width:100%;max-height:var(--chips-h);overflow:hidden}
+.g-chips>.lchip,.g-chips>.pill,.g-chips>.uchip,.g-chips>.lkp{height:22px;line-height:22px}
 .g-c.ro{color:var(--ink)}
 .g-rn.g-c{justify-content:space-between;padding:0 4px 0 24px;color:var(--ink3);border-right:0}
 .g-num{font-size:12px;min-width:22px;font-variant-numeric:tabular-nums}

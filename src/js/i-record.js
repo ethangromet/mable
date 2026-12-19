@@ -77,7 +77,7 @@ function openChoicePicker(anchor,fid,get,set,init,{cellMode=false}={}){
 
 // ===== People picker (User field) =====
 // lists you and the people this base is shared with (the platform's own typeahead); picks toggle, Esc closes
-function openUserPicker(anchor,get,set){
+function openUserPicker(anchor,get,set,single=false){
   let q='',kb=0,hits=[];
   const cur=()=>get()||[];
   const el=openPop(anchor,`<div class="se"><div class="se-sel"></div><input class="se-q" placeholder="Find a person" aria-label="Find a person"><div class="se-list"></div></div>`,{minWidth:Math.max(260,rectOf(anchor).width)});
@@ -98,7 +98,7 @@ function openUserPicker(anchor,get,set){
     hits=r.filter(p=>p.id&&p.name);paint();
   };
   POP.refresh=paint;
-  const pick=id=>{const s=cur();set(s.includes(id)?s.filter(x=>x!==id):[...s,id]);paint();inp.focus();};
+  const pick=id=>{const s=cur();if(single){set(s.length===1&&s[0]===id?[]:[id]);closePop();return;}set(s.includes(id)?s.filter(x=>x!==id):[...s,id]);paint();inp.focus();};
   paint();find();setTimeout(()=>inp.focus(),0);
   inp.addEventListener('input',()=>{q=inp.value;kb=0;find();});
   inp.addEventListener('keydown',e=>{
@@ -336,7 +336,7 @@ function bindRecord(m){
     if(!S.canWrite||isComputed(c.f))return;
     if(e.target.closest('.chk')&&c.f.type==='checkbox'){c.set(!c.get());return;}
     const st=e.target.closest('[data-star]');if(st&&c.f.type==='rating'){const n=+st.dataset.star;c.set(c.get()===n?null:n);return;}
-    if(a==='people'){const bx=e.target.closest('.rf-box');togglePop(bx,()=>openUserPicker(bx,c.get,c.set));return;}
+    if(a==='people'){const bx=e.target.closest('.rf-box');togglePop(bx,()=>openUserPicker(bx,c.get,c.set,c.f.options?.single));return;}
     if(a==='choose'){const bx=e.target.closest('.rf-box');togglePop(bx,()=>openChoicePicker(bx,c.fid,c.get,c.set));return;}
     if(a==='link'){openLinkPicker(c.fid,()=>c.get()||[],c.set);return;}
     const rm=e.target.closest('[data-att-rm]');if(rm){c.set((c.get()||[]).filter((_,i)=>i!==+rm.dataset.attRm));return;}

@@ -122,6 +122,7 @@ function defaultOptions(type){
     case 'date':return {dateFormat:'local',includeTime:false,timeFormat:'12'};
     case 'createdTime':case 'lastModifiedTime':return {dateFormat:'local',includeTime:true,timeFormat:'12'};
     case 'link':return {tableId:null,inverseFieldId:null,single:false};
+    case 'user':return {single:false};
     case 'lookup':return {linkFieldId:null,fieldId:null};
     case 'rollup':return {linkFieldId:null,fieldId:null,fn:'SUM',format:'number',precision:0};
     case 'count':return {linkFieldId:null};

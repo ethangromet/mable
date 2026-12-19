@@ -261,7 +261,7 @@ function parseInput(text,f,{create=false}={}){
       return n;
     }
     case 'checkbox':return /^(true|yes|y|1|checked|x|✓|✔|on)$/i.test(tr);
-    case 'user':{if(tr==='')return [];const ids=[];for(const n of tr.split(/\s*,\s*/).filter(Boolean)){const p=[...PEOPLE.values()].find(x=>x.name&&x.name.toLowerCase()===n.toLowerCase());if(p)ids.push(p.id);}return ids.length?[...new Set(ids)]:undefined;}
+    case 'user':{if(tr==='')return [];const ids=[];for(const n of tr.split(/\s*,\s*/).filter(Boolean)){const p=[...PEOPLE.values()].find(x=>x.name&&x.name.toLowerCase()===n.toLowerCase());if(p)ids.push(p.id);}return ids.length?(f.options?.single?[ids[0]]:[...new Set(ids)]):undefined;}
     case 'singleSelect':{if(tr==='')return null;const c=(f.options?.choices||[]).find(x=>x.name.toLowerCase()===tr.toLowerCase());if(c)return c.id;return create?ensureChoices(f.id,[tr])[0]:undefined;}
     case 'multipleSelect':{if(tr==='')return [];const names=tr.split(/\s*,\s*/).filter(Boolean);const ids=[];const missing=[];for(const n of names){const c=(f.options?.choices||[]).find(x=>x.name.toLowerCase()===n.toLowerCase());if(c)ids.push(c.id);else missing.push(n);}if(missing.length&&create)ids.push(...ensureChoices(f.id,missing));return [...new Set(ids)];}
     case 'date':{if(tr==='')return null;const d=parseLooseDate(tr);if(!d)return undefined;return f.options?.includeTime?ymdhm(d):ymd(d);}

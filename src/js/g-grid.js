@@ -1,5 +1,6 @@
 // ===== Grid view (virtualized rows, frozen primary column) =====
 const RH={short:32,medium:56,tall:88,extra:128};
+const CHIP_T=new Set(['multipleSelect','link','lookup','user']);
 const RN_W=88,ADD_W=96,HEAD_H=33,FOOT_H=34,ADDROW_H=32;
 const G={};
 function colW(v,f,t){return v.widths?.[f.id]||(f.id===t.primaryFieldId?240:180);}
@@ -41,7 +42,7 @@ function gridCompute(){
   G.items=items;G.itemsH=y;
   G.recIt=items.filter(it=>it.k==='r');G.ri=new Map(G.recIt.map((it,i)=>[it.rec.id,i]));G.rng=rangeBounds();
   G.cv.style.width=G.totalW+'px';G.spacer.style.height=(y+48)+'px';G.rows.style.width=G.totalW+'px';
-  G.sc.classList.toggle('g-tall',rh>32);
+  G.sc.classList.toggle('g-tall',rh>32);G.chipWrap=rh>32;G.sc.style.setProperty('--chips-h',Math.max(1,Math.floor((rh-5)/25))*25-3+'px');
   G.sc.style.setProperty('--lc',rh<=32?1:rh<=56?2:rh<=88?4:6);
 }
 function gridHead(){
@@ -98,7 +99,7 @@ function itemHTML(it,idx){
   if(it.k==='r'){
     const r=it.rec,sel=U.sel.has(r.id),act=U.active&&U.active.rid===r.id,ri=G.ri.get(r.id);const color=rowColor(v,r);
     let h=`<div class="g-row${sel?' is-sel':''}${G.dragIds?.has(r.id)?' dragging':''}" data-r="${esc(r.id)}" style="top:${it.y}px;height:${it.h}px;width:${W}px"><div class="g-c g-rn sticky0">${canDragRows()?`<span class="g-drag" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}${color?`<span class="g-color" style="background:var(--s-${color})"></span>`:''}<span class="g-num">${it.i}</span>${S.canWrite?`<input type="checkbox" class="g-chk" ${sel?'checked':''} aria-label="Select record">`:''}<button class="g-exp" data-act="expand" aria-label="Expand record" title="Expand record">${ic('maximize-2')}</button></div>`;
-    G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}${G.tint?.[f.id]||''}${inRng(ri,i)?' in-rng':''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${cellHTML(r,f,'grid')}</div>`;});
+    G.cols.forEach((f,i)=>{const a=act&&U.active.fid===f.id;h+=`<div class="g-c ft-${f.type}${i===0?' prim sticky1':''}${a?' active':''}${isComputed(f)?' ro':''}${G.tint?.[f.id]||''}${inRng(ri,i)?' in-rng':''}" data-f="${esc(f.id)}" style="width:${colW(v,f,t)}px${i===0?';left:'+RN_W+'px':''}">${G.chipWrap&&CHIP_T.has(f.type)?`<div class="g-chips">${cellHTML(r,f,'grid')}</div>`:cellHTML(r,f,'grid')}</div>`;});
     return h+'</div>';
   }
   if(it.k==='a')return `<div class="g-add" data-act="add-row" data-i="${idx}" style="top:${it.y}px;height:${it.h}px;width:${W}px" title="Add record"><div class="g-add-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${ic('plus')}</div><div class="g-add-rest" style="width:${G.dataW-RN_W-colW(v,G.cols[0],t)}px"></div></div>`;
@@ -259,7 +260,7 @@ function beginEdit(rid,fid,init){
     case 'multipleSelect':if(msTarget()){openMSPicker(init);return;}openChoicePicker(cell,fid,get,set,init);return;
     case 'singleSelect':openChoicePicker(cell,fid,get,set,init);return;
     case 'link':openLinkPicker(fid,get,set);return;
-    case 'user':openUserPicker(cell,get,set);return;
+    case 'user':openUserPicker(cell,get,set,FIELDS.get(fid)?.options?.single);return;
     case 'attachment':if(msTarget()){addCellFiles(rid,fid,null);return;}openAttachPicker(cell,get,set);return;
   }
   openInlineEditor(cell,rec,f,init);

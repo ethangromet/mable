@@ -49,6 +49,7 @@ function openFieldEditor(anchor,{tableId,fieldId,viewId,ref,side,preset,onCreate
         }
         return h;
       }
+      case 'user':return tglRow('Allow multiple','fe-multi',!o.single);
       case 'longText':return isPrimary?'':`${tglRow('Rich text formatting','fe-rich',D.options?.richText!==false)}<p class="fe-desc">Bold, italics, headings, lists, checklists, quotes and links. Text is saved as Markdown.</p>`;
       case 'formula':{
         const tt=S.tables.get(tableId);const fns=Object.keys(FN).sort();
