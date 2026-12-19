@@ -282,32 +282,35 @@ function parseInput(text,f,{create=false}={}){
 }
 
 // ===== List reorder drag: same feel as kanban cards (ghost under the pointer, a gap opens where it will land) =====
-function listDrag(e,row,box,sel,onDone){
+// horiz: the list runs left to right (table tabs) instead of top to bottom
+function listDrag(e,row,box,sel,onDone,horiz=false){
   e.preventDefault();
   const r=row.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
   const g=row.cloneNode(true);g.classList.add('drag-ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.left=r.left+'px';g.style.top=r.top+'px';
-  const gap=document.createElement('div');gap.className='list-gap';gap.style.height=r.height+'px';
+  const gap=document.createElement('div');gap.className='list-gap';if(horiz)gap.style.width=r.width+'px';else gap.style.height=r.height+'px';
+  const P=horiz?'left':'top',S2=horiz?'width':'height',C=horiz?'clientX':'clientY',T=horiz?'translateX':'translateY';
   const items=()=>[...box.querySelectorAll(sel)].filter(x=>x!==row);
-  const slide=fn=>{const it=items();const b=new Map(it.map(x=>[x,x.getBoundingClientRect().top]));fn();for(const x of it){const d=b.get(x)-x.getBoundingClientRect().top;if(d)x.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:140,easing:'cubic-bezier(.2,.7,.3,1)'});}};
+  const slide=fn=>{const it=items();const b=new Map(it.map(x=>[x,x.getBoundingClientRect()[P]]));fn();for(const x of it){const d=b.get(x)-x.getBoundingClientRect()[P];if(d)x.animate([{transform:`${T}(${d}px)`},{transform:'none'}],{duration:140,easing:'cubic-bezier(.2,.7,.3,1)'});}};
   let on=false,last=null,raf=0;const x0=e.clientX,y0=e.clientY;
   // the list's scrolling container scrolls on its own while the pointer is near (or past) its top or bottom edge
-  let sc=box;while(sc&&sc!==document.body){const o=getComputedStyle(sc).overflowY;if((o==='auto'||o==='scroll')&&sc.scrollHeight>sc.clientHeight)break;sc=sc.parentElement;}
+  let sc=box;while(sc&&sc!==document.body){const st=getComputedStyle(sc),o=horiz?st.overflowX:st.overflowY;if((o==='auto'||o==='scroll')&&(horiz?sc.scrollWidth>sc.clientWidth:sc.scrollHeight>sc.clientHeight))break;sc=sc.parentElement;}
   if(sc===document.body)sc=null;
   const place=ev=>{
-    const it=items();const before=it.find(x=>{const b=x.getBoundingClientRect();return ev.clientY<b.top+b.height/2;});
+    const it=items();const before=it.find(x=>{const b=x.getBoundingClientRect();return ev[C]<b[P]+b[S2]/2;});
     const ref=before||it[it.length-1]?.nextSibling||null;
     if(gap.nextSibling!==ref&&gap!==ref)slide(()=>box.insertBefore(gap,ref));
   };
   const tick=()=>{raf=0;if(!on||!sc||!last)return;
-    const b=sc.getBoundingClientRect(),E=56,y=last.clientY;
-    const d=y<b.top+E?-Math.min(1,(b.top+E-y)/E):y>b.bottom-E?Math.min(1,(y-(b.bottom-E))/E):0;
-    if(!d)return;const top=sc.scrollTop;sc.scrollTop+=d*16;if(sc.scrollTop!==top)place(last);raf=requestAnimationFrame(tick);};
+    const b=sc.getBoundingClientRect(),E=56,y=last[C],lo=b[P],hi=horiz?b.right:b.bottom,K=horiz?'scrollLeft':'scrollTop';
+    const d=y<lo+E?-Math.min(1,(lo+E-y)/E):y>hi-E?Math.min(1,(y-(hi-E))/E):0;
+    if(!d)return;const top=sc[K];sc[K]+=d*16;if(sc[K]!==top)place(last);raf=requestAnimationFrame(tick);};
   const begin=()=>{on=true;document.body.appendChild(g);box.insertBefore(gap,row);row.classList.add('ldragging');document.body.classList.add('is-dragging');};
   const move=ev=>{
     if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<4)return;begin();}
-    last=ev;g.style.left=(ev.clientX-dx)+'px';
-    // the ghost stays inside the scrolling list rather than floating over headers around it
-    let gy=ev.clientY-dy;if(sc){const b=sc.getBoundingClientRect();gy=Math.max(b.top,Math.min(b.bottom-r.height,gy));}g.style.top=gy+'px';
+    last=ev;
+    // the ghost stays inside the scrolling list rather than floating over headers around it, and on its line for a row of tabs
+    if(horiz){let gx=ev.clientX-dx;if(sc){const b=sc.getBoundingClientRect();gx=Math.max(b.left,Math.min(b.right-r.width,gx));}g.style.left=gx+'px';}
+    else{let gy=ev.clientY-dy;if(sc){const b=sc.getBoundingClientRect();gy=Math.max(b.top,Math.min(b.bottom-r.height,gy));}g.style.top=gy+'px';}
     place(ev);if(!raf)raf=requestAnimationFrame(tick);
   };
   const stop=drop=>{
