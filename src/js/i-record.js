@@ -75,6 +75,45 @@ function openChoicePicker(anchor,fid,get,set,init,{cellMode=false}={}){
   });
 }
 
+// ===== People picker (User field) =====
+// lists you and the people this base is shared with (the platform's own typeahead); picks toggle, Esc closes
+function openUserPicker(anchor,get,set){
+  let q='',kb=0,hits=[];
+  const cur=()=>get()||[];
+  const el=openPop(anchor,`<div class="se"><div class="se-sel"></div><input class="se-q" placeholder="Find a person" aria-label="Find a person"><div class="se-list"></div></div>`,{minWidth:Math.max(260,rectOf(anchor).width)});
+  const inp=$('.se-q',el),list=$('.se-list',el),selEl=$('.se-sel',el);
+  const paint=()=>{
+    const sel=cur();kb=clamp(kb,0,Math.max(0,hits.length-1));
+    selEl.innerHTML=sel.map(id=>`<span class="uchip">${avatar(id)}<span class="uchip-n">${esc(personName(id))}</span><button class="pill-x" data-rm="${esc(id)}" aria-label="Remove ${esc(personName(id))}">${ic('x')}</button></span>`).join('');
+    list.innerHTML=!USER?'<div class="se-empty">People show up when this base is opened in Claude.</div>'
+      :hits.length?hits.map((p,i)=>`<button class="se-opt up-opt${i===kb?' hl':''}" data-uid="${esc(p.id)}">${avatar(p.id,24)}<span class="up-n">${esc(p.name)}${p.isMe?' <span class="muted">(you)</span>':''}</span>${sel.includes(p.id)?ic('check','se-ck'):''}</button>`).join('')
+      :`<div class="se-empty">${q.trim()?'No one matches':'No people yet'}</div>`;
+    repositionPop();$('.se-opt.hl',list)?.scrollIntoView({block:'nearest'});
+  };
+  const find=async()=>{
+    if(!USER){paint();return;}
+    let r=[];try{r=await USER.search(q.trim())||[];}catch{}
+    if(!q.trim()){try{const me=await USER.me();if(me?.id&&!r.some(p=>p.id===me.id))r=[{...me,isMe:true},...r];}catch{}}
+    for(const p of r)keepPerson(p);
+    hits=r.filter(p=>p.id&&p.name);paint();
+  };
+  POP.refresh=paint;
+  const pick=id=>{const s=cur();set(s.includes(id)?s.filter(x=>x!==id):[...s,id]);paint();inp.focus();};
+  paint();find();setTimeout(()=>inp.focus(),0);
+  inp.addEventListener('input',()=>{q=inp.value;kb=0;find();});
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'){e.preventDefault();kb=Math.min(hits.length-1,kb+1);paint();}
+    else if(e.key==='ArrowUp'){e.preventDefault();kb=Math.max(0,kb-1);paint();}
+    else if(e.key==='Enter'){e.preventDefault();if(hits[kb])pick(hits[kb].id);}
+    else if(e.key==='Backspace'&&!inp.value){const s=cur();if(s.length){set(s.slice(0,-1));paint();}}
+    else if(e.key==='Tab')closePop();
+  });
+  el.addEventListener('click',e=>{
+    const rm=e.target.closest('[data-rm]');if(rm){set(cur().filter(x=>x!==rm.dataset.rm));paint();inp.focus();return;}
+    const o=e.target.closest('[data-uid]');if(o)pick(o.dataset.uid);
+  });
+}
+
 // ===== Attachment popover (grid cells) =====
 function openAttachPicker(anchor,get,set){
   const build=()=>{const list=get()||[];return `<div class="pop-pad" style="width:300px"><div class="pop-t">Attachments</div>${list.length?`<div class="atts">${list.map((a,i)=>attCard(a,i,S.canWrite)).join('')}</div>`:'<div class="pop-empty">No files yet.</div>'}${S.canWrite?`<div class="att-drop" data-act="upload">${ic('upload')}<span>Drop files here or <b>browse</b></span></div>`:''}</div>`;};
@@ -134,23 +173,50 @@ function openLinkPicker(fid,get,set){
 
 // ===== Expanded record =====
 const R={m:null,rid:null,list:null,hist:[]};
-const PROF=new Map();
-function profileName(id){if(!id||id==='local'||S.mode==='local')return 'You';const p=PROF.get(id);return p?.name||(id===ME?'You':'Someone');}
-function wantProfiles(ids){
-  if(!USER?.profiles)return;const miss=[...new Set(ids)].filter(id=>id&&id!=='local'&&!PROF.has(id));if(!miss.length)return;
-  for(const id of miss)PROF.set(id,null);
-  Promise.resolve().then(()=>USER.profiles(miss)).then(ps=>{for(const id of miss)PROF.set(id,ps?.[id]||{});scheduleRender();}).catch(()=>{});
+// an expanded record opens as a centered pop-up or a panel on the right; the last choice is this device's default
+let REC_LAYOUT=(()=>{try{return localStorage.getItem('tc-rec-layout')==='side'?'side':'center';}catch{return 'center';}})();
+function setRecLayout(k){REC_LAYOUT=k==='side'?'side':'center';try{localStorage.setItem('tc-rec-layout',REC_LAYOUT);}catch{}if(R.m&&MODALS.includes(R.m)){R.m.wrap.classList.toggle('rm-as-side',REC_LAYOUT==='side');renderRecord(false);}}
+// expanded records can keep their own field order (view.recordOrder); without one they follow the view's
+function recFieldView(v){return v?.recordOrder?{...v,fieldOrder:v.recordOrder}:v;}
+function recReorder(box,fid){
+  const rec=S.records.get(R.rid);const v=rec&&recordView(rec);if(!v)return;const t=S.tables.get(rec.t);
+  const all=orderedFields(recFieldView(v),t).slice(1).map(f=>f.id);
+  const shown=$$('.rf[data-fid]:not(.prim)',box).map(x=>x.dataset.fid);const set=new Set(shown);
+  let k=0;const ids=all.map(id=>set.has(id)?shown[k++]:id);
+  if(ids.join()===all.join())return;
+  // closing the dialog without choosing keeps the new order for expanded records only
+  const m=openModal(`<div class="dlg"><h3>Reorder ${esc(t.fields.find(f=>f.id===fid)?.name||'this')} field in the ${esc(v.name)} view?</h3><div class="dlg-f"><button class="btn ghost" data-a="both">Reorder view</button><button class="btn pri" data-a="here">${REC_LAYOUT==='side'?'Side panel only':'Pop-up only'}</button></div></div>`,{cls:'m-sm',onClose:()=>{if(!chosen)updateView(v.id,{recordOrder:ids});}});
+  let chosen=false;
+  m.el.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;chosen=true;closeModal(m);
+    updateView(v.id,a==='both'?{fieldOrder:ids,recordOrder:null}:{recordOrder:ids});});
+  dialogKeys(m);
 }
-function avColor(id){let h=0;for(const ch of String(id||''))h=(h*31+ch.charCodeAt(0))>>>0;return `var(--s-${COLORS[h%COLORS.length]})`;}
 function recordView(rec){const t=S.tables.get(rec.t);return (U.tableId===t.id&&curView()?.tableId===t.id?curView():null)||viewsOf(t.id).find(x=>x.type==='grid')||viewsOf(t.id)[0]||null;}
 
+// the records of the current view in the order they appear on screen (groups, stacks and sorts included; collapsed groups left out),
+// so stepping through records with the arrows follows what you see
+function visibleOrder(){
+  const v=curView();if(!v)return [];
+  if(v.type==='grid')return (G.recIt||[]).map(it=>it.rec.id);
+  const sel={kanban:'.card',gallery:'.card',calendar:'.cal-ev',timeline:'.tl-row[data-r]'}[v.type];
+  return sel?[...new Set($$(sel,$('#view')).map(x=>x.dataset.r).filter(Boolean))]:[];
+}
 function openRecord(rid,{list=null,focusPrimary=false}={}){
+  if(!list||!list.includes(rid)){const o=visibleOrder();list=o.includes(rid)?o:null;}
   if(!S.records.has(rid))return;
   if(R.m&&MODALS.includes(R.m)){R.hist=[];R.rid=rid;R.list=list;renderRecord(true);return;}
   commitEditor?.();
   R.rid=rid;R.list=list;R.hist=[];
-  R.m=openModal(`<div class="rm-h"></div><div class="rm-b"><div class="rm-fields"><div class="rm-fields-in"></div></div><aside class="rm-side"><div class="rm-side-h">Comments</div><div class="cm-list"></div><form class="cm-in"><div class="cm-box"><textarea placeholder="Leave a comment" aria-label="Comment" rows="1"></textarea><div class="cm-bar"><button class="cm-send" type="submit" aria-label="Send comment">${ic('send')}</button></div></div></form></aside></div>`,{cls:'m-record',onClose:()=>{R.m=null;if(U.viewId)setHash(U.viewId);},refresh:()=>renderRecord(false)});
-  R.m.el.classList.toggle('show-cm',U.showComments);
+  R.m=openModal(`<div class="rm-h"></div><div class="rm-b"><div class="rm-fields"><div class="rm-fields-in"></div></div></div>`,{cls:'m-record',onClose:()=>{R.m=null;if(U.viewId)setHash(U.viewId);},refresh:()=>renderRecord(false)});
+  R.m.wrap.classList.toggle('rm-as-side',REC_LAYOUT==='side');
+  // as a side panel, the wheel over the dimmed area still scrolls whatever is underneath (the grid, board, calendar…)
+  R.m.wrap.addEventListener('wheel',e=>{
+    if(e.target!==R.m?.wrap||!R.m.wrap.classList.contains('rm-as-side'))return;
+    const under=document.elementsFromPoint(e.clientX,e.clientY).find(el=>!R.m.wrap.contains(el)&&el!==R.m.wrap);
+    for(let el=under;el&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);
+      const y=/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight,x=/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth;
+      if(y||x){e.preventDefault();el.scrollBy({top:y?e.deltaY:0,left:x?e.deltaX:0,behavior:'instant'});return;}}
+  },{passive:false});
   bindRecord(R.m);
   renderRecord(true);
   if(focusPrimary){const rec=S.records.get(rid);const pf=primaryField(S.tables.get(rec.t));setTimeout(()=>$(`.rf[data-fid="${CSS.escape(pf.id)}"] [data-in]`,R.m?.el)?.focus(),30);}
@@ -171,6 +237,7 @@ function rfCtl(rec,f){
     case 'longText':return isRich(f)?rtEditorHTML(editString(rec,f),{label:f.name,rid:rec.id}):`<textarea class="rf-in" data-in rows="4">${val0}</textarea>`;
     case 'checkbox':return `<div class="rf-ck">${cellHTML(rec,f,'expanded')}</div>`;
     case 'rating':return `<div class="rf-ck">${ratingHTML(v,o.max||5,true)}</div>`;
+    case 'user':return `<div class="rf-box" data-act="people" tabindex="0" role="button" aria-haspopup="listbox">${cellHTML(rec,f,'expanded')||'<span class="muted">Add people</span>'}${ic('chevron-down')}</div>`;
     case 'singleSelect':case 'multipleSelect':return `<div class="rf-box" data-act="choose" tabindex="0" role="button" aria-haspopup="listbox">${cellHTML(rec,f,'expanded')||`<span class="muted">${f.type==='multipleSelect'?'Select options':'Select an option'}</span>`}${ic('chevron-down')}</div>`;
     case 'date':return `<input class="rf-in" data-in type="${o.includeTime?'datetime-local':'date'}" value="${val0}" style="max-width:260px">`;
     case 'number':case 'currency':case 'percent':return `<div class="rf-num">${f.type==='currency'?`<span>${esc(o.symbol||'$')}</span>`:''}<input class="rf-in" data-in inputmode="decimal" value="${val0}">${f.type==='percent'?'<span>%</span>':''}</div>`;
@@ -181,7 +248,7 @@ function rfCtl(rec,f){
   return `<input class="rf-in" data-in type="text" value="${val0}">`;
 }
 function rfBlock(rec,f){
-  return `<div class="rf-l">${ic(FT[f.type]?.icon||'circle-help')}<span>${esc(f.name)}</span>${isComputed(f)?`<span class="rf-tag">${esc(FT[f.type].label)}</span>`:''}</div>${f.desc?`<div class="rf-d">${esc(f.desc)}</div>`:''}${rfCtl(rec,f)}`;
+  return `<div class="rf-l">${S.canWrite&&f!==primaryField(S.tables.get(rec.t))?`<span class="rf-drag" title="Drag to reorder">${ic('grip-vertical')}</span>`:''}${ic(FT[f.type]?.icon||'circle-help')}<span>${esc(f.name)}</span>${isComputed(f)?`<span class="rf-tag">${esc(FT[f.type].label)}</span>`:''}</div>${f.desc?`<div class="rf-d">${esc(f.desc)}</div>`:''}${rfCtl(rec,f)}`;
 }
 function renderRecord(full){
   const m=R.m;if(!m||!MODALS.includes(m))return;
@@ -190,12 +257,11 @@ function renderRecord(full){
   const t=S.tables.get(rec.t);const v=recordView(rec);
   // header
   const i=R.list?R.list.indexOf(R.rid):-1;const back=R.hist.length?S.records.get(R.hist.at(-1)):null;
-  const ncm=[...S.comments.values()].filter(c=>c.r===rec.id).length;
-  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record" data-tip="Previous record">${ic('chevron-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record" data-tip="Next record">${ic('chevron-down')}</button></div>`:''}${back?`<button class="btn ghost rm-back" data-act="rec-back">${ic('arrow-left')}<span>${esc(primaryText(back))}</span></button>`:''}<span class="sp"></span><button class="ibtn" data-act="rec-more" aria-label="Record options" data-tip="More">${ic('ellipsis')}</button><button class="ibtn" data-act="rec-link" aria-label="Copy record link" data-tip="Copy record link">${ic('link')}</button><button class="ibtn rm-cmb" data-act="rec-cm" aria-label="Comments" data-tip="Comments">${ic('message-square')}${ncm?`<span class="rm-cmn">${ncm}</span>`:''}</button><span class="rm-div"></span><button class="ibtn" data-act="rec-close" aria-label="Close" data-tip="Close">${ic('x')}</button>`);
+  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record" data-tip="Previous record">${ic('chevron-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record" data-tip="Next record">${ic('chevron-down')}</button></div>`:''}${back?`<button class="btn ghost rm-back" data-act="rec-back">${ic('arrow-left')}<span>${esc(primaryText(back))}</span></button>`:''}<span class="sp"></span><button class="ibtn" data-act="rec-more" aria-label="Record options" data-tip="More">${ic('ellipsis')}</button><button class="ibtn" data-act="rec-link" aria-label="Copy record link" data-tip="Copy record link">${ic('link')}</button><button class="ibtn" data-act="rec-layout" aria-label="${REC_LAYOUT==='side'?'Open as centered pop-up':'Open as side panel'}" data-tip="${REC_LAYOUT==='side'?'Open as centered pop-up':'Open as side panel'}">${ic(REC_LAYOUT==='side'?'app-window':'panel-right')}</button><span class="rm-div"></span><button class="ibtn" data-act="rec-close" aria-label="Close" data-tip="Close">${ic('x')}</button>`);
   if(U.viewId)setHash(`${U.viewId}/${rec.id}`);
   // fields
   const pf=primaryField(t);const hid=new Set(v?.hidden||[]);
-  const all=orderedFields(v,t);const shown=all.filter(f=>f===pf||!hid.has(f.id));const hidden=all.filter(f=>f!==pf&&hid.has(f.id));
+  const all=orderedFields(recFieldView(v),t);const shown=all.filter(f=>f===pf||!hid.has(f.id));const hidden=all.filter(f=>f!==pf&&hid.has(f.id));
   const box=$('.rm-fields-in',m.el);
   const skey=[rec.id,U.showHidden,...shown.map(f=>f.id),'|',...hidden.map(f=>f.id)].join(',');
   const focusFid=document.activeElement&&box.contains(document.activeElement)?document.activeElement.closest('.rf')?.dataset.fid:null;
@@ -212,13 +278,6 @@ function renderRecord(full){
     const h=rfBlock(rec,f);if(el._h!==h){el._h=h;el.innerHTML=h;}
   }
   if(focusFid&&!box.contains(document.activeElement))$(`.rf[data-fid="${CSS.escape(focusFid)}"] [data-in]`,box)?.focus();
-  // comments
-  const cms=[...S.comments.values()].filter(c=>c.r===rec.id).sort((a,b)=>cmpText(a.at||'',b.at||''));
-  wantProfiles(cms.map(c=>c.by));
-  const cl=$('.cm-list',m.el);const atEnd=cl.scrollHeight-cl.scrollTop-cl.clientHeight<40;
-  setHTML(cl,cms.map(c=>{const nm=profileName(c.by);return `<div class="cm"><div class="cm-h"><span class="cm-av" style="background:${avColor(c.by)}">${esc((nm[0]||'?').toUpperCase())}</span><b>${esc(nm)}</b><span title="${esc(fmtDate(c.at,{dateFormat:'friendly',includeTime:true}))}">${esc(relTime(c.at))}</span>${S.canWrite&&(c.by===ME||S.mode==='local')?`<button class="ibtn cm-del" data-act="cm-del" data-cid="${esc(c.id)}" aria-label="Delete comment">${ic('trash-2')}</button>`:''}</div><div class="cm-t">${esc(c.text)}</div></div>`;}).join('')||`<div class="cm-empty">${ic('messages-square')}<b>Start a conversation</b><span>Ask questions, keep track of status updates and work through this record with your team.</span></div>`);
-  if(atEnd||full)cl.scrollTop=cl.scrollHeight;
-  $('.cm-in',m.el).style.display=S.canWrite?'':'none';
 }
 // a link that opens this record: the page URL with #view/record
 function copyRecordLink(rid){
@@ -226,7 +285,9 @@ function copyRecordLink(rid){
   const url=ref.split('#')[0]+'#'+encodeURIComponent(U.viewId||'')+'/'+encodeURIComponent(rid);
   navigator.clipboard?.writeText(url).then(()=>toast('Copied record link'),()=>toast('Couldn’t copy in this browser'));
 }
-function recGo(rid,pushHist){if(!S.records.has(rid))return;if(pushHist)R.hist.push(R.rid);R.rid=rid;renderRecord(true);}
+function recGo(rid,pushHist){if(!S.records.has(rid))return;if(pushHist)R.hist.push(R.rid);R.rid=rid;renderRecord(true);
+  // keep the grid's selected row in step with the record on show
+  if(U.active&&curView()?.type==='grid'&&G.recs?.some(r=>r.id===rid))setActive(rid,U.active.fid,true);}
 function bindRecord(m){
   const el=m.el;
   const ctx=e=>{const b=e.target.closest('.rf[data-fid]');if(!b)return null;const fid=b.dataset.fid;const rid=R.rid;return {b,fid,f:FIELDS.get(fid),get:()=>val(S.records.get(rid),FIELDS.get(fid)),set:v=>setCell(rid,fid,v)};};
@@ -240,25 +301,24 @@ function bindRecord(m){
   });
   el.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&e.target.matches('input[data-in]')){e.preventDefault();e.target.blur();return;}
-    if(e.key==='Enter'&&!e.shiftKey&&e.target.matches('.cm-in textarea')){e.preventDefault();$('.cm-in',el).requestSubmit();return;}
     if((e.key==='Enter'||e.key===' ')&&e.target.matches('.rf-box,.lcard')){e.preventDefault();e.target.click();return;}
     if(!e.target.matches('input,textarea,[contenteditable]')&&!POP){
       if(e.key==='ArrowDown'||e.key==='j'){const b=$('[data-act=rec-next]',el);if(b&&!b.disabled){e.preventDefault();b.click();}}
       if(e.key==='ArrowUp'||e.key==='k'){const b=$('[data-act=rec-prev]',el);if(b&&!b.disabled){e.preventDefault();b.click();}}
     }
   });
-  el.addEventListener('input',e=>{if(e.target.matches('.cm-in textarea')){e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px';}});
-  el.addEventListener('submit',e=>{
-    if(!e.target.matches('.cm-in'))return;e.preventDefault();const ta=$('textarea',e.target);const text=ta.value.trim();if(!text||!guard())return;
-    put('comments',uid('com'),{r:R.rid,text:text.slice(0,4000),at:nowIso(),by:ME||'local'});ta.value='';ta.style.height='';
+  el.addEventListener('pointerdown',e=>{
+    const g=e.target.closest('.rf-drag');if(!g||e.button!==0||!S.canWrite)return;
+    const row=g.closest('.rf'),box=row.parentNode;
+    listDrag(e,row,box,'.rf[data-fid]:not(.prim)',to=>{if(to!=null)recReorder(box,row.dataset.fid);});
   });
   el.addEventListener('click',async e=>{
     const a=e.target.closest('[data-act]')?.dataset.act;const rec=S.records.get(R.rid);
     switch(a){
       case 'rec-close':closeModal(m);return;
+      case 'rec-layout':setRecLayout(REC_LAYOUT==='side'?'center':'side');return;
       case 'rec-prev':case 'rec-next':{const i=R.list.indexOf(R.rid);const n=R.list[i+(a==='rec-next'?1:-1)];if(n){R.hist=[];recGo(n);}return;}
       case 'rec-back':{const p=R.hist.pop();if(p)recGo(p);return;}
-      case 'rec-cm':U.showComments=!U.showComments;el.classList.toggle('show-cm',U.showComments);if(U.showComments)setTimeout(()=>$('.cm-in textarea',el)?.focus(),0);return;
       case 'rec-more':{const b=e.target.closest('[data-act]');togglePop(b,()=>openMenu(b,[
         S.canWrite&&{icon:'copy',label:'Duplicate record',fn:()=>{const n=duplicateRecord(R.rid);if(n){R.hist=[];recGo(n.id);}}},
         {icon:'clipboard-list',label:'Copy record as text',fn:()=>copyRecordText(R.rid)},
@@ -268,7 +328,6 @@ function bindRecord(m){
       case 'rec-link':copyRecordLink(R.rid);return;
       case 'rec-addfield':{const b=e.target.closest('[data-act]');const rec=S.records.get(R.rid);if(rec)openFieldEditor(b,{tableId:rec.t});return;}
       case 'toggle-hidden':U.showHidden=!U.showHidden;renderRecord(false);return;
-      case 'cm-del':{const id=e.target.closest('[data-cid]').dataset.cid;if(await confirmDialog({title:'Delete comment?',body:'This can’t be undone.',ok:'Delete comment',danger:true}))remove('comments',id);return;}
     }
     const c=ctx(e);if(!c?.f)return;
     if(a==='unlink'){e.stopPropagation();const id=e.target.closest('[data-rid]').dataset.rid;c.set((c.get()||[]).filter(x=>x!==id));return;}
@@ -277,6 +336,7 @@ function bindRecord(m){
     if(!S.canWrite||isComputed(c.f))return;
     if(e.target.closest('.chk')&&c.f.type==='checkbox'){c.set(!c.get());return;}
     const st=e.target.closest('[data-star]');if(st&&c.f.type==='rating'){const n=+st.dataset.star;c.set(c.get()===n?null:n);return;}
+    if(a==='people'){const bx=e.target.closest('.rf-box');togglePop(bx,()=>openUserPicker(bx,c.get,c.set));return;}
     if(a==='choose'){const bx=e.target.closest('.rf-box');togglePop(bx,()=>openChoicePicker(bx,c.fid,c.get,c.set));return;}
     if(a==='link'){openLinkPicker(c.fid,()=>c.get()||[],c.set);return;}
     const rm=e.target.closest('[data-att-rm]');if(rm){c.set((c.get()||[]).filter((_,i)=>i!==+rm.dataset.attRm));return;}

@@ -95,7 +95,7 @@ function bindKanban(root){
     if(a==='add-stack'){const n=await promptDialog({title:'New stack',placeholder:'Option name',ok:'Add stack'});if(n&&n.trim())ensureChoices(v.kanbanField,[n.trim()]);return;}
     if(a==='stack-menu'){const sid=b.closest('.kb-col').dataset.stack;togglePop(b,()=>openMenu(b,[{icon:'eye-off',label:'Hide stack',fn:()=>setStackHidden(v.id,sid,true)},...(S.canWrite&&sid?[{sep:true},...choiceItems(b,v.kanbanField,sid)]:[])]));return;}
     if(a==='kb-hidden'){togglePop(b,()=>popOneGroup(b,'kanbanField'));return;}
-    const card=e.target.closest('.card');if(card)openRecord(card.dataset.r,{list:$$('.card',root).map(c=>c.dataset.r)});
+    const card=e.target.closest('.card');if(card)openRecord(card.dataset.r,{list:visibleOrder()});
   });
   root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.card'))openRecord(e.target.dataset.r);});
 }
@@ -124,7 +124,7 @@ function choiceItems(anchor,fid,cid){
 const GA={};
 VIEWS.gallery={
   mount(el){el.innerHTML='<div class="gal"><div class="gal-grid"></div></div>';GA.root=el.firstChild;GA.grid=$('.gal-grid',el);
-    GA.root.addEventListener('click',e=>{const t=curTable();if(e.target.closest('[data-act=add-rec]')){const r=createRecord(t.id);if(r)openRecord(r.id,{focusPrimary:true});return;}const c=e.target.closest('.card');if(c)openRecord(c.dataset.r,{list:$$('.card',GA.root).map(x=>x.dataset.r)});});
+    GA.root.addEventListener('click',e=>{const t=curTable();if(e.target.closest('[data-act=add-rec]')){const r=createRecord(t.id);if(r)openRecord(r.id,{focusPrimary:true});return;}const c=e.target.closest('.card');if(c)openRecord(c.dataset.r,{list:visibleOrder()});});
     GA.root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.card'))openRecord(e.target.dataset.r);});},
   render(el,v,t){
     const recs=viewRecords(v);const fs=visibleFields(v,t).slice(1).filter(x=>x.id!==v.coverField);
@@ -215,7 +215,7 @@ function bindCalendar(root){
     if(a==='side'){st.side=!st.side;scheduleRender();return;}
     if(a==='add-day'){const k=b.closest('[data-day]').dataset.day;const f=FIELDS.get(v.dateField);if(isComputed(f)){toast('This date field is computed, so new records can’t be placed on a day.');return;}const cells={[f.id]:dateValue(f,parseDate(k))};const ef=FIELDS.get(v.endField);if(ef&&!isComputed(ef))cells[ef.id]=dateValue(ef,parseDate(k));const r=createRecord(t.id,cells);if(r)openRecord(r.id,{focusPrimary:true});return;}
     if(a==='more'){const k=b.closest('[data-day]').dataset.day;const evs=CA.map.get(k)||[];const el=openPop(b,`<div class="pop-pad" style="width:260px"><div class="pop-t">${esc(fmtDate(k,{dateFormat:'friendly'}))}</div><div style="display:flex;flex-direction:column;gap:4px">${evs.map(x=>calEv(x,v)).join('')}</div></div>`);el.addEventListener('click',ev=>{const c=ev.target.closest('.cal-ev');if(c){closePop();openRecord(c.dataset.r);}});return;}
-    const ev=e.target.closest('.cal-ev');if(ev)openRecord(ev.dataset.r,{list:[...new Set($$('.cal-grid .cal-ev',root).map(x=>x.dataset.r))]});
+    const ev=e.target.closest('.cal-ev');if(ev)openRecord(ev.dataset.r,{list:visibleOrder()});
   });
   root.addEventListener('change',e=>{if(e.target.matches('[data-calpick]')&&e.target.value)updateView(curView().id,{dateField:e.target.value});});
   pointerDrag(root,{item:'.cal-ev',target:'.cal-d',onDrop:(ev,d)=>calDrop(ev.dataset.r,d.dataset.day,ev.closest('.cal-grid .cal-d')?.dataset.day)});
@@ -300,7 +300,7 @@ function bindTimeline(){
     const g=e.target.closest('.tl-grp');if(g){const k=v.id+'tl'+g.dataset.gk;U.collapsed.has(k)?U.collapsed.delete(k):U.collapsed.add(k);scheduleRender();return;}
     if(TL.justDragged){TL.justDragged=false;return;}
     const lbl=e.target.closest('.tl-lbl');const row=e.target.closest('.tl-row[data-r]');
-    if(lbl&&row){openRecord(row.dataset.r,{list:$$('.tl-row[data-r]',TL.cv).map(x=>x.dataset.r)});return;}
+    if(lbl&&row){openRecord(row.dataset.r,{list:visibleOrder()});return;}
     const bar=e.target.closest('.tl-bar-r');if(bar){openRecord(bar.dataset.r);return;}
     const track=e.target.closest('.tl-track');
     if(track&&row&&S.canWrite&&!TL.spans.has(row.dataset.r)&&!isComputed(TL.sf)){

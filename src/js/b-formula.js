@@ -79,6 +79,7 @@ function fval(rec,f){
     case 'lookup':{const t=terminal(f);return (v||[]).map(x=>isDateType(t)?parseDate(x):(t.type==='singleSelect'||t.type==='multipleSelect'||t.type==='link'||t.type==='attachment')?dispScalar(x,t):x);}
     case 'date':case 'createdTime':case 'lastModifiedTime':return parseDate(v);
     case 'attachment':return (v||[]).map(a=>a.name);
+    case 'user':return (v||[]).map(personName);
     case 'checkbox':return !!v;
     default:return v;
   }

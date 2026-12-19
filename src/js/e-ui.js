@@ -81,12 +81,14 @@ function closeModal(m){
   MODALS.splice(i,1);m.wrap.remove();m.onClose?.();
   scheduleRender();
 }
+// a choice dialog takes focus itself (no ring drawn on a button nobody tabbed to); Enter picks its main button
+function dialogKeys(m){m.el.tabIndex=-1;m.el.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.target.matches('button,input,textarea')){e.preventDefault();$('.dlg-f .btn:not(.ghost)',m.el)?.click();}});setTimeout(()=>m.el.focus(),0);}
 function confirmDialog({title,body='',ok='OK',danger=false}){
   return new Promise(res=>{
     let done=false;
     const m=openModal(`<div class="dlg"><h3>${esc(title)}</h3>${body?`<p>${esc(body)}</p>`:''}<div class="dlg-f"><button class="btn ghost" data-a="no">Cancel</button><button class="btn ${danger?'danger':'pri'}" data-a="yes">${esc(ok)}</button></div></div>`,{cls:'m-sm',onClose:()=>{if(!done)res(false);}});
     m.el.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;done=true;closeModal(m);res(a==='yes');});
-    setTimeout(()=>$('[data-a=yes]',m.el)?.focus(),0);
+    dialogKeys(m);
   });
 }
 function promptDialog({title,value='',ok='Save',placeholder=''}){
@@ -133,6 +135,28 @@ function banner(msg){
 
 // ===== Cell rendering =====
 const pill=c=>`<span class="pill c-${esc(c.color||'gray')}">${esc(c.name)}</span>`;
+// ===== People (User field) =====
+// a User field stores only ids; names and photos are looked up for whoever is viewing, each time they're drawn
+const PEOPLE=new Map(),PEOPLE_ASKED=new Set();let PEOPLE_T=0;
+function keepPerson(p){if(p?.id)PEOPLE.set(p.id,{id:p.id,name:p.name||'',color:p.color||'#8e8e93',isMe:!!p.isMe});}
+function person(id){
+  const p=PEOPLE.get(id);if(p)return p;
+  if(USER&&!PEOPLE_ASKED.has(id)){PEOPLE_ASKED.add(id);if(!PEOPLE_T)PEOPLE_T=setTimeout(resolvePeople,0);}
+  return null;
+}
+async function resolvePeople(){
+  PEOPLE_T=0;const ids=[...PEOPLE_ASKED].filter(id=>!PEOPLE.has(id));if(!ids.length||!USER)return;
+  let ps={};try{ps=await USER.profiles(ids)||{};}catch{}
+  for(const id of ids)keepPerson(ps[id]||{id});
+  scheduleRender();VIEWS.grid?.repaint?.();
+}
+const personName=id=>person(id)?.name||'Someone';
+// initials on the person's colour (no photos)
+function avatar(id,size=20){const p=person(id);
+  const col=/^(#[0-9a-f]{3,8}|(rgb|hsl|oklch)a?\([\d\s.,%/a-z-]+\))$/i.test(p?.color||'')?p.color:'#8e8e93';
+  const ini=p?.name?p.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase():'';
+  return `<span class="uav" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.42)}px;background:${col}">${esc(ini)}</span>`;}
+const uchip=id=>`<span class="uchip" title="${esc(personName(id))}">${avatar(id)}<span class="uchip-n">${esc(personName(id))}</span></span>`;
 const lchip=id=>`<span class="lchip" data-rid="${esc(id)}">${esc(primaryText(S.records.get(id)))}</span>`;
 function ratingHTML(v,max=5,interactive=true){let h='<span class="stars">';for(let i=1;i<=max;i++)h+=`<span ${interactive?`data-star="${i}"`:''} class="${i<=(v||0)?'on':''}">${i<=(v||0)?STAR_F:ic('star')}</span>`;return h+'</span>';}
 function attExt(a){return (String(a?.name||'').split('.').pop()||'file').slice(0,4);}
@@ -198,6 +222,7 @@ function cellHTML(rec,f,mode){
     case 'date':case 'createdTime':case 'lastModifiedTime':return isEmptyV(v)?'':`<span class="tx">${esc(fmtDate(v,o))}</span>`;
     case 'rating':return mode==='group'&&!v?'':ratingHTML(v,o.max||5,mode==='grid'||mode==='expanded');
     case 'link':return (v||[]).map(lchip).join('');
+    case 'user':return (v||[]).map(uchip).join('');
     case 'attachment':return isEmptyV(v)?'':attHTML(v);
     case 'lookup':{const t=terminal(f);if(!v?.length)return '';if(t.type==='singleSelect'||t.type==='multipleSelect')return v.map(id=>choiceOf(t,id)).filter(Boolean).map(pill).join('');if(t.type==='link')return v.map(lchip).join('');if(t.type==='attachment')return attHTML(v);return v.map(x=>{const s=dispScalar(x,t);return s===''?'':`<span class="lkp">${esc(s)}</span>`;}).join('');}
     case 'count':case 'autoNumber':return v==null?'':`<span class="num">${esc(String(v))}</span>`;
@@ -236,6 +261,7 @@ function parseInput(text,f,{create=false}={}){
       return n;
     }
     case 'checkbox':return /^(true|yes|y|1|checked|x|✓|✔|on)$/i.test(tr);
+    case 'user':{if(tr==='')return [];const ids=[];for(const n of tr.split(/\s*,\s*/).filter(Boolean)){const p=[...PEOPLE.values()].find(x=>x.name&&x.name.toLowerCase()===n.toLowerCase());if(p)ids.push(p.id);}return ids.length?[...new Set(ids)]:undefined;}
     case 'singleSelect':{if(tr==='')return null;const c=(f.options?.choices||[]).find(x=>x.name.toLowerCase()===tr.toLowerCase());if(c)return c.id;return create?ensureChoices(f.id,[tr])[0]:undefined;}
     case 'multipleSelect':{if(tr==='')return [];const names=tr.split(/\s*,\s*/).filter(Boolean);const ids=[];const missing=[];for(const n of names){const c=(f.options?.choices||[]).find(x=>x.name.toLowerCase()===n.toLowerCase());if(c)ids.push(c.id);else missing.push(n);}if(missing.length&&create)ids.push(...ensureChoices(f.id,missing));return [...new Set(ids)];}
     case 'date':{if(tr==='')return null;const d=parseLooseDate(tr);if(!d)return undefined;return f.options?.includeTime?ymdhm(d):ymd(d);}
@@ -263,16 +289,29 @@ function listDrag(e,row,box,sel,onDone){
   const gap=document.createElement('div');gap.className='list-gap';gap.style.height=r.height+'px';
   const items=()=>[...box.querySelectorAll(sel)].filter(x=>x!==row);
   const slide=fn=>{const it=items();const b=new Map(it.map(x=>[x,x.getBoundingClientRect().top]));fn();for(const x of it){const d=b.get(x)-x.getBoundingClientRect().top;if(d)x.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:140,easing:'cubic-bezier(.2,.7,.3,1)'});}};
-  let on=false;const x0=e.clientX,y0=e.clientY;
-  const begin=()=>{on=true;document.body.appendChild(g);box.insertBefore(gap,row);row.classList.add('ldragging');document.body.classList.add('is-dragging');};
-  const move=ev=>{
-    if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<4)return;begin();}
-    g.style.left=(ev.clientX-dx)+'px';g.style.top=(ev.clientY-dy)+'px';
+  let on=false,last=null,raf=0;const x0=e.clientX,y0=e.clientY;
+  // the list's scrolling container scrolls on its own while the pointer is near (or past) its top or bottom edge
+  let sc=box;while(sc&&sc!==document.body){const o=getComputedStyle(sc).overflowY;if((o==='auto'||o==='scroll')&&sc.scrollHeight>sc.clientHeight)break;sc=sc.parentElement;}
+  if(sc===document.body)sc=null;
+  const place=ev=>{
     const it=items();const before=it.find(x=>{const b=x.getBoundingClientRect();return ev.clientY<b.top+b.height/2;});
     const ref=before||it[it.length-1]?.nextSibling||null;
     if(gap.nextSibling!==ref&&gap!==ref)slide(()=>box.insertBefore(gap,ref));
   };
+  const tick=()=>{raf=0;if(!on||!sc||!last)return;
+    const b=sc.getBoundingClientRect(),E=56,y=last.clientY;
+    const d=y<b.top+E?-Math.min(1,(b.top+E-y)/E):y>b.bottom-E?Math.min(1,(y-(b.bottom-E))/E):0;
+    if(!d)return;const top=sc.scrollTop;sc.scrollTop+=d*16;if(sc.scrollTop!==top)place(last);raf=requestAnimationFrame(tick);};
+  const begin=()=>{on=true;document.body.appendChild(g);box.insertBefore(gap,row);row.classList.add('ldragging');document.body.classList.add('is-dragging');};
+  const move=ev=>{
+    if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<4)return;begin();}
+    last=ev;g.style.left=(ev.clientX-dx)+'px';
+    // the ghost stays inside the scrolling list rather than floating over headers around it
+    let gy=ev.clientY-dy;if(sc){const b=sc.getBoundingClientRect();gy=Math.max(b.top,Math.min(b.bottom-r.height,gy));}g.style.top=gy+'px';
+    place(ev);if(!raf)raf=requestAnimationFrame(tick);
+  };
   const stop=drop=>{
+    if(raf)cancelAnimationFrame(raf);raf=0;
     removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',cancel);removeEventListener('keydown',esc,true);
     if(!on){onDone(null);return;}
     g.remove();row.classList.remove('ldragging');document.body.classList.remove('is-dragging');
