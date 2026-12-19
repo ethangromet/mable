@@ -9,7 +9,7 @@
   --ink:light-dark(#1d1f23,#e8e9ec);--ink2:light-dark(#5a5e66,#b5b9c2);--ink3:light-dark(#8b9099,#8b909a);
   --line:light-dark(#e9ecf1,#34363b);--line2:light-dark(#d8dce3,#45484f);--grid:light-dark(#edf0f4,#303237);
   --acc:#166ee1;--acc2:light-dark(#e6f0fd,#1c2b44);--selrow:light-dark(#eef5ff,#1d2838);--hovrow:light-dark(#f9fafc,#232428);
-  --app:light-dark(#f6f8fc,#141517);
+  --app:var(--bg);
   --base:#1d5fd1;--danger:#d92d20;--ok:#1f9d55;
   --canvas:light-dark(#ffffff,#1b1c1f);
   --shadow:0 0 0 1px light-dark(rgba(15,20,30,.08),rgba(0,0,0,.5)),0 8px 28px light-dark(rgba(15,20,30,.16),rgba(0,0,0,.5));
@@ -116,10 +116,10 @@ svg.ic{width:1em;height:1em}
 #selbar button{height:26px;padding:0 9px;border-radius:5px;background:var(--bg3)}
 #selbar button:hover{background:var(--hover2)}
 #selbar .danger{color:var(--danger)}
-.main{flex:1;min-height:0;display:flex;position:relative;gap:6px;padding:0 10px 10px}
-.panel{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:var(--bg);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px light-dark(rgba(20,20,15,.06),rgba(255,255,255,.06)),0 1px 2px light-dark(rgba(20,20,15,.04),rgba(0,0,0,.3)),0 8px 24px -12px light-dark(rgba(20,20,15,.08),rgba(0,0,0,.4))}
+.main{flex:1;min-height:0;display:flex;position:relative;border-top:1px solid var(--line)}
+.panel{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:var(--bg)}
 .panel .view{flex:1;min-height:0}
-.side{width:248px;flex:none;display:none;flex-direction:column;background:var(--app);min-height:0}
+.side{width:248px;flex:none;display:none;flex-direction:column;background:var(--app);min-height:0;border-right:1px solid var(--line)}
 body.side-open .side{display:flex}
 .side-top{padding:10px 8px 0}.side-top:empty{display:none}
 .side-search{display:flex;align-items:center;gap:8px;margin:2px 8px 6px;height:34px;padding:0 8px;color:var(--ink3)}
@@ -732,7 +732,6 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 .lp-i .lcard-b{min-width:0}
 
 @media (max-width:900px){
-  .main{padding:0 6px 6px}
   .side{position:absolute;left:6px;top:0;bottom:6px;z-index:50;box-shadow:var(--shadow);border-radius:12px;background:var(--bg)}
   .cal-side{position:absolute;right:0;top:0;bottom:0;z-index:5;box-shadow:var(--shadow)}
 }
