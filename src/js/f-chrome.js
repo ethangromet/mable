@@ -7,7 +7,7 @@ function setHTML(el,html){if(el&&el._h!==html){el._h=html;el.innerHTML=html;}}
 function recall(key){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{return {};}}
 function remember(key,id,v){const m=recall(key);m[id]=v;try{localStorage.setItem(key,JSON.stringify(m));}catch{}}
 // open a record from a #view/record link, with the view's records for the up/down arrows
-function openLinkedRecord(rid){let list=null;try{const v=S.views.get(U.viewId);if(v&&S.records.get(rid)?.t===v.tableId)list=viewRecords(v).map(r=>r.id);}catch(e){console.warn(e);}openRecord(rid,{list:list&&list.includes(rid)?list:null});}
+function openLinkedRecord(rid){let list=null;try{const v=S.views.get(U.viewId);if(v&&S.records.get(rid)?.t===v.tableId)list=visibleOrder();}catch(e){console.warn(e);}openRecord(rid,{list:list&&list.includes(rid)?list:null});}
 function setHash(h){try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);}catch{}}
 let LAST_BASE=null;
 function ensureRoute(){
@@ -57,7 +57,8 @@ let THEME=(()=>{try{const t=localStorage.getItem('tc-theme');return THEME_IC[t]?
 function applyTheme(){const r=document.documentElement;if(THEME==='system')delete r.dataset.theme;else r.dataset.theme=THEME;}
 function setTheme(t){THEME=t;try{localStorage.setItem('tc-theme',t);}catch{}applyTheme();scheduleRender();VIEWS.grid?.repaint?.();}
 function themeMenu(anchor){
-  openMenu(anchor,[{head:'Appearance'},...[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>({icon:THEME_IC[k],label:l,checked:THEME===k,fn:()=>setTheme(k)}))],{align:'right'});
+  openMenu(anchor,[{head:'Appearance'},...[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>({icon:THEME_IC[k],label:l,checked:THEME===k,fn:()=>setTheme(k)})),{sep:true},{head:'Open records as'},
+    ...[['center','Centered pop-up','app-window'],['side','Side panel','panel-right']].map(([k,l,i])=>({icon:i,label:l,checked:REC_LAYOUT===k,fn:()=>setRecLayout(k)}))],{align:'right'});
 }
 applyTheme();
 function sizeRen(inp){inp.style.width=`calc(${Math.max(inp.value.length,4)}ch + 22px)`;}
@@ -83,7 +84,7 @@ function renderSide(){
   const vs=viewsOf(t.id).filter(v=>!q||v.name.toLowerCase().includes(q));
   const cur=curView();
   const list=(cur?.tmp?[cur]:[]).concat(vs);
-  setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic" style="color:${VT[v.type]?.color}">${ic(VT[v.type]?.icon||'sheet')}</span>${U.renaming===v.id?`<input class="side-ren" value="${esc(v.name)}" aria-label="View name" data-vid="${esc(v.id)}">`:`<span class="side-vn">${esc(v.name)}</span>`}${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('ellipsis')}</button>`:''}${S.canWrite&&!v.tmp&&!q?`<span class="side-drag" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
+  setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic">${ic(VT[v.type]?.icon||'sheet')}</span>${U.renaming===v.id?`<input class="side-ren" value="${esc(v.name)}" aria-label="View name" data-vid="${esc(v.id)}">`:`<span class="side-vn">${esc(v.name)}</span>`}${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('ellipsis')}</button>`:''}${S.canWrite&&!v.tmp&&!q?`<span class="side-drag" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
   setHTML($('.side-top',el),S.canWrite?`<button class="side-new" data-act="create-view">${ic('plus')}<span>Create new…</span></button>`:'');
   const ren=$('.side-ren',el);if(ren&&!ren._f){ren._f=true;ren.focus();ren.select();}
 }
@@ -106,7 +107,7 @@ function renderBar(){
     case 'calendar':tools.push(tbBtn('calset','calendar','Date settings'),filterBtn(v),colorBtn(v));break;
     case 'timeline':tools.push(tbBtn('tlset','sliders-horizontal','Timeline settings'),tbBtn('bars','eye-off','Customize bars'),filterBtn(v),oneGroupBtn('tlgroup',FIELDS.get(v.groupField),'Group','Grouped by'),sortBtn(v),colorBtn(v));break;
   }
-  setHTML($('#vbar-l'),`<button class="tb tb-ic${U.side?' on':''}" data-act="toggle-side" aria-label="Views sidebar" title="Views sidebar">${ic('list')}</button><button class="tb tb-view" data-act="view-menu-bar"><span class="vt-ic" style="color:${vt.color}">${ic(vt.icon)}</span><span class="tb-vn">${esc(v.name)}</span>${ic('chevron-down')}</button><span class="vb-sp"></span>${tools.join('')}`);
+  setHTML($('#vbar-l'),`<button class="tb tb-ic${U.side?' on':''}" data-act="toggle-side" aria-label="Views sidebar" title="Views sidebar">${ic('list')}</button><button class="tb tb-view" data-act="view-menu-bar"><span class="vt-ic">${ic(vt.icon)}</span><span class="tb-vn">${esc(v.name)}</span>${ic('chevron-down')}</button><span class="vb-sp"></span>${tools.join('')}`);
   const n=[...U.sel].filter(id=>S.records.has(id)).length;
   setHTML($('#selbar'),n?`<span>${n} selected</span>${S.canWrite?`<button class="danger" data-act="del-sel">Delete</button>`:''}<button data-act="clear-sel">Clear</button>`:'');
 }
@@ -233,7 +234,7 @@ function bindChrome(){
   side.addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');
     if(a?.dataset.act==='view-menu'){e.stopPropagation();togglePop(a,()=>viewMenu(a,a.closest('[data-vid]').dataset.vid));return;}
-    if(a?.dataset.act==='create-view'){togglePop(a,()=>openMenu(a,Object.entries(VT).map(([k,x])=>({icon:x.icon,color:x.color,label:x.label,fn:()=>addView(U.tableId,k)})),{align:'flyout'}));return;}
+    if(a?.dataset.act==='create-view'){togglePop(a,()=>openMenu(a,Object.entries(VT).map(([k,x])=>({icon:x.icon,label:x.label,fn:()=>addView(U.tableId,k)})),{align:'flyout'}));return;}
     if(e.target.closest('.side-ren,.side-drag'))return;
     const row=e.target.closest('[data-vid]');if(row)go(row.dataset.vid);
   });

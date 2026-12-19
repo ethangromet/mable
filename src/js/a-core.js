@@ -75,6 +75,7 @@ const FT={
   link:{label:'Link to another record',icon:'square-arrow-up-right',desc:'Link to records in another table.'},
   text:{label:'Single line text',icon:'case-sensitive',desc:'A single line of text.'},
   longText:{label:'Long text',icon:'text',desc:'A long text field that can span several lines.'},
+  user:{label:'User',icon:'circle-user',desc:'People this base is shared with.'},
   attachment:{label:'Attachment',icon:'file',desc:'Images, documents or other files.'},
   checkbox:{label:'Checkbox',icon:'square-check',desc:'Check or uncheck to show status.'},
   multipleSelect:{label:'Multiple select',icon:'list-checks',desc:'Pick one or more options from a list.'},
@@ -105,11 +106,11 @@ function logoSVG(cls='tm-logo'){const id='lm'+(++LOGO_N);return `<svg class="${c
 // mark plus the "Mable" wordmark, as drawn in the brand file
 function lockupSVG(){const id='lm'+(++LOGO_N);return `<svg class="tm-lockup" viewBox="0 0.02 90 20" role="img" aria-label="${BRAND}">${MARK(id)}<path d="M83.9221 17.328C82.6421 17.328 81.5301 17.056 80.5861 16.512C79.6421 15.952 78.9141 15.168 78.4021 14.16C77.8901 13.152 77.6341 11.976 77.6341 10.632C77.6341 9.288 77.8901 8.12 78.4021 7.128C78.9141 6.12 79.6341 5.336 80.5621 4.776C81.5061 4.216 82.6021 3.936 83.8501 3.936C85.0661 3.936 86.1301 4.208 87.0421 4.752C87.9701 5.296 88.6821 6.08 89.1781 7.104C89.6741 8.128 89.9221 9.36 89.9221 10.8V11.496H80.8261C80.8901 12.616 81.1941 13.464 81.7381 14.04C82.2981 14.6 83.0341 14.88 83.9461 14.88C84.6341 14.88 85.2021 14.728 85.6501 14.424C86.1141 14.104 86.4341 13.664 86.6101 13.104L89.7541 13.296C89.4021 14.544 88.7061 15.528 87.6661 16.248C86.6421 16.968 85.3941 17.328 83.9221 17.328ZM80.8261 9.432H86.7541C86.6901 8.392 86.3941 7.624 85.8661 7.128C85.3381 6.616 84.6661 6.36 83.8501 6.36C83.0341 6.36 82.3541 6.624 81.8101 7.152C81.2821 7.68 80.9541 8.44 80.8261 9.432ZM75.2326 17.04C74.3046 17.04 73.5606 16.8 73.0006 16.32C72.4406 15.84 72.1606 15.072 72.1606 14.016V0H75.2326V13.704C75.2326 14.024 75.3126 14.264 75.4726 14.424C75.6486 14.584 75.8886 14.664 76.1926 14.664H77.1286V17.04H75.2326ZM64.9796 17.328C64.0836 17.328 63.2996 17.136 62.6276 16.752C61.9716 16.368 61.4596 15.832 61.0916 15.144L61.0196 17.04H58.0916V0H61.1636V6.048C61.5156 5.456 62.0196 4.96 62.6756 4.56C63.3316 4.144 64.0996 3.936 64.9796 3.936C66.0836 3.936 67.0356 4.216 67.8356 4.776C68.6516 5.32 69.2756 6.096 69.7076 7.104C70.1556 8.096 70.3796 9.272 70.3796 10.632C70.3796 11.992 70.1556 13.176 69.7076 14.184C69.2756 15.176 68.6516 15.952 67.8356 16.512C67.0356 17.056 66.0836 17.328 64.9796 17.328ZM64.2836 14.832C65.1636 14.832 65.8676 14.464 66.3956 13.728C66.9236 12.976 67.1876 11.944 67.1876 10.632C67.1876 9.304 66.9236 8.272 66.3956 7.536C65.8836 6.8 65.1876 6.432 64.3076 6.432C63.6516 6.432 63.0836 6.6 62.6036 6.936C62.1396 7.256 61.7796 7.728 61.5236 8.352C61.2836 8.976 61.1636 9.736 61.1636 10.632C61.1636 11.496 61.2836 12.248 61.5236 12.888C61.7796 13.512 62.1396 13.992 62.6036 14.328C63.0676 14.664 63.6276 14.832 64.2836 14.832ZM48.7972 17.328C47.4532 17.328 46.3732 17.024 45.5572 16.416C44.7412 15.792 44.3332 14.928 44.3332 13.824C44.3332 12.72 44.6772 11.856 45.3652 11.232C46.0532 10.608 47.1012 10.16 48.5092 9.888L52.7572 9.048C52.7572 8.136 52.5492 7.456 52.1332 7.008C51.7172 6.544 51.1012 6.312 50.2852 6.312C49.5492 6.312 48.9652 6.488 48.5332 6.84C48.1172 7.176 47.8292 7.664 47.6692 8.304L44.5492 8.16C44.8052 6.8 45.4292 5.76 46.4212 5.04C47.4132 4.304 48.7012 3.936 50.2852 3.936C52.1092 3.936 53.4852 4.4 54.4132 5.328C55.3572 6.24 55.8292 7.552 55.8292 9.264V13.92C55.8292 14.256 55.8852 14.488 55.9972 14.616C56.1252 14.744 56.3092 14.808 56.5492 14.808H56.9572V17.04C56.8612 17.072 56.7012 17.096 56.4772 17.112C56.2692 17.128 56.0532 17.136 55.8292 17.136C55.3012 17.136 54.8292 17.056 54.4132 16.896C53.9972 16.72 53.6772 16.424 53.4532 16.008C53.2292 15.576 53.1172 14.992 53.1172 14.256L53.3812 14.448C53.2532 15.008 52.9732 15.512 52.5412 15.96C52.1252 16.392 51.5972 16.728 50.9572 16.968C50.3172 17.208 49.5972 17.328 48.7972 17.328ZM49.4212 15.096C50.1092 15.096 50.7012 14.96 51.1972 14.688C51.6932 14.416 52.0772 14.04 52.3492 13.56C52.6212 13.08 52.7572 12.512 52.7572 11.856V11.136L49.4452 11.808C48.7572 11.952 48.2612 12.168 47.9572 12.456C47.6692 12.728 47.5252 13.088 47.5252 13.536C47.5252 14.032 47.6852 14.416 48.0052 14.688C48.3412 14.96 48.8132 15.096 49.4212 15.096ZM24.68 17.04V4.224H27.464L27.56 7.368L27.272 7.224C27.416 6.536 27.664 5.952 28.016 5.472C28.384 4.976 28.824 4.6 29.336 4.344C29.864 4.072 30.44 3.936 31.064 3.936C32.152 3.936 33.032 4.248 33.704 4.872C34.376 5.48 34.8 6.32 34.976 7.392H34.568C34.712 6.64 34.96 6.016 35.312 5.52C35.664 5.008 36.104 4.616 36.632 4.344C37.176 4.072 37.784 3.936 38.456 3.936C39.336 3.936 40.096 4.12801 40.736 4.512C41.376 4.88 41.864 5.424 42.2 6.144C42.552 6.864 42.728 7.752 42.728 8.808V17.04H39.656V9.6C39.656 8.544 39.472 7.752 39.104 7.224C38.752 6.696 38.208 6.432 37.472 6.432C36.976 6.432 36.552 6.56 36.2 6.816C35.848 7.072 35.576 7.448 35.384 7.944C35.208 8.424 35.12 9.00801 35.12 9.696V17.04H32.264V9.696C32.264 8.64001 32.104 7.83201 31.784 7.27201C31.464 6.712 30.912 6.432 30.128 6.432C29.632 6.432 29.208 6.56 28.856 6.816C28.52 7.072 28.248 7.448 28.04 7.944C27.848 8.424 27.752 9.00801 27.752 9.696V17.04H24.68Z" fill="currentColor"/></svg>`;}
 const VT={
-  grid:{label:'Grid',icon:'sheet',color:'#166ee1'},
-  kanban:{label:'Kanban',icon:'square-kanban',color:'#048a0e'},
-  calendar:{label:'Calendar',icon:'calendar',color:'#d54401'},
-  timeline:{label:'Timeline',icon:'chart-gantt',color:'#dc043b'},
-  gallery:{label:'Gallery',icon:'layout-grid',color:'#7c37ef'},
+  grid:{label:'Grid',icon:'sheet'},
+  kanban:{label:'Kanban',icon:'square-kanban'},
+  calendar:{label:'Calendar',icon:'calendar'},
+  timeline:{label:'Timeline',icon:'chart-gantt'},
+  gallery:{label:'Gallery',icon:'layout-grid'},
 };
 function defaultOptions(type){
   switch(type){
@@ -131,7 +132,7 @@ function defaultOptions(type){
 
 // ===== State =====
 const S={tables:new Map(),views:new Map(),records:new Map(),comments:new Map(),meta:new Map(),byTable:new Map(),mode:'loading',canWrite:true,loaded:false};
-const U={baseId:null,home:false,tableId:null,viewId:null,side:innerWidth>900,search:'',viewQ:'',active:null,sel:new Set(),collapsed:new Set(),pinned:new Set(),undo:[],redo:[],cal:{},tl:{},showHidden:false,showComments:innerWidth>1100};
+const U={baseId:null,home:false,tableId:null,viewId:null,side:innerWidth>900,search:'',viewQ:'',active:null,sel:new Set(),collapsed:new Set(),pinned:new Set(),undo:[],redo:[],cal:{},tl:{},showHidden:false};
 const FIELDS=new Map(),FTABLE=new Map();
 let CACHE=new Map(),KIND_CACHE=new Map(),BYT_DIRTY=true;
 function reindexFields(){FIELDS.clear();FTABLE.clear();for(const t of S.tables.values())for(const f of t.fields||[]){FIELDS.set(f.id,f);FTABLE.set(f.id,t.id);}}
@@ -230,6 +231,7 @@ function dispVal(v,f){
     case 'date':case 'createdTime':case 'lastModifiedTime':return fmtDate(v,o);
     case 'link':return (Array.isArray(v)?v:[v]).map(id=>primaryText(S.records.get(id))).join(', ');
     case 'attachment':return (v||[]).map(a=>a.name||'file').join(', ');
+    case 'user':return (Array.isArray(v)?v:[v]).map(personName).join(', ');
     case 'lookup':{const t=terminal(f);return (Array.isArray(v)?v:[v]).map(x=>dispScalar(x,t)).filter(s=>s!=='').join(', ');}
     case 'count':case 'autoNumber':return String(v);
     case 'rollup':case 'formula':return fmtComputed(v,o);
@@ -304,7 +306,7 @@ function groupKey(rec,f){
   const v=val(rec,f);if(isEmptyV(v)||isErr(v))return '';
   switch(f.type){
     case 'singleSelect':return String(v);
-    case 'multipleSelect':case 'link':return v.join(',');
+    case 'multipleSelect':case 'link':case 'user':return v.join(',');
     case 'checkbox':return v?'1':'';
     case 'date':{const d=parseDate(v);return d?ymd(d):'';}
     default:return disp(rec,f);

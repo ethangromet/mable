@@ -29,7 +29,7 @@ function gridCompute(){
       const map=new Map();for(const r of list){const k=groupKey(r,f);if(!map.has(k))map.set(k,{key:k,rep:r,recs:[]});map.get(k).recs.push(r);}
       const arr=[...map.values()].sort((a,b)=>{if(a.key==='')return -1;if(b.key==='')return 1;return cmpRecs(a.rep,b.rep,f,g.dir)||cmpText(a.key,b.key);});
       for(const gr of arr){
-        const p=path+'\u0001'+gr.key;const col=U.collapsed.has(v.id+p);const h=depth===0?44:36;
+        const p=path+'\u0001'+gr.key;const col=U.collapsed.has(v.id+p);const h=depth===0?56:48;
         items.push({k:'g',y,h,depth,f,gr,path:p,col,count:gr.recs.length});y+=h;
         const pr={...preset};if(!isComputed(f)&&f.type!=='attachment')pr[f.id]=gr.key===''?null:clone(raw(gr.rep,f));
         if(!col){if(depth+1<groups.length)walk(gr.recs,depth+1,p,pr);else pushRecs(gr.recs,pr);}
@@ -148,7 +148,7 @@ function clearCells(){
   const list=rangeGrid().flat().filter(x=>!isComputed(x.f)).map(x=>({rid:x.rec.id,fid:x.f.id,value:emptyFor(x.f)}));
   if(list.length)setCells(list,list.length>1?'clear cells':'clear cell');
 }
-const emptyFor=f=>f.type==='checkbox'?false:(f.type==='link'||f.type==='multipleSelect'||f.type==='attachment')?[]:null;
+const emptyFor=f=>f.type==='checkbox'?false:(f.type==='link'||f.type==='multipleSelect'||f.type==='attachment'||f.type==='user')?[]:null;
 function startCellDrag(rid,fid){
   let moved=false;
   const mv=ev=>{
@@ -209,7 +209,7 @@ function bindMS(el){
     e.stopPropagation();const rid=el.dataset.r,fid=el.dataset.f;
     const rm=e.target.closest('[data-msrm]');
     if(rm){closePop();setCell(rid,fid,(val(S.records.get(rid),FIELDS.get(fid))||[]).filter(x=>x!==rm.dataset.msrm));return;}
-    if(e.target.closest('[data-msexp]')){closePop();openRecord(rid,{list:G.recs.map(r=>r.id)});return;}
+    if(e.target.closest('[data-msexp]')){closePop();openRecord(rid,{list:visibleOrder()});return;}
     if(el.classList.contains('g-at')){
       const f=FIELDS.get(fid);const list=()=>val(S.records.get(rid),f)||[];
       const th=e.target.closest('[data-atview]');
@@ -259,6 +259,7 @@ function beginEdit(rid,fid,init){
     case 'multipleSelect':if(msTarget()){openMSPicker(init);return;}openChoicePicker(cell,fid,get,set,init);return;
     case 'singleSelect':openChoicePicker(cell,fid,get,set,init);return;
     case 'link':openLinkPicker(fid,get,set);return;
+    case 'user':openUserPicker(cell,get,set);return;
     case 'attachment':if(msTarget()){addCellFiles(rid,fid,null);return;}openAttachPicker(cell,get,set);return;
   }
   openInlineEditor(cell,rec,f,init);
@@ -341,7 +342,7 @@ function gridDown(e){
 }
 function gridClick(e){
   const tg=e.target;const ab=tg.closest('[data-act]');const act=ab?.dataset.act;
-  if(act==='expand'){openRecord(tg.closest('.g-row').dataset.r,{list:G.recs.map(r=>r.id)});return;}
+  if(act==='expand'){openRecord(tg.closest('.g-row').dataset.r,{list:visibleOrder()});return;}
   if(act==='add-row'&&tg===ab)return; // the blank tail past the last column
   if(act==='add-row'){addRowFromGrid(G.items[+ab.dataset.i]?.preset||{});return;}
   if(act==='add-row-end'){const last=[...G.items].reverse().find(x=>x.k==='a');addRowFromGrid(last?.preset||{});return;}
@@ -370,7 +371,7 @@ function gridKey(e){
     case 'Tab':moveActive(0,e.shiftKey?-1:1);return true;
     case 'Enter':clearRange();beginEdit(rid,fid);return true;
     case 'Escape':G.rng?clearRange():clearActive();return true;
-    case ' ':openRecord(rid,{list:G.recs.map(r=>r.id)});return true;
+    case ' ':openRecord(rid,{list:visibleOrder()});return true;
     case 'Backspace':case 'Delete':clearCells();return true;
   }
   if(mod&&(e.key==='c'||e.key==='C')){copyCells();return true;}
@@ -445,13 +446,13 @@ function rowMenu(anchor,rid){
     {icon:'copy',label:`Copy ${nCells} cells`,fn:copyCells},
     S.canWrite&&{icon:'eraser',label:`Clear ${nCells} cells`,fn:clearCells},
     {sep:true},
-    {icon:'maximize-2',label:'Expand record',fn:()=>openRecord(rid,{list:G.recs?.map(r=>r.id)})},
+    {icon:'maximize-2',label:'Expand record',fn:()=>openRecord(rid,{list:visibleOrder()})},
     S.canWrite&&{sep:true},
     S.canWrite&&{icon:'trash-2',label:delIds.length>1?`Delete ${delIds.length} records`:'Delete record',danger:true,fn:()=>deleteRecords(delIds)},
   ].filter(Boolean));
   const multi=delIds.length>1;
   openMenu(anchor,[
-    {icon:'maximize-2',label:'Expand record',fn:()=>openRecord(rid,{list:G.recs?.map(r=>r.id)})},
+    {icon:'maximize-2',label:'Expand record',fn:()=>openRecord(rid,{list:visibleOrder()})},
     S.canWrite&&{icon:'arrow-up-to-line',label:'Insert record above',disabled:sorted,fn:()=>insertNear(rid,-1)},
     S.canWrite&&{icon:'arrow-down-to-line',label:'Insert record below',disabled:sorted,fn:()=>insertNear(rid,1)},
     S.canWrite&&{icon:'copy',label:'Duplicate record',fn:()=>duplicateRecord(rid)},

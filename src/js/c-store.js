@@ -45,7 +45,7 @@ function txClose(){
   U.undo.push({docs,label});if(U.undo.length>100)U.undo.shift();U.redo=[];
 }
 // a readable name for an unlabelled step, from what it changed
-const VIEW_KEY_LABEL={sorts:'sort',filters:'filter',groups:'group',hidden:'hide fields',fieldOrder:'reorder fields',widths:'resize field',colorField:'color',groupField:'group',kanbanField:'stack by',barFields:'customize bars',colorRules:'color',rowHeight:'row height',name:'rename view',order:'reorder views',summaries:'summary',kanbanField:'stack field',dateField:'date field',startField:'timeline dates',endField:'timeline dates',scale:'timeline scale',coverField:'cover field',hiddenStacks:'hide stacks'};
+const VIEW_KEY_LABEL={sorts:'sort',filters:'filter',groups:'group',hidden:'hide fields',fieldOrder:'reorder fields',recordOrder:'reorder record fields',widths:'resize field',colorField:'color',groupField:'group',kanbanField:'stack by',barFields:'customize bars',colorRules:'color',rowHeight:'row height',name:'rename view',order:'reorder views',summaries:'summary',kanbanField:'stack field',dateField:'date field',startField:'timeline dates',endField:'timeline dates',scale:'timeline scale',coverField:'cover field',hiddenStacks:'hide stacks'};
 function autoLabel(docs,cs){
   if(cs.size===1&&cs.has('views')&&docs.length===1&&docs[0].before&&docs[0].after){const ks=Object.keys(diffPatch(docs[0].before,docs[0].after));for(const k of ks)if(VIEW_KEY_LABEL[k])return VIEW_KEY_LABEL[k];return 'view change';}
   if(cs.has('tables'))return 'field change';if(cs.has('views'))return 'view change';if(cs.has('meta'))return 'base change';return 'edit';

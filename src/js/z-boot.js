@@ -13,6 +13,14 @@ document.addEventListener('keydown',e=>{
   if(mod&&!e.altKey&&k==='y'&&!typing&&!POP){e.preventDefault();redo();return;}
   if(mod&&!e.altKey&&k==='f'&&!MODALS.length&&curView()){e.preventDefault();$('.search')?.classList.add('open');$('#search-in')?.focus();return;}
   if(e.key==='?'&&!typing&&!MODALS.length&&!POP){showHelp();return;}
+  // an open record steps to the previous / next one with the arrow keys (or j / k), wherever focus is, unless you're typing
+  // (the record panel's own handler already took the key when focus was inside it)
+  if(!e.defaultPrevented&&!typing&&!POP&&!mod&&!e.altKey&&R.m&&MODALS.at(-1)===R.m){
+    // Space opens a record from the views, so it closes it too (a focused button, link card or picker keeps its own Space)
+    if(e.key===' '&&!(R.m.el.contains(tg)&&tg.closest('button,a,[role=button],[tabindex],.rf-box,.lcard'))){e.preventDefault();closeModal(R.m);return;}
+    const dir=e.key==='ArrowDown'||e.key==='j'?'next':e.key==='ArrowUp'||e.key==='k'?'prev':null;
+    if(dir){e.preventDefault();const b=$(`[data-act=rec-${dir}]`,R.m.el);if(b&&!b.disabled)b.click();return;}
+  }
   if(MODALS.length||POP||typing)return;
   if(curView()?.type==='grid'&&gridKey(e))e.preventDefault();
 });
