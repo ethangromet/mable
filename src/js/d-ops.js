@@ -93,6 +93,43 @@ function addTable(name){
   go(vid);
 }
 async function renameTable(tid){const t=S.tables.get(tid);if(!t||!guard())return;if(!U.home&&baseOf(t)===U.baseId){closePop();U.renamingTable=tid;renderTabs();return;}const n=await promptDialog({title:'Rename table',value:t.name});if(n&&n.trim()&&n!==t.name){txLabel('rename table');patch('tables',tid,{name:n.trim()});}}
+// copy a table with its fields, records and views. Every id inside the table is remapped; a link to another
+// table gets a new paired field there, so the copy's links stay two-way without touching the original's
+function duplicateTable(tid){
+  const t=S.tables.get(tid);if(!t||!guard())return;txLabel('duplicate table');
+  const ntid=uid('tbl'),idm=new Map([[tid,ntid]]);
+  for(const f of t.fields)idm.set(f.id,uid('fld'));
+  const recs=recsOf(tid).slice();for(const r of recs)idm.set(r.id,uid('rec'));
+  const re=x=>Array.isArray(x)?x.map(re):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[idm.get(k)??k,re(v)])):typeof x==='string'&&idm.has(x)?idm.get(x):x;
+  const sib=tablesSorted(),i=sib.indexOf(t),next=sib[i+1];
+  const name=uniqueName(sib.map(x=>x.name),t.name+' copy');
+  const fields=re(clone(t.fields)),invs=[],added=new Map();
+  for(const f of fields){
+    if(f.type!=='link'||!f.options?.inverseFieldId)continue;
+    const target=S.tables.get(f.options.tableId);if(!target||target.id===ntid)continue;
+    const old=FIELDS.get(f.options.inverseFieldId),list=added.get(target.id)||[];
+    const inv={id:uid('fld'),name:uniqueName([...target.fields,...list].map(x=>x.name),name),type:'link',options:{tableId:ntid,inverseFieldId:f.id,single:!!old?.options?.single}};
+    f.options.inverseFieldId=inv.id;list.push(inv);added.set(target.id,list);invs.push({fid:f.id,inv:inv.id});
+  }
+  const {id,...rest}=clone(t);
+  put('tables',ntid,{...re(rest),name,fields,order:next?((t.order||0)+(next.order||0))/2:(t.order||0)+1});
+  for(const [ttid,list] of added)setFields(ttid,[...S.tables.get(ttid).fields,...list]);
+  const ts=nowIso(),back=new Map();
+  for(const r of recs){
+    const nid=idm.get(r.id),c=re(clone(r.c||{}));
+    for(const {fid,inv} of invs){
+      const ids=(c[fid]||[]).filter(x=>S.records.has(x));c[fid]=ids;
+      for(const x of ids){const m=back.get(x)||{};(m[inv]=m[inv]||[]).push(nid);back.set(x,m);}
+    }
+    put('records',nid,{t:ntid,c,ct:ts,mt:ts,n:r.n,o:r.o});
+  }
+  for(const [rid,cells] of back)patch('records',rid,{c:cells,mt:ts});
+  let first=null;
+  for(const v of viewsOf(tid)){const {id,...vr}=clone(v);const nv=uid('viw');put('views',nv,{...re(vr),tableId:ntid});if(v.id===U.viewId||!first)first=nv;}
+  if(!first){first=uid('viw');put('views',first,{tableId:ntid,name:'Grid view',type:'grid',order:1});}
+  go(first);
+  toast(`Duplicated table “${t.name}”`,{action:'Undo',fn:undo});
+}
 async function deleteTable(tid){
   const t=S.tables.get(tid);if(!t||!guard())return;
   if(tablesSorted().length<=1){toast('A base needs at least one table.');return;}
