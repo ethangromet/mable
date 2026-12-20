@@ -13,6 +13,7 @@ let LAST_BASE=null;
 function ensureRoute(){
   const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');
   if(!U.home&&!U.viewId&&h==='home')U.home=true;
+  if(!U.home&&!U.viewId&&h==='mywork')U.mw=true;
   // a record in the address on first load opens once; later the hash only follows records opened in the app
   if(S.loaded&&!U.recRouted){U.recRouted=true;if(hr&&S.records.has(hr)&&R.rid!==hr)setTimeout(()=>openLinkedRecord(hr),0);}
   if(U.home){U.baseId=null;U.tableId=null;U.viewId=null;return;}
@@ -29,12 +30,13 @@ function ensureRoute(){
     const t=(U.tableId&&S.tables.get(U.tableId)&&baseOf(S.tables.get(U.tableId))===U.baseId&&S.tables.get(U.tableId))||tablesSorted()[0];
     if(!t){U.tableId=null;U.viewId=null;}
     else{U.tableId=t.id;const last=recall('tc-lastview')[U.baseId];U.viewId=(last&&S.views.get(last)?.tableId===t.id?last:null)||viewsOf(t.id)[0]?.id||('_tmp'+t.id);}
+    if(U.mw)U.viewId=null;
   }
   if(U.baseId!==LAST_BASE){LAST_BASE=U.baseId;if(U.baseId)remember('tc-opened',U.baseId,Date.now());}
 }
-function goHome(){U.home=true;U.viewId=null;U.tableId=null;U.active=null;U.sel.clear();closePop();setHash('home');scheduleRender();}
+function goHome(){U.home=true;U.mw=false;U.viewId=null;U.tableId=null;U.active=null;U.sel.clear();closePop();setHash('home');scheduleRender();}
 function openBase(bid){
-  if(!S.meta.has(bid))return;U.home=false;U.baseId=bid;U.tableId=null;U.viewId=null;
+  if(!S.meta.has(bid))return;U.home=false;U.mw=false;U.baseId=bid;U.tableId=null;U.viewId=null;
   const last=recall('tc-lastview')[bid];const lv=last&&S.views.get(last);
   if(lv&&baseOf(S.tables.get(lv.tableId))===bid){go(last);return;}
   const t=tablesSorted()[0];const v=t&&viewsOf(t.id)[0];
@@ -42,11 +44,11 @@ function openBase(bid){
 }
 function renderAll(){
   ensureRoute();
-  const home=U.home;document.body.classList.toggle('at-home',home);
+  const home=U.home;document.body.classList.toggle('at-home',home);document.body.classList.toggle('at-mw',!home&&!!U.mw);
   document.documentElement.style.setProperty('--base',home?BASE_HEX.blue:(BASE_HEX[curBase().color]||BASE_HEX.blue));
-  document.title=home?'Home · '+BRAND:(curBase().name||BRAND)+(curTable()?' · '+curTable().name:'');
+  document.title=home?'Home · '+BRAND:U.mw?'My tasks · '+BRAND:(curBase().name||BRAND)+(curTable()?' · '+curTable().name:'');
   renderTop();
-  if(home)renderHome();else{renderTabs();renderSide();renderBar();renderView();}
+  if(home)renderHome();else{renderTabs();renderSide();renderBar();if(U.mw)renderMyTasks();else renderView();}
   for(const m of MODALS)m.refresh?.();
   POP?.refresh?.();
 }
@@ -72,7 +74,7 @@ function renderTop(){
   const ren=$('#top .base-ren');if(ren&&!ren._f){ren._f=true;sizeRen(ren);ren.focus();ren.select();}
 }
 function renderTabs(){
-  setHTML($('#tabs'),`<div class="tabs-in">${tablesSorted().map(t=>U.renamingTable===t.id?`<div class="tab${t.id===U.tableId?' on':''}" data-tid="${esc(t.id)}"><input class="tab-ren" value="${esc(t.name)}" aria-label="Table name" maxlength="80" spellcheck="false"></div>`:`<button class="tab${t.id===U.tableId?' on':''}" data-tid="${esc(t.id)}"><span>${esc(t.name)}</span>${t.id===U.tableId?`<span class="tab-caret" data-act="table-menu" role="button" aria-label="Table options">${ic('chevron-down')}</span>`:''}</button>`).join('')}${S.canWrite&&S.loaded?`<button class="tab-add" data-act="add-table">${ic('plus')}<span>Add table</span></button>`:''}</div>`);
+  setHTML($('#tabs'),`<div class="tabs-in">${tablesSorted().map(t=>U.renamingTable===t.id?`<div class="tab${t.id===U.tableId?' on':''}" data-tid="${esc(t.id)}"><input class="tab-ren" value="${esc(t.name)}" aria-label="Table name" maxlength="80" spellcheck="false"></div>`:`<button class="tab${t.id===U.tableId&&!U.mw?' on':''}" data-tid="${esc(t.id)}"><span>${esc(t.name)}</span>${t.id===U.tableId&&!U.mw?`<span class="tab-caret" data-act="table-menu" role="button" aria-label="Table options">${ic('chevron-down')}</span>`:''}</button>`).join('')}${S.canWrite&&S.loaded?`<button class="tab-add" data-act="add-table">${ic('plus')}<span>Add table</span></button>`:''}</div>`);
   const ren=$('#tabs .tab-ren');if(ren&&!ren._f){ren._f=true;sizeRen(ren);ren.focus();ren.select();}
 }
 function renderSide(){
@@ -81,10 +83,10 @@ function renderSide(){
   const t=curTable();if(!t)return;
   const q=U.viewQ.trim().toLowerCase();
   const vs=viewsOf(t.id).filter(v=>!q||v.name.toLowerCase().includes(q));
-  const cur=curView();
+  const cur=U.mw?null:curView();
   const list=(cur?.tmp?[cur]:[]).concat(vs);
   setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic">${ic(VT[v.type]?.icon||'sheet')}</span>${U.renaming===v.id?`<input class="side-ren" value="${esc(v.name)}" aria-label="View name" data-vid="${esc(v.id)}">`:`<span class="side-vn">${esc(v.name)}</span>`}${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('ellipsis')}</button>`:''}${S.canWrite&&!v.tmp&&!q?`<span class="side-drag" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
-  setHTML($('.side-top',el),S.canWrite?`<button class="side-new" data-act="create-view">${ic('plus')}<span>Create new…</span></button>`:'');
+  setHTML($('.side-top',el),`${myTasksSideItem()}${S.canWrite?`<button class="side-new" data-act="create-view">${ic('plus')}<span>Create new…</span></button>`:''}`);
   const ren=$('.side-ren',el);if(ren&&!ren._f){ren._f=true;ren.focus();ren.select();}
 }
 function tbBtn(act,icon,label,cls=''){return `<button class="tb${cls?' on '+cls:''}" data-act="${act}">${ic(icon)}<span class="tb-l">${esc(label)}</span></button>`;}
@@ -96,6 +98,7 @@ function oneGroupBtn(act,f,label,on){return tbBtn(act,'rows-3',f?`${on} ${f.name
 function sortBtn(v){const n=(v.sorts||[]).filter(g=>FIELDS.get(g.fieldId)).length;return tbBtn('sort','arrow-up-down',n?`Sorted by ${n} field${n>1?'s':''}`:'Sort',n?'f-sort':'');}
 function colorBtn(v){const f=FIELDS.get(v.colorField);return tbBtn('color','paint-bucket',f?`Colored by ${f.name}`:'Color',f?'f-color':'');}
 function renderBar(){
+  if(U.mw){renderMyTasksBar();return;}
   const v=curView(),t=curTable();
   if(!v||!t){setHTML($('#vbar-l'),'');setHTML($('#selbar'),'');return;}
   const vt=VT[v.type]||VT.grid;const tools=[];
@@ -225,7 +228,7 @@ function bindChrome(){
     if(a?.dataset.act==='table-menu'){e.stopPropagation();togglePop(a,()=>tableMenu(a));return;}
     if(a?.dataset.act==='add-table'){promptDialog({title:'New table',value:'',placeholder:'Table name',ok:'Create table'}).then(n=>{if(n!=null)addTable(n.trim()||'Table');});return;}
     if(Date.now()-($('#tabs')._dragEnd||0)<300)return;
-    const tab=e.target.closest('[data-tid]');if(tab&&tab.dataset.tid!==U.tableId){const v=viewsOf(tab.dataset.tid)[0];if(v)go(v.id);else{U.tableId=tab.dataset.tid;U.viewId=null;scheduleRender();}}
+    const tab=e.target.closest('[data-tid]');if(tab&&(U.mw||tab.dataset.tid!==U.tableId)){const v=viewsOf(tab.dataset.tid)[0];if(v)go(v.id);else{U.mw=false;U.tableId=tab.dataset.tid;U.viewId=null;scheduleRender();}}
   });
   // drag a table tab sideways to reorder; on drop the tables are renumbered to match
   $('#tabs').addEventListener('pointerdown',e=>{
@@ -301,7 +304,7 @@ function bindChrome(){
   si.addEventListener('keydown',e=>{if(e.key==='Escape'){si.value='';U.search='';$('.search').classList.remove('open');si.blur();scheduleRender();}});
   si.addEventListener('blur',()=>{if(!si.value)$('.search').classList.remove('open');});
   $('#view').addEventListener('click',e=>{if(e.target.closest('[data-act=add-table]')&&!e.target.closest('.grid'))promptDialog({title:'New table',placeholder:'Table name',ok:'Create table'}).then(n=>{if(n!=null)addTable(n.trim()||'Table');});});
-  addEventListener('hashchange',()=>{const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');if(hr&&S.records.has(hr)&&R.rid!==hr)setTimeout(()=>openLinkedRecord(hr),0);if(h==='home'){if(!U.home)goHome();}else if(h&&h!==U.viewId&&S.views.has(h))go(h);});
+  addEventListener('hashchange',()=>{const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');if(hr&&S.records.has(hr)&&R.rid!==hr)setTimeout(()=>openLinkedRecord(hr),0);if(h==='home'){if(!U.home)goHome();}else if(h==='mywork'){if(!U.mw)goMyTasks();}else if(h&&h!==U.viewId&&S.views.has(h))go(h);});
   const home=$('#home');
   home.addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');

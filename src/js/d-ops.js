@@ -45,7 +45,7 @@ function createRecord(tid,cells={},{o,label='Add record',pin=true}={}){
   if(!guard())return null;
   const id=uid('rec'),ts=nowIso(),c={};
   for(const [fid,v] of Object.entries(cells||{})){const f=FIELDS.get(fid);if(!f||isComputed(f)||isEmptyV(v)||FTABLE.get(fid)!==tid)continue;c[fid]=f.type==='link'?(f.options?.single?v.slice(-1):v).filter(x=>S.records.has(x)):clone(v);}
-  const rec={id,t:tid,c,ct:ts,mt:ts,n:nextN(tid),o:o??nextO(tid)};
+  const rec={id,t:tid,c,ct:ts,mt:ts,n:nextN(tid),o:o??nextO(tid),...(ME?{cb:ME}:{})};
   const W=workSet();
   for(const [fid,v] of Object.entries(c)){const f=FIELDS.get(fid);if(f.type==='link')linkInverse(W,id,f,[],v);}
   commit({created:[rec],cells:W.cells()},label);
@@ -245,7 +245,7 @@ async function deleteView(vid){
 }
 function go(vid){
   if(!vid)return;const v=S.views.get(vid);
-  U.home=false;U.viewId=vid;if(v){U.tableId=v.tableId;U.baseId=baseOf(S.tables.get(v.tableId));remember('tc-lastview',U.baseId,vid);}
+  U.home=false;U.mw=false;U.viewId=vid;if(v){U.tableId=v.tableId;U.baseId=baseOf(S.tables.get(v.tableId));remember('tc-lastview',U.baseId,vid);}
   U.active=null;U.sel.clear();U.pinned.clear();U.search='';
   const si=$('#search-in');if(si){si.value='';$('.search')?.classList.remove('open');}
   try{if(location.hash.slice(1)!==vid)history.replaceState(null,'','#'+vid);}catch{try{location.hash=vid;}catch{}}

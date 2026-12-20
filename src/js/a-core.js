@@ -272,6 +272,7 @@ function kindOf(f){
     case 'date':case 'createdTime':case 'lastModifiedTime':return 'date';
     case 'link':return 'link';
     case 'attachment':return 'attach';
+    case 'user':return 'user';
     case 'rollup':{const fn=f.options?.fn;if(fn==='CONCATENATE'||fn==='ARRAYUNIQUE')return 'text';if(fn==='AND'||fn==='OR')return 'bool';if((fn==='MIN'||fn==='MAX')&&isDateType(terminal(FIELDS.get(f.options?.fieldId))))return 'date';return 'number';}
     case 'formula':{
       if(KIND_CACHE.has(f.id))return KIND_CACHE.get(f.id);
@@ -323,7 +324,11 @@ const OPS={
   multi:[['hasAnyOf','has any of'],['hasAllOf','has all of'],['hasNoneOf','has none of'],['isEmpty','is empty'],['isNotEmpty','is not empty']],
   date:[['is','is'],['isBefore','is before'],['isAfter','is after'],['isOnOrBefore','is on or before'],['isOnOrAfter','is on or after'],['isWithin','is within'],['isEmpty','is empty'],['isNotEmpty','is not empty']],
   attach:[['isNotEmpty','has files'],['isEmpty','has no files']],
+  user:[['hasAnyOf','has any of'],['hasAllOf','has all of'],['hasNoneOf','has none of'],['isEmpty','is empty'],['isNotEmpty','is not empty']],
 };
+// a People filter value can hold 'me': whoever is looking at the view
+const ME_TOKEN='me';
+const USER_OPS=new Set(['hasAnyOf','hasAllOf','hasNoneOf']);
 const DATE_REFS=[['today','today'],['tomorrow','tomorrow'],['yesterday','yesterday'],['oneWeekAgo','one week ago'],['oneWeekFromNow','one week from now'],['oneMonthAgo','one month ago'],['oneMonthFromNow','one month from now'],['exactDate','exact date']];
 const DATE_WITHIN=[['pastWeek','the past week'],['pastMonth','the past month'],['pastYear','the past year'],['nextWeek','the next week'],['nextMonth','the next month'],['nextYear','the next year']];
 function resolveDateRef(q){
@@ -358,6 +363,12 @@ function testCond(rec,it){
       if(n==null||isNaN(n))return op==='!=';
       switch(op){case '=':return Math.abs(n-x)<1e-9;case '!=':return Math.abs(n-x)>=1e-9;case '<':return n<x;case '<=':return n<=x;case '>':return n>x;case '>=':return n>=x;}return null;}
     case 'select':{const arr=Array.isArray(q)?q:[q];switch(op){case 'is':return v===arr[0];case 'isNot':return v!==arr[0];case 'isAnyOf':return arr.includes(v);case 'isNoneOf':return !arr.includes(v);}return null;}
+    case 'user':{
+      // filters saved before People had their own conditions compare names as text
+      if(!USER_OPS.has(op)){const s=disp(rec,f).toLowerCase(),t=String(q).toLowerCase();switch(op){case 'contains':return s.includes(t);case 'doesNotContain':return !s.includes(t);case 'is':return s===t;case 'isNot':return s!==t;}return null;}
+      const have=Array.isArray(v)?v:(v?[v]:[]);const arr=(Array.isArray(q)?q:[q]).map(x=>x===ME_TOKEN?ME:x).filter(Boolean);
+      if(!arr.length)return op==='hasNoneOf';
+      switch(op){case 'hasAnyOf':return arr.some(x=>have.includes(x));case 'hasAllOf':return arr.every(x=>have.includes(x));case 'hasNoneOf':return !arr.some(x=>have.includes(x));}return null;}
     case 'multi':{const have=v||[],arr=Array.isArray(q)?q:[q];switch(op){case 'hasAnyOf':return arr.some(x=>have.includes(x));case 'hasAllOf':return arr.every(x=>have.includes(x));case 'hasNoneOf':return !arr.some(x=>have.includes(x));}return null;}
     case 'date':{
       const d=parseDate(v);
