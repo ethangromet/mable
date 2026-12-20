@@ -91,7 +91,7 @@ let HN=0;
 function histShow(f,v){
   if(v==null||(Array.isArray(v)&&!v.length))return '<span class="muted">empty</span>';
   switch(f.type){
-    case 'text':case 'url':case 'email':case 'phone':return `<span class="ev-v">${esc(String(v))}</span>`;
+    case 'text':case 'url':case 'email':case 'phone':return `<span class="ev-v" title="${esc(String(v))}">${esc(histCut(v))}</span>`;
     case 'singleSelect':{const c=choiceOf(f,v);return c?pill(c):'<span class="muted">a removed option</span>';}
     case 'checkbox':return v?'checked':'unchecked';
   }
@@ -107,25 +107,55 @@ function histChips(f,ids){
   }
   return '';
 }
-function histLine(e,rec){
-  const who=`<span class="ev-who">${esc(e.by?personName(e.by):'Someone')}</span>`;
+// each change in words, the way a person would say it: "changed Assignee from Claude to Ethan", "assigned themselves",
+// "renamed this to …", "moved this from Backlog to Done"
+const HIST_GROUP_MS=60e3;
+const histWho=by=>`<span class="ev-who">${esc(by?personName(by):'Someone')}</span>`;
+const histCut=(t,n=40)=>{t=String(t??'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
+const histIsStatus=f=>f.type==='singleSelect'&&/status|stage/i.test(f.name);
+const histIsAssignee=f=>f.type==='user'&&/assign|owner/i.test(f.name);
+function histClause(e){
   const f=FIELDS.get(e.f);if(!f)return '';
   const fn=`<b>${esc(f.name)}</b>`;
-  if(e.edit)return `${who} edited ${fn}`;
-  if(f.type==='checkbox')return `${who} ${e.to?'checked':'unchecked'} ${fn}`;
+  if(e.edit)return `edited ${fn}`;
+  if(f.type==='checkbox')return `${e.to?'checked':'unchecked'} ${fn}`;
+  const t=S.tables.get(FTABLE.get(f.id));
+  if(t&&primaryField(t)===f&&['text','longText'].includes(f.type))
+    return e.to==null||e.to===''?'cleared the name':`renamed this to <span class="ev-v">${esc(histCut(e.to))}</span>`;
   if(['user','link','multipleSelect','attachment'].includes(f.type)){
     const a=Array.isArray(e.from)?e.from:[],b=Array.isArray(e.to)?e.to:[];
     const add=b.filter(x=>!a.includes(x)),rem=a.filter(x=>!b.includes(x));
-    const parts=[];
-    if(add.length)parts.push(`added ${histChips(f,add)} to ${fn}`);
-    if(rem.length)parts.push(`removed ${histChips(f,rem)} from ${fn}`);
-    return parts.length?`${who} ${parts.join(' and ')}`:'';
+    if(add.length&&rem.length)return `changed ${fn} from ${histChips(f,rem)} to ${histChips(f,add)}`;
+    if(histIsAssignee(f)){
+      const self=l=>l.length===1&&l[0]===e.by;
+      if(add.length)return self(add)?'assigned themselves':`assigned ${histChips(f,add)}`;
+      if(rem.length)return self(rem)?'unassigned themselves':`unassigned ${histChips(f,rem)}`;
+    }
+    if(add.length)return `added ${histChips(f,add)} to ${fn}`;
+    if(rem.length)return `removed ${histChips(f,rem)} from ${fn}`;
+    return '';
   }
-  if(e.from==null)return `${who} set ${fn} to ${histShow(f,e.to)}`;
-  if(e.to==null)return `${who} cleared ${fn}`;
-  return `${who} changed ${fn} from ${histShow(f,e.from)} to ${histShow(f,e.to)}`;
+  if(histIsStatus(f)){
+    if(e.to==null)return `cleared ${fn}`;
+    return e.from==null?`moved this to ${histShow(f,e.to)}`:`moved this from ${histShow(f,e.from)} to ${histShow(f,e.to)}`;
+  }
+  if(e.from==null)return `set ${fn} to ${histShow(f,e.to)}`;
+  if(e.to==null)return `cleared ${fn}`;
+  return `changed ${fn} from ${histShow(f,e.from)} to ${histShow(f,e.to)}`;
 }
-function histHTML(e,rec){
-  const line=histLine(e,rec);if(!line)return '';const d=parseDate(e.at);
-  return `<div class="ev">${e.by?avatar(e.by,18):'<span class="uav cm-anon" style="width:18px;height:18px"></span>'}<div class="ev-t">${line}<span class="ev-time" title="${d?esc(d.toLocaleString()):''}"> · ${esc(relTime(e.at))}</span></div></div>`;
+const histJoin=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
+function histLine(e){const c=histClause(e);return c?`${histWho(e.by)} ${c}`:'';}
+// changes one person makes within a minute of each other read as one line: "moved this to Done and assigned Ethan"
+function histGroups(evs){
+  const out=[];
+  for(const e of evs){
+    const g=out.at(-1);
+    if(g&&g.by===(e.by||null)&&Date.parse(e.at)-Date.parse(g.at)<HIST_GROUP_MS){g.ev.push(e);g.at=e.at;}
+    else out.push({by:e.by||null,at:e.at,ev:[e]});
+  }
+  return out;
+}
+function histHTML(g){
+  const cl=g.ev.map(histClause).filter(Boolean);if(!cl.length)return '';const d=parseDate(g.at);
+  return `<div class="ev">${g.by?avatar(g.by,18):'<span class="uav cm-anon" style="width:18px;height:18px"></span>'}<div class="ev-t">${histWho(g.by)} ${histJoin(cl)}<span class="ev-time" title="${d?esc(d.toLocaleString()):''}"> · ${esc(relTime(g.at))}</span></div></div>`;
 }

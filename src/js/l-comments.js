@@ -52,7 +52,7 @@ function renderComments(m,rec){
   const le=$('.cm-list',box);const atEnd=le.scrollHeight-le.scrollTop-le.clientHeight<24;
   // comments and changes in one timeline, oldest first, under a line for when the record was made
   const items=list.map(c=>({at:c.ct,id:c.id,h:cmtHTML(c)}));
-  for(const e of histOf(rec.id)){const h=histHTML(e,rec);if(h)items.push({at:e.at,h,ev:1});}
+  for(const g of histGroups(histOf(rec.id))){const h=histHTML(g);if(h)items.push({at:g.at,h,ev:1});}
   items.sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
   // a run of 3 or more changes between comments folds to its latest change, under a "N more changes" line
   // a run is named by the comment above it, so an opened run stays open as new changes join it
