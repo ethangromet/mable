@@ -171,7 +171,6 @@ function ibSay(x){
   const assignee=/assign|owner/i.test(f.name);
   if(k==='asg')return assignee?`${who} assigned you`:`${who} added you to ${esc(f.name)}`;
   if(k==='unasg')return assignee?`${who} unassigned you`:`${who} removed you from ${esc(f.name)}`;
-  if(k==='st')return x.e.to==null?`${who} cleared ${esc(f.name)}`:`${who} moved this to ${histShow(f,x.e.to)}`;
   return histLine(x.e)||`${who} made a change`;
 }
 function ibRow(it){
