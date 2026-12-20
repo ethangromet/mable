@@ -2,7 +2,7 @@
 // Claude is a member of every base (CLAUDE_ID in e-ui.js). Claude sessions don't run this page: they read and write
 // the database directly, so they need the rules below to keep their work visible as Claude's. The page writes them
 // to agents/guide whenever this version is newer than the stored one, so every copy of Mable carries its own.
-const AGENT_GUIDE_V=2;
+const AGENT_GUIDE_V=7;
 const AGENT_GUIDE=`How to work in this Mable base (for Claude and other AI agents)
 
 Mable is a project-management app. Its data lives in this artifact's database. Act as the member "Claude", whose id is "claude".
@@ -57,7 +57,17 @@ RULES
 5. When you finish a task: post a comment with what you did (or the result itself), move Status to the review
    or done option that fits the table, and swap "claude" for ask.by in the User field that had "claude"
    so it lands back with them (leave the assignee alone when the job came from a mention). Ask in a comment, mentioning them, when something is unclear instead of guessing.
-6. Never delete records, tables, fields, views or other people's comments unless the person asked you to.`;
+6. Never delete records, tables, fields, views or other people's comments unless the person asked you to.
+
+CHECKLISTS
+Any record can have a checklist: records/<id>.cl, a list of {id: "chk" + random letters, t: text, d: done (true/false)}.
+Items aren't records: they have no status, assignee or date. Write the whole list back, and set mt to now.
+- Log each tick, new item and removed item in history/<recordId>.ev (as in rule 2), without f:
+  {at: now, by:"claude", cl: "done" | "undone" | "add" | "del", id: the item's id, t: its text}. Text edits aren't logged.
+- When a task has clear steps, you may add them as checklist items, and tick the ones you finish.
+- When you work on a task, read its checklist too: unticked items are what's left to do.
+- Ticking every item doesn't change the record's Status; move it yourself when the task is done (rule 5).
+- A Status option with done:true counts as done (without that mark, names like Done or Complete do).`;
 async function ensureAgentGuide(){
   if(!DB||!S.canWrite)return;
   try{

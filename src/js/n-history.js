@@ -1,5 +1,7 @@
 // ===== Record history: who changed what, and when =====
 // One document per record, history/<recordId>: {rid, t, at, ev:[{at, by, f, from, to, edit?}]}, newest last, at most HIST_MAX.
+// Checklist changes are events without f: {at, by, cl: 'done' | 'undone' | 'add' | 'del', id, t: the item's text}.
+// Editing an item's text isn't logged, and checklist events never reach the Inbox.
 // Every local write to a record (edits, pastes, links made on the other side, undo and redo) is noted in the store's put/patch,
 // gathered for a moment, then appended. Quick edits by one person to one field fold into a single event (from = the first value),
 // and an edit that ends where it started disappears. Other people's edits arrive through their own writes, never ours.
@@ -32,12 +34,22 @@ function histRecordWrite(rid,before,after){
   if(!before)return;
   // filling in a record just after making it isn't a change worth listing
   if(histSettling(before,nowIso(),ME||null))return;
+  if('cl' in after)histChecklist(rid,before,after.cl);
   const bc=before.c||{},ac=after.c;if(!ac)return;
   for(const fid of Object.keys(ac)){
     const f=FIELDS.get(fid);if(!f||isComputed(f))continue;
     const from=bc[fid]??null,to=ac[fid]??null;if(sameVal(from,to))continue;
     histNote(rid,before.t,{f:fid,from:histVal(f,from),to:histVal(f,to),...(f.type==='longText'?{edit:1}:{})});
   }
+}
+// ticks, new items and deleted items; text edits are left out
+function histChecklist(rid,before,next){
+  const a=clOf(before),b=Array.isArray(next)?next:[];const old=new Map(a.map(x=>[x.id,x])),now=new Set(b.map(x=>x.id));
+  const cut=t=>String(t||'').slice(0,140);
+  for(const x of b){const o=old.get(x.id);
+    if(!o)histNote(rid,before.t,{cl:'add',id:x.id,t:cut(x.t)});
+    else if(!!o.d!==!!x.d)histNote(rid,before.t,{cl:x.d?'done':'undone',id:x.id,t:cut(x.t)});}
+  for(const o of a)if(!now.has(o.id))histNote(rid,before.t,{cl:'del',id:o.id,t:cut(o.t)});
 }
 // edits by the record's creator within its first minute
 const HIST_SETTLE_MS=60e3;
@@ -52,6 +64,13 @@ function histFold(list,add){
   for(const e of add){
     // the same person's recent edit of the same field, even with their edits of other fields in between
     let j=-1;for(let i=out.length-1;i>=Math.max(0,out.length-12);i--){const x=out[i];if(x.by!==e.by)break;if(x.f===e.f){j=i;break;}}
+    // ticking an item and unticking it again (or adding it and deleting it) soon after leaves nothing to say
+    if(e.cl){
+      const k=out.findLastIndex(x=>x.cl&&x.id===e.id&&x.by===e.by);const p=k>=0?out[k]:null;
+      const undo={done:'undone',undone:'done',del:'add'}[e.cl];
+      if(p&&p.cl===undo&&Date.parse(e.at)-Date.parse(p.at)<HIST_FOLD_MS){out.splice(k,1);continue;}
+      out.push(e);continue;
+    }
     const last=j>=0?out[j]:null;
     if(last&&e.f&&Date.parse(e.at)-Date.parse(last.at)<HIST_FOLD_MS){
       const m={...last,to:e.to,at:e.at};out.splice(j,1);if(m.edit||!sameVal(m.from,m.to))out.push(m);
@@ -114,7 +133,12 @@ const histWho=by=>`<span class="ev-who">${esc(by?personName(by):'Someone')}</spa
 const histCut=(t,n=40)=>{t=String(t??'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
 const histIsStatus=f=>f.type==='singleSelect'&&/status|stage/i.test(f.name);
 const histIsAssignee=f=>f.type==='user'&&/assign|owner/i.test(f.name);
+const HIST_CL={done:'completed',undone:'reopened',add:'added',del:'removed'};
+const histItems=l=>histJoin(l.map(e=>`<span class="ev-v">${esc(histCut(e.t))}</span>`));
+// "completed A, B and C", "added A to the checklist"
+function histClClause(op,l){const v=HIST_CL[op];if(!v)return '';return op==='add'?`added ${histItems(l)} to the checklist`:op==='del'?`removed ${histItems(l)} from the checklist`:`${v} ${histItems(l)}`;}
 function histClause(e){
+  if(e.cl)return histClClause(e.cl,[e]);
   const f=FIELDS.get(e.f);if(!f)return '';
   const fn=`<b>${esc(f.name)}</b>`;
   if(e.edit)return `edited ${fn}`;
@@ -156,6 +180,11 @@ function histGroups(evs){
   return out;
 }
 function histHTML(g){
-  const cl=g.ev.map(histClause).filter(Boolean);if(!cl.length)return '';const d=parseDate(g.at);
+  // a run of checklist events of one kind reads as one clause
+  const cl=[];for(let i=0;i<g.ev.length;){const e=g.ev[i];
+    if(e.cl){let j=i;while(j<g.ev.length&&g.ev[j].cl===e.cl)j++;cl.push(histClClause(e.cl,g.ev.slice(i,j)));i=j;}
+    else{cl.push(histClause(e));i++;}}
+  for(let i=cl.length-1;i>=0;i--)if(!cl[i])cl.splice(i,1);
+  if(!cl.length)return '';const d=parseDate(g.at);
   return `<div class="ev">${g.by?avatar(g.by,18):'<span class="uav cm-anon" style="width:18px;height:18px"></span>'}<div class="ev-t">${histWho(g.by)} ${histJoin(cl)}<span class="ev-time" title="${d?esc(d.toLocaleString()):''}"> · ${esc(relTime(g.at))}</span></div></div>`;
 }

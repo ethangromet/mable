@@ -12,7 +12,7 @@ function coverHTML(r,v,big){
 function cardHTML(r,v,t,fs,{big=false}={}){
   const color=rowColor(v,r);
   const rows=fs.map(f=>{const h=cellHTML(r,f,'card');if(!h&&v.hideEmpty!==false)return '';return `<div class="card-f"><div class="card-fl">${esc(f.name)}</div><div class="card-fv">${h||'<span class="muted">—</span>'}</div></div>`;}).join('');
-  return `<div class="card" data-r="${esc(r.id)}" tabindex="0">${color?`<span class="card-color" style="background:var(--s-${color})"></span>`:''}${coverHTML(r,v,big)}<div class="card-b"><div class="card-t">${esc(primaryText(r))}</div>${rows}${cmtCount(r.id)?`<div class="card-cm">${cmtBadge(r.id)}</div>`:''}</div></div>`;
+  return `<div class="card" data-r="${esc(r.id)}" tabindex="0">${color?`<span class="card-color" style="background:var(--s-${color})"></span>`:''}${coverHTML(r,v,big)}<div class="card-b"><div class="card-t">${esc(primaryText(r))}</div>${clCardHTML(r)}${rows}${cmtCount(r.id)?`<div class="card-cm">${cmtBadge(r.id)}</div>`:''}</div></div>`;
 }
 function setupHTML(icon,title,body,btn){return `<div class="setup">${ic(icon,'ic-big')}<h3>${esc(title)}</h3><p>${esc(body)}</p>${btn||''}</div>`;}
 
@@ -90,7 +90,7 @@ function bindKanban(root){
   root.addEventListener('change',e=>{if(e.target.matches('[data-kbpick]')&&e.target.value)updateView(curView().id,{kanbanField:e.target.value});});
   root.addEventListener('click',async e=>{
     const v=curView(),t=curTable();const b=e.target.closest('[data-act]');const a=b?.dataset.act;
-    if(a==='kb-newfield'){openFieldEditor(b,{tableId:t.id,preset:{type:'singleSelect',name:'Stage',options:{choices:[{id:uid('sel'),name:'To do',color:'red'},{id:uid('sel'),name:'Doing',color:'yellow'},{id:uid('sel'),name:'Done',color:'green'}]}},onCreate:f=>updateView(v.id,{kanbanField:f.id})});return;}
+    if(a==='kb-newfield'){openFieldEditor(b,{tableId:t.id,preset:{type:'singleSelect',name:'Stage',options:{choices:[{id:uid('sel'),name:'To do',color:'blue'},{id:uid('sel'),name:'Doing',color:'yellow'},{id:uid('sel'),name:'Done',color:'green',done:true}]}},onCreate:f=>updateView(v.id,{kanbanField:f.id})});return;}
     if(a==='add-card'){const sid=b.closest('.kb-col').dataset.stack||null;const r=createRecord(t.id,sid?{[v.kanbanField]:sid}:{});if(r)openRecord(r.id,{focusPrimary:true});return;}
     if(a==='add-stack'){const n=await promptDialog({title:'New stack',placeholder:'Option name',ok:'Add stack'});if(n&&n.trim())ensureChoices(v.kanbanField,[n.trim()]);return;}
     if(a==='stack-menu'){const sid=b.closest('.kb-col').dataset.stack;togglePop(b,()=>openMenu(b,[{icon:'eye-off',label:'Hide stack',fn:()=>setStackHidden(v.id,sid,true)},...(S.canWrite&&sid?[{sep:true},...choiceItems(b,v.kanbanField,sid)]:[])]));return;}
