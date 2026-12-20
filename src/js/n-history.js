@@ -27,6 +27,7 @@ function histNote(rid,t,ev){
 // called by the store before a record changes
 function histRecordWrite(rid,before,after){
   if(HIST_OFF)return;
+  jobsRecordWrite(rid,before,after);
   // a new record needs no event: it carries its own created time (ct) and creator (cb)
   if(!before)return;
   // filling in a record just after making it isn't a change worth listing

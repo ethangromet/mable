@@ -85,17 +85,20 @@ function openUserPicker(anchor,get,set,single=false){
   const paint=()=>{
     const sel=cur();kb=clamp(kb,0,Math.max(0,hits.length-1));
     selEl.innerHTML=sel.map(id=>`<span class="uchip">${avatar(id)}<span class="uchip-n">${esc(personName(id))}</span><button class="pill-x" data-rm="${esc(id)}" aria-label="Remove ${esc(personName(id))}">${ic('x')}</button></span>`).join('');
-    list.innerHTML=!USER?'<div class="se-empty">People show up when this base is opened in Claude.</div>'
-      :hits.length?hits.map((p,i)=>`<button class="se-opt up-opt${i===kb?' hl':''}" data-uid="${esc(p.id)}">${avatar(p.id,24)}<span class="up-n">${esc(p.name)}${p.isMe?' <span class="muted">(you)</span>':''}</span>${sel.includes(p.id)?ic('check','se-ck'):''}</button>`).join('')
-      :`<div class="se-empty">${q.trim()?'No one matches':'No people yet'}</div>`;
+    list.innerHTML=hits.length?hits.map((p,i)=>`<button class="se-opt up-opt${i===kb?' hl':''}" data-uid="${esc(p.id)}">${avatar(p.id,24)}<span class="up-n">${esc(p.name)}${p.isMe?' <span class="muted">(you)</span>':''}${aiTag(p.id)}</span>${sel.includes(p.id)?ic('check','se-ck'):''}</button>`).join('')
+      :`<div class="se-empty">${q.trim()?'No one matches':USER?'No people yet':'People show up when this base is opened in Claude.'}</div>`;
     repositionPop();$('.se-opt.hl',list)?.scrollIntoView({block:'nearest'});
   };
   const find=async()=>{
-    if(!USER){paint();return;}
-    let r=[];try{r=await USER.search(q.trim())||[];}catch{}
-    if(!q.trim()){try{const me=await USER.me();if(me?.id&&!r.some(p=>p.id===me.id))r=[{...me,isMe:true},...r];}catch{}}
-    for(const p of r)keepPerson(p);
-    hits=r.filter(p=>p.id&&p.name);paint();
+    let r=[];
+    if(USER){
+      try{r=await USER.search(q.trim())||[];}catch{}
+      if(!q.trim()){try{const me=await USER.me();if(me?.id&&!r.some(p=>p.id===me.id))r=[{...me,isMe:true},...r];}catch{}}
+      for(const p of r)keepPerson(p);
+    }
+    // Claude sits right after you
+    const people=r.filter(p=>p.id&&p.name&&p.id!==CLAUDE_ID),cl=claudeHit(q),at=people[0]?.isMe?1:0;
+    hits=[...people.slice(0,at),...cl,...people.slice(at)];paint();
   };
   POP.refresh=paint;
   const pick=id=>{const s=cur();if(single){set(s.length===1&&s[0]===id?[]:[id]);closePop();return;}set(s.includes(id)?s.filter(x=>x!==id):[...s,id]);paint();inp.focus();};
@@ -257,8 +260,9 @@ function renderRecord(full){
   const t=S.tables.get(rec.t);const v=recordView(rec);
   // header
   const i=R.list?R.list.indexOf(R.rid):-1;const back=R.hist.length?S.records.get(R.hist.at(-1)):null;
-  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record" data-tip="Previous record">${ic('chevron-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record" data-tip="Next record">${ic('chevron-down')}</button></div>`:''}${back?`<button class="btn ghost rm-back" data-act="rec-back">${ic('arrow-left')}<span>${esc(primaryText(back))}</span></button>`:''}<span class="sp"></span><button class="ibtn" data-act="rec-more" aria-label="Record options" data-tip="More">${ic('ellipsis')}</button><button class="ibtn" data-act="rec-link" aria-label="Copy record link" data-tip="Copy record link">${ic('link')}</button><button class="ibtn" data-act="rec-layout" aria-label="${REC_LAYOUT==='side'?'Open as centered pop-up':'Open as side panel'}" data-tip="${REC_LAYOUT==='side'?'Open as centered pop-up':'Open as side panel'}">${ic(REC_LAYOUT==='side'?'app-window':'panel-right')}</button><span class="rm-div"></span><button class="ibtn" data-act="rec-close" aria-label="Close" data-tip="Close">${ic('x')}</button>`);
+  setHTML($('.rm-h',m.el),`${R.list&&i>=0?`<div class="rm-nav"><button class="ibtn" data-act="rec-prev" ${i>0?'':'disabled'} aria-label="Previous record" data-tip="Previous record">${ic('chevron-up')}</button><button class="ibtn" data-act="rec-next" ${i<R.list.length-1?'':'disabled'} aria-label="Next record" data-tip="Next record">${ic('chevron-down')}</button></div>`:''}${back?`<button class="btn ghost rm-back" data-act="rec-back">${ic('arrow-left')}<span>${esc(primaryText(back))}</span></button>`:''}<span class="sp"></span>${ME?(fw=>`<button class="ibtn rm-follow${fw?' on':''}" data-act="rec-follow" aria-pressed="${fw}" aria-label="${fw?'Unfollow':'Follow'}" data-tip="${fw?'Following · click to unfollow':'Follow to get updates in your Inbox'}">${ic(fw?'bell':'bell-plus')}</button>`)(ibFollows(rec.id)):''}<button class="ibtn" data-act="rec-more" aria-label="Record options" data-tip="More">${ic('ellipsis')}</button><button class="ibtn" data-act="rec-link" aria-label="Copy record link" data-tip="Copy record link">${ic('link')}</button><button class="ibtn" data-act="rec-layout" aria-label="${REC_LAYOUT==='side'?'Open as centered pop-up':'Open as side panel'}" data-tip="${REC_LAYOUT==='side'?'Open as centered pop-up':'Open as side panel'}">${ic(REC_LAYOUT==='side'?'app-window':'panel-right')}</button><span class="rm-div"></span><button class="ibtn" data-act="rec-close" aria-label="Close" data-tip="Close">${ic('x')}</button>`);
   if(U.viewId)setHash(`${U.viewId}/${rec.id}`);
+  ibOpened(rec.id);
   // fields
   const pf=primaryField(t);const hid=new Set(v?.hidden||[]);
   const all=orderedFields(recFieldView(v),t);const shown=all.filter(f=>f===pf||!hid.has(f.id));const hidden=all.filter(f=>f!==pf&&hid.has(f.id));
@@ -327,6 +331,7 @@ function bindRecord(m){
         S.canWrite&&{icon:'trash-2',label:'Delete record',danger:true,fn:()=>{const id=R.rid;closeModal(m);deleteRecords([id]);}},
       ].filter(Boolean),{align:'right'}));return;}
       case 'rec-link':copyRecordLink(R.rid);return;
+      case 'rec-follow':ibToggleFollow(R.rid);renderRecord(false);return;
       case 'rec-addfield':{const b=e.target.closest('[data-act]');const rec=S.records.get(R.rid);if(rec)openFieldEditor(b,{tableId:rec.t});return;}
       case 'toggle-hidden':U.showHidden=!U.showHidden;renderRecord(false);return;
     }

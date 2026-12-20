@@ -98,7 +98,8 @@ function startDb(){
   S.mode='db';
   const need=new Set(['tables','views','records','meta']);
   const timer=setTimeout(()=>{if(!S.loaded)banner('The base can’t be reached yet. It will appear as soon as the connection returns.');},10000);
-  const done=n=>{need.delete(n);if(!need.size&&!S.loaded){S.loaded=true;clearTimeout(timer);banner(null);changed('tables');seedTemplate();}};
+  const done=n=>{need.delete(n);if(!need.size&&!S.loaded){S.loaded=true;clearTimeout(timer);banner(null);changed('tables');seedTemplate();ensureAgentGuide();}};
+  jobsStart();
   const fail=(n,err)=>{console.warn(n,err);done(n);if(err?.code==='revoked'){S.canWrite=false;banner('This view lost its connection to the base. Reload to reconnect.');}};
   for(const coll of ['tables','views','records','comments','meta']){
     DB.collection(coll).onSnapshot(snap=>{

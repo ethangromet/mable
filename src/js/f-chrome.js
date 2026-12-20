@@ -13,7 +13,7 @@ let LAST_BASE=null;
 function ensureRoute(){
   const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');
   if(!U.home&&!U.viewId&&h==='home')U.home=true;
-  if(!U.home&&!U.viewId&&h==='mywork')U.mw=true;
+  if(!U.home&&!U.viewId&&(h==='mywork'||h==='inbox'))U.mw=h==='inbox'?'inbox':'tasks';
   // a record in the address on first load opens once; later the hash only follows records opened in the app
   if(S.loaded&&!U.recRouted){U.recRouted=true;if(hr&&S.records.has(hr)&&R.rid!==hr)setTimeout(()=>openLinkedRecord(hr),0);}
   if(U.home){U.baseId=null;U.tableId=null;U.viewId=null;return;}
@@ -46,9 +46,9 @@ function renderAll(){
   ensureRoute();
   const home=U.home;document.body.classList.toggle('at-home',home);document.body.classList.toggle('at-mw',!home&&!!U.mw);
   document.documentElement.style.setProperty('--base',home?BASE_HEX.blue:(BASE_HEX[curBase().color]||BASE_HEX.blue));
-  document.title=home?'Home · '+BRAND:U.mw?'My tasks · '+BRAND:(curBase().name||BRAND)+(curTable()?' · '+curTable().name:'');
+  document.title=home?'Home · '+BRAND:U.mw?(U.mw==='inbox'?'Inbox':'My tasks')+' · '+BRAND:(curBase().name||BRAND)+(curTable()?' · '+curTable().name:'');
   renderTop();
-  if(home)renderHome();else{renderTabs();renderSide();renderBar();if(U.mw)renderMyTasks();else renderView();}
+  if(home)renderHome();else{renderTabs();renderSide();renderBar();if(U.mw==='inbox')renderInbox();else{ibDock();if(U.mw)renderMyTasks();else renderView();}}
   for(const m of MODALS)m.refresh?.();
   POP?.refresh?.();
 }
@@ -86,7 +86,7 @@ function renderSide(){
   const cur=U.mw?null:curView();
   const list=(cur?.tmp?[cur]:[]).concat(vs);
   setHTML($('.side-list',el),list.map(v=>`<div class="side-v${v.id===U.viewId?' on':''}" data-vid="${esc(v.id)}" role="button" tabindex="0"><span class="vt-ic">${ic(VT[v.type]?.icon||'sheet')}</span>${U.renaming===v.id?`<input class="side-ren" value="${esc(v.name)}" aria-label="View name" data-vid="${esc(v.id)}">`:`<span class="side-vn">${esc(v.name)}</span>`}${S.canWrite&&!v.tmp?`<button class="side-vm" data-act="view-menu" aria-label="View options">${ic('ellipsis')}</button>`:''}${S.canWrite&&!v.tmp&&!q?`<span class="side-drag" title="Drag to reorder" aria-hidden="true">${ic('grip-vertical')}</span>`:''}</div>`).join('')||'<div class="side-empty">No views match</div>');
-  setHTML($('.side-top',el),`${myTasksSideItem()}${S.canWrite?`<button class="side-new" data-act="create-view">${ic('plus')}<span>Create new…</span></button>`:''}`);
+  setHTML($('.side-top',el),`${inboxSideItem()}${myTasksSideItem()}${S.canWrite?`<button class="side-new" data-act="create-view">${ic('plus')}<span>Create new…</span></button>`:''}`);
   const ren=$('.side-ren',el);if(ren&&!ren._f){ren._f=true;ren.focus();ren.select();}
 }
 function tbBtn(act,icon,label,cls=''){return `<button class="tb${cls?' on '+cls:''}" data-act="${act}">${ic(icon)}<span class="tb-l">${esc(label)}</span></button>`;}
@@ -98,7 +98,7 @@ function oneGroupBtn(act,f,label,on){return tbBtn(act,'rows-3',f?`${on} ${f.name
 function sortBtn(v){const n=(v.sorts||[]).filter(g=>FIELDS.get(g.fieldId)).length;return tbBtn('sort','arrow-up-down',n?`Sorted by ${n} field${n>1?'s':''}`:'Sort',n?'f-sort':'');}
 function colorBtn(v){const f=FIELDS.get(v.colorField);return tbBtn('color','paint-bucket',f?`Colored by ${f.name}`:'Color',f?'f-color':'');}
 function renderBar(){
-  if(U.mw){renderMyTasksBar();return;}
+  if(U.mw){U.mw==='inbox'?renderInboxBar():renderMyTasksBar();return;}
   const v=curView(),t=curTable();
   if(!v||!t){setHTML($('#vbar-l'),'');setHTML($('#selbar'),'');return;}
   const vt=VT[v.type]||VT.grid;const tools=[];
@@ -206,7 +206,7 @@ async function exportCSV(copy){
   catch{toast('Couldn’t copy the CSV in this browser');}
 }
 function showHelp(){
-  const rows=[['Move between cells','← → ↑ ↓'],['Select a range of cells','⇧+Click or ⇧+Arrows'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Expand record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
+  const rows=U.mw==='inbox'?[['Next / previous update','J / K or ↓ / ↑'],['Open the focused update','Enter'],['Clear','E or Delete'],['Snooze','H'],['Mark as read / unread','U'],['Close the record','Esc or Space'],['Show shortcuts','?']]:[['Move between cells','← → ↑ ↓'],['Select a range of cells','⇧+Click or ⇧+Arrows'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Expand record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
   const m=openModal(`<div class="help"><h3>Keyboard shortcuts</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1].split(' ').map(k=>/^(or|\/)$/.test(k)?` ${k} `:`<span class="kbd">${esc(k)}</span>`).join('')}</td></tr>`).join('')}</table><div class="dlg-f"><button class="btn" data-a="x">Close</button></div></div>`,{cls:'m-md'});
   m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=x]'))closeModal(m);});
 }
@@ -304,7 +304,7 @@ function bindChrome(){
   si.addEventListener('keydown',e=>{if(e.key==='Escape'){si.value='';U.search='';$('.search').classList.remove('open');si.blur();scheduleRender();}});
   si.addEventListener('blur',()=>{if(!si.value)$('.search').classList.remove('open');});
   $('#view').addEventListener('click',e=>{if(e.target.closest('[data-act=add-table]')&&!e.target.closest('.grid'))promptDialog({title:'New table',placeholder:'Table name',ok:'Create table'}).then(n=>{if(n!=null)addTable(n.trim()||'Table');});});
-  addEventListener('hashchange',()=>{const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');if(hr&&S.records.has(hr)&&R.rid!==hr)setTimeout(()=>openLinkedRecord(hr),0);if(h==='home'){if(!U.home)goHome();}else if(h==='mywork'){if(!U.mw)goMyTasks();}else if(h&&h!==U.viewId&&S.views.has(h))go(h);});
+  addEventListener('hashchange',()=>{const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');if(hr&&S.records.has(hr)&&R.rid!==hr)setTimeout(()=>openLinkedRecord(hr),0);if(h==='home'){if(!U.home)goHome();}else if(h==='mywork'){if(U.mw!=='tasks')goMyTasks();}else if(h==='inbox'){if(U.mw!=='inbox')goInbox();}else if(h&&h!==U.viewId&&S.views.has(h))go(h);});
   const home=$('#home');
   home.addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');

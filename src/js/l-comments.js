@@ -40,7 +40,9 @@ function cmtBox(m){
 }
 function renderComments(m,rec){
   const box=cmtBox(m);
-  const side=REC_LAYOUT==='side';const host=side?$('.rm-fields',m.el):$('.rm-b',m.el);
+  // docked in the Inbox, Activity is always its own column, unless the pane is too narrow for one
+  const dock=m.wrap.classList.contains('rm-dock');
+  const side=dock?m.wrap.classList.contains('rm-dock-n'):REC_LAYOUT==='side';const host=side?$('.rm-fields',m.el):$('.rm-b',m.el);
   if(host&&box.parentNode!==host)host.appendChild(box);
   box.classList.toggle('in-side',side);
   if(box._rid!==rec.id){box._rid=rec.id;box._reset();box._stick=true;}
@@ -56,14 +58,14 @@ function renderComments(m,rec){
   // a run is named by the comment above it, so an opened run stays open as new changes join it
   const out=[];let run=[],after='top';
   const flush=()=>{
-    if(run.length>=3&&!box._open.has(after)){out.push(`<button class="ev-more" data-cact="more" data-k="${esc(after)}"><span class="ev-ic">${ic('history')}</span>${run.length-1} more changes</button>`,run.at(-1).h);}
+    if(run.length>=3&&!box._open.has(after)){out.push(`<button class="ev-more" data-cact="expand" data-k="${esc(after)}"><span class="ev-ic">${ic('history')}</span>${run.length-1} more changes</button>`,run.at(-1).h);}
     else out.push(...run.map(x=>x.h));
     run=[];
   };
   for(const x of items){if(x.ev)run.push(x);else{flush();out.push(x.h);after=x.id;}}
   flush();
   const made=rec.ct?`<div class="ev ev-made">${rec.cb?avatar(rec.cb,18):`<span class="ev-ic">${ic('plus')}</span>`}<div class="ev-t">${rec.cb?`<span class="ev-who">${esc(personName(rec.cb))}</span> created this record`:'Record created'}<span class="ev-time" title="${esc(parseDate(rec.ct)?.toLocaleString()||'')}"> · ${esc(relTime(rec.ct))}</span></div></div>`:'';
-  setHTML(le,made+(out.length?out.join(''):`<div class="cm-empty">No comments yet</div>`));
+  setHTML(le,made+(out.length?out.join(''):`<div class="cm-empty">No comments yet</div>`)+jobHTML(rec));
   if(!side&&(box._stick||atEnd))le.scrollTop=le.scrollHeight;
   box._stick=false;
   $('.cm-new',box).hidden=!S.canWrite;
@@ -81,9 +83,8 @@ function bindComments(box){
   const tokenAt=()=>{const pre=ta.value.slice(0,ta.selectionStart);const m=/(^|\s)@([^\s@<>]{0,30})$/.exec(pre);return m?{q:m[2],start:pre.length-m[2].length-1,end:pre.length}:null;};
   const paintM=()=>{
     if(!mOpen())return;kb=clamp(kb,0,Math.max(0,hits.length-1));
-    $('.cm-ml',POP.el).innerHTML=!USER?'<div class="se-empty">People show up when this base is opened in Claude.</div>'
-      :hits.length?hits.map((p,i)=>`<button class="se-opt up-opt${i===kb?' hl':''}" data-uid="${esc(p.id)}">${avatar(p.id,24)}<span class="up-n">${esc(p.name)}</span></button>`).join('')
-      :`<div class="se-empty">${mq?.q?'No one matches':'No people yet'}</div>`;
+    $('.cm-ml',POP.el).innerHTML=hits.length?hits.map((p,i)=>`<button class="se-opt up-opt${i===kb?' hl':''}" data-uid="${esc(p.id)}">${avatar(p.id,24)}<span class="up-n">${esc(p.name)}${aiTag(p.id)}</span></button>`).join('')
+      :`<div class="se-empty">${mq?.q?'No one matches':USER?'No people yet':'People show up when this base is opened in Claude.'}</div>`;
     repositionPop();$('.se-opt.hl',POP.el)?.scrollIntoView({block:'nearest'});
   };
   const findM=async()=>{
@@ -91,7 +92,7 @@ function bindComments(box){
     if(USER){try{r=await USER.search(mq.q.trim())||[];}catch{}}
     if(my!==seq||!mq)return;
     for(const p of r)keepPerson(p);
-    hits=r.filter(p=>p.id&&p.name&&p.id!==ME).slice(0,8);kb=0;
+    hits=[...claudeHit(mq.q),...r.filter(p=>p.id&&p.name&&p.id!==ME&&p.id!==CLAUDE_ID)].slice(0,8);kb=0;
     if(!mOpen()){const el=openPop(ta,'<div class="se-list cm-ml"></div>',{minWidth:240});el._mention=true;
       el.addEventListener('mousedown',e=>e.preventDefault());// keep the caret in the comment
       el.addEventListener('click',e=>{const o=e.target.closest('[data-uid]');if(o)pickM(o.dataset.uid);});}
@@ -110,7 +111,7 @@ function bindComments(box){
     const ids=new Set();
     for(const [name,id] of [...people].sort((a,b)=>b[0].length-a[0].length)){const tok='@'+name;if(text.includes(tok)){text=text.split(tok).join(`<@${id}>`);ids.add(id);}}
     if(edit){const c=S.comments.get(edit);if(c)patch('comments',c.id,{text,mentions:[...ids],et:nowIso()});}
-    else{put('comments',uid('cmt'),{rid:rec.id,t:rec.t,by:ME||null,text,mentions:[...ids],ct:nowIso()});box._stick=true;}
+    else{const cid=uid('cmt');put('comments',cid,{rid:rec.id,t:rec.t,by:ME||null,text,mentions:[...ids],ct:nowIso()});box._stick=true;if(ids.has(CLAUDE_ID))jobQueue(rec,cid);}
     box._reset();ta.focus();
   };
   ta.addEventListener('input',()=>{grow();watchM();});
@@ -131,7 +132,8 @@ function bindComments(box){
     switch(b.dataset.cact){
       case 'send':submit();return;
       case 'cancel':box._reset();return;
-      case 'more':box._open.add(b.dataset.k);scheduleRender();return;
+      case 'job-retry':{const rec=S.records.get(R.rid);if(rec)jobQueue(rec);return;}
+      case 'expand':box._open.add(b.dataset.k);scheduleRender();return;
       case 'more':{const c=S.comments.get(b.closest('[data-cid]')?.dataset.cid);if(!c)return;
         togglePop(b,()=>openMenu(b,[
           {icon:'pencil',label:'Edit comment',fn:()=>box._edit(c)},
