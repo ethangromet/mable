@@ -72,6 +72,7 @@ function applySnapshots(docs,dir){
 function put(coll,id,data,{local=false}={}){
   if(!local)txNote(coll,id);
   const body=clone(data);delete body.id;
+  if(coll==='records'&&!local)histRecordWrite(id,S.records.get(id)||null,body);
   S[coll].set(id,{id,...body});
   if(DB&&!local)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).set(body),'set');
   changed(coll);
@@ -80,6 +81,7 @@ function patch(coll,id,partial,{local=false}={}){
   const body=clone(partial);
   const cur=S[coll].get(id);if(!cur)return;
   if(!local)txNote(coll,id);
+  if(coll==='records'&&!local)histRecordWrite(id,cur,body);
   S[coll].set(id,deepMerge(cur,body));
   if(DB&&!local)enqueue(P(coll,id),()=>DB.doc(P(coll,id)).update(body),'update');
   changed(coll);
@@ -113,9 +115,9 @@ async function seedTemplate(){
   if(!S.canWrite||S.meta.size||S.tables.size)return;
   let tpl;try{tpl=await (await fetch('template.json')).json();}catch(e){console.warn('no template',e);return;}
   if(S.meta.size||S.tables.size)return;
-  TX_OFF++;
+  TX_OFF++;HIST_OFF++;
   try{for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])put(coll,d.id,d);}
-  finally{TX_OFF--;}
+  finally{TX_OFF--;HIST_OFF--;}
 }
 async function startLocal(msg){
   S.mode='local';

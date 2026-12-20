@@ -191,7 +191,7 @@ function recReorder(box,fid){
     updateView(v.id,a==='both'?{fieldOrder:ids,recordOrder:null}:{recordOrder:ids});});
   dialogKeys(m);
 }
-function recordView(rec){const t=S.tables.get(rec.t);return (U.tableId===t.id&&curView()?.tableId===t.id?curView():null)||viewsOf(t.id).find(x=>x.type==='grid')||viewsOf(t.id)[0]||null;}
+function recordView(rec){const t=S.tables.get(rec.t);return (!U.mw&&U.tableId===t.id&&curView()?.tableId===t.id?curView():null)||viewsOf(t.id).find(x=>x.type==='grid')||viewsOf(t.id)[0]||null;}
 
 // the records of the current view in the order they appear on screen (groups, stacks and sorts included; collapsed groups left out),
 // so stepping through records with the arrows follows what you see
@@ -207,7 +207,7 @@ function openRecord(rid,{list=null,focusPrimary=false}={}){
   if(R.m&&MODALS.includes(R.m)){R.hist=[];R.rid=rid;R.list=list;renderRecord(true);return;}
   commitEditor?.();
   R.rid=rid;R.list=list;R.hist=[];
-  R.m=openModal(`<div class="rm-h"></div><div class="rm-b"><div class="rm-fields"><div class="rm-fields-in"></div></div></div>`,{cls:'m-record',onClose:()=>{R.m=null;if(U.viewId)setHash(U.viewId);},refresh:()=>renderRecord(false)});
+  R.m=openModal(`<div class="rm-h"></div><div class="rm-b"><div class="rm-fields"><div class="rm-fields-in"></div></div></div>`,{cls:'m-record',onClose:()=>{R.m=null;histUnwatch();if(U.viewId)setHash(U.viewId);},refresh:()=>renderRecord(false)});
   R.m.wrap.classList.toggle('rm-as-side',REC_LAYOUT==='side');
   // as a side panel, the wheel over the dimmed area still scrolls whatever is underneath (the grid, board, calendar…)
   R.m.wrap.addEventListener('wheel',e=>{

@@ -35,6 +35,7 @@ function cmtBox(m){
   if(m._cmt)return m._cmt;
   const box=document.createElement('div');box.className='rm-cmt';
   box.innerHTML=`<div class="cm-head"></div><div class="cm-list"></div><div class="cm-new"><div class="cm-editing" hidden><span>Editing comment</span><button class="cm-cancel" data-cact="cancel">Cancel</button></div><div class="cm-box"><textarea class="cm-in" rows="1" placeholder="Add a comment" aria-label="Add a comment"></textarea><button class="cm-send" data-cact="send" aria-label="Send comment" disabled>${ic('arrow-up')}</button></div></div>`;
+  box._open=new Set();// runs of changes opened by "N more changes"
   m._cmt=box;bindComments(box);return box;
 }
 function renderComments(m,rec){
@@ -43,10 +44,26 @@ function renderComments(m,rec){
   if(host&&box.parentNode!==host)host.appendChild(box);
   box.classList.toggle('in-side',side);
   if(box._rid!==rec.id){box._rid=rec.id;box._reset();box._stick=true;}
+  histWatch(rec.id);
   const list=commentsOf(rec.id);
-  setHTML($('.cm-head',box),`<span>Comments</span>${list.length?`<span class="cm-n">${list.length}</span>`:''}`);
+  setHTML($('.cm-head',box),'<span>Activity</span>');
   const le=$('.cm-list',box);const atEnd=le.scrollHeight-le.scrollTop-le.clientHeight<24;
-  setHTML(le,list.length?list.map(cmtHTML).join(''):`<div class="cm-empty">No comments yet</div>`);
+  // comments and changes in one timeline, oldest first, under a line for when the record was made
+  const items=list.map(c=>({at:c.ct,id:c.id,h:cmtHTML(c)}));
+  for(const e of histOf(rec.id)){const h=histHTML(e,rec);if(h)items.push({at:e.at,h,ev:1});}
+  items.sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
+  // a run of 3 or more changes between comments folds to its latest change, under a "N more changes" line
+  // a run is named by the comment above it, so an opened run stays open as new changes join it
+  const out=[];let run=[],after='top';
+  const flush=()=>{
+    if(run.length>=3&&!box._open.has(after)){out.push(`<button class="ev-more" data-cact="more" data-k="${esc(after)}"><span class="ev-ic">${ic('history')}</span>${run.length-1} more changes</button>`,run.at(-1).h);}
+    else out.push(...run.map(x=>x.h));
+    run=[];
+  };
+  for(const x of items){if(x.ev)run.push(x);else{flush();out.push(x.h);after=x.id;}}
+  flush();
+  const made=rec.ct?`<div class="ev ev-made">${rec.cb?avatar(rec.cb,18):`<span class="ev-ic">${ic('plus')}</span>`}<div class="ev-t">${rec.cb?`<span class="ev-who">${esc(personName(rec.cb))}</span> created this record`:'Record created'}<span class="ev-time" title="${esc(parseDate(rec.ct)?.toLocaleString()||'')}"> · ${esc(relTime(rec.ct))}</span></div></div>`:'';
+  setHTML(le,made+(out.length?out.join(''):`<div class="cm-empty">No comments yet</div>`));
   if(!side&&(box._stick||atEnd))le.scrollTop=le.scrollHeight;
   box._stick=false;
   $('.cm-new',box).hidden=!S.canWrite;
@@ -114,6 +131,7 @@ function bindComments(box){
     switch(b.dataset.cact){
       case 'send':submit();return;
       case 'cancel':box._reset();return;
+      case 'more':box._open.add(b.dataset.k);scheduleRender();return;
       case 'more':{const c=S.comments.get(b.closest('[data-cid]')?.dataset.cid);if(!c)return;
         togglePop(b,()=>openMenu(b,[
           {icon:'pencil',label:'Edit comment',fn:()=>box._edit(c)},

@@ -199,6 +199,15 @@ function fltValueHTML(it,f,k){
     case 'select':if(it.op==='is'||it.op==='isNot'){const cur=Array.isArray(it.value)?it.value[0]:it.value;return `<select class="sel" data-k="value"><option value="">Select an option</option>${choices.map(c=>`<option value="${esc(c.id)}" ${c.id===cur?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`;}
     // falls through: "is any of" picks several
     case 'multi':{const arr=Array.isArray(it.value)?it.value:(it.value?[it.value]:[]);return `<div class="choices-inline">${choices.map(c=>`<span class="pill c-${esc(c.color)}${arr.includes(c.id)?' on':''}" data-act="flt-ch" data-cid="${esc(c.id)}" role="button" tabindex="0">${esc(c.name)}</span>`).join('')||'<span class="muted">No options</span>'}</div>`;}
+    case 'user':{
+      if(!USER_OPS.has(it.op))break;
+      const arr=Array.isArray(it.value)?it.value:(it.value?[it.value]:[]);
+      const chip=id=>`<span class="uchip">${id===ME_TOKEN?`<span class="uav flt-me-av" style="width:20px;height:20px">${ic('user')}</span><span class="uchip-n">Me</span>`:`${avatar(id)}<span class="uchip-n">${esc(personName(id))}</span>`}<button class="pill-x" data-act="flt-urm" data-uid="${esc(id)}" aria-label="Remove ${id===ME_TOKEN?'Me':esc(personName(id))}">${ic('x')}</button></span>`;
+      // people to add: you as "Me", then everyone this base is shared with or who is already in the field
+      const ids=new Set(PEOPLE.keys());for(const r of recsOf(FTABLE.get(f.id)))for(const id of (val(r,f)||[]))ids.add(id);
+      const rest=[...ids].filter(id=>id!==ME&&!arr.includes(id)&&person(id)?.name).sort((a,b)=>cmpText(personName(a),personName(b)));
+      const add=!arr.includes(ME_TOKEN)||rest.length?`<select class="sel flt-uadd" data-k="uadd" aria-label="Add a person"><option value="">${arr.length?'Add':'Choose people'}</option>${!arr.includes(ME_TOKEN)?`<option value="${ME_TOKEN}">Me</option>`:''}${rest.map(id=>`<option value="${esc(id)}">${esc(personName(id))}</option>`).join('')}</select>`:'';
+      return `<div class="flt-ppl">${arr.map(chip).join('')}${add}</div>`;}
     case 'date':{const q=it.value||{};const within=it.op==='isWithin';const list=within?DATE_WITHIN:DATE_REFS;const mode=q.mode||(within?'pastWeek':'today');return `<select class="sel" data-k="dmode">${list.map(([m,l])=>`<option value="${m}" ${m===mode?'selected':''}>${esc(l)}</option>`).join('')}</select>${!within&&mode==='exactDate'?`<input class="inp" type="date" data-k="ddate" value="${esc(q.date||'')}" aria-label="Date">`:''}`;}
   }
   return `<input class="inp" data-k="value" value="${esc(it.value??'')}" placeholder="Enter a value" aria-label="Value" ${k==='number'?'inputmode="decimal"':''}>`;
@@ -211,10 +220,12 @@ function popFilter(anchor){
     const v=V(),t=tableOf(v),fl=F();
     const rows=fl.items.map((it,i)=>{const f=FIELDS.get(it.fieldId),k=kindOf(f);
       const w=i===0?'Where':i===1?`<select class="sel" data-k="conj" aria-label="Match"><option value="and" ${fl.conj==='and'?'selected':''}>and</option><option value="or" ${fl.conj==='or'?'selected':''}>or</option></select>`:`<span>${fl.conj}</span>`;
-      return `<div class="flt-row" data-i="${i}"><div class="flt-w">${w}</div>${fieldSelect('field',t,it.fieldId)}<select class="sel" data-k="op" aria-label="Condition">${OPS[k].map(([o,l])=>`<option value="${esc(o)}" ${o===it.op?'selected':''}>${esc(l)}</option>`).join('')}</select><div class="flt-v">${fltValueHTML(it,f,k)}</div><button class="ibtn" data-act="flt-del" aria-label="Remove condition">${ic('trash-2')}</button></div>`;}).join('');
+      return `<div class="flt-row" data-i="${i}"><div class="flt-w">${w}</div>${fieldSelect('field',t,it.fieldId)}<select class="sel" data-k="op" aria-label="Condition">${[...OPS[k],...(OPS[k].some(([o])=>o===it.op)?[]:OPS.text.filter(([o])=>o===it.op))].map(([o,l])=>`<option value="${esc(o)}" ${o===it.op?'selected':''}>${esc(l)}</option>`).join('')}</select><div class="flt-v">${fltValueHTML(it,f,k)}</div><button class="ibtn" data-act="flt-del" aria-label="Remove condition">${ic('trash-2')}</button></div>`;}).join('');
     return `<div class="pop-pad flt"><div class="pop-t">${fl.items.length?'In this view, show records':'No filter conditions are applied to this view'}</div>${rows}<div class="pop-foot"><button class="pop-add" data-act="flt-add">${ic('plus')} Add condition</button>${fl.items.length>1?'':''}</div></div>`;
   };
   const el=livePop(anchor,build);
+  // load the people this base is shared with, so People conditions can offer them
+  if(USER)USER.search('').then(r=>{for(const p of r||[])keepPerson(p);scheduleRender();},()=>{});
   let pendingInp=null;
   const flushText=debounce(()=>{const inp=pendingInp;pendingInp=null;if(!inp||!inp.isConnected)return;const i=+inp.closest('[data-i]').dataset.i;const fl=F();if(!fl.items[i])return;fl.items[i].value=inp.value===''?null:inp.value;write(fl);},350);
   el.addEventListener('input',e=>{if(e.target.matches('input[data-k=value]')){pendingInp=e.target;flushText();}});
@@ -227,11 +238,13 @@ function popFilter(anchor){
       case 'field':{const f=FIELDS.get(x.value);it.fieldId=x.value;it.op=OPS[kindOf(f)][0][0];it.value=fltDefault(f,it.op);break;}
       case 'op':{const f=FIELDS.get(it.fieldId),kk=kindOf(f);const was=it.op;it.op=x.value;
         if(kk==='date'&&(was==='isWithin')!==(it.op==='isWithin'))it.value=fltDefault(f,it.op);
+        if(kk==='user'&&USER_OPS.has(it.op)!==USER_OPS.has(was))it.value=null;
         if(kk==='select'){const single=it.op==='is'||it.op==='isNot';if(single&&Array.isArray(it.value))it.value=it.value[0]??null;if(!single&&it.value&&!Array.isArray(it.value))it.value=[it.value];}
         break;}
       case 'value':it.value=x.value||null;break;
       case 'dmode':it.value={mode:x.value,...(x.value==='exactDate'?{date:it.value?.date||ymd(today())}:{})};break;
       case 'ddate':it.value={mode:'exactDate',date:x.value};break;
+      case 'uadd':{if(!x.value)return;const arr=Array.isArray(it.value)?it.value:(it.value?[it.value]:[]);if(!arr.includes(x.value))it.value=[...arr,x.value];break;}
     }
     write(fl);
   });
@@ -239,6 +252,7 @@ function popFilter(anchor){
     const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;const fl=F();const i=+(e.target.closest('[data-i]')?.dataset.i);
     if(a==='flt-add'){const t=tableOf(V());const f=primaryField(t);fl.items.push({fieldId:f.id,op:OPS[kindOf(f)][0][0],value:fltDefault(f,OPS[kindOf(f)][0][0])});write(fl);setTimeout(()=>$$('.flt-row',el).at(-1)?.querySelector('[data-k=value]')?.focus(),30);}
     else if(a==='flt-del'){fl.items.splice(i,1);write(fl);}
+    else if(a==='flt-urm'){const it=fl.items[i];const id=e.target.closest('[data-uid]').dataset.uid;it.value=(Array.isArray(it.value)?it.value:[]).filter(x=>x!==id);if(!it.value.length)it.value=null;write(fl);}
     else if(a==='flt-bool'){fl.items[i].value=!fl.items[i].value;write(fl);}
     else if(a==='flt-ch'){const it=fl.items[i];const id=e.target.closest('[data-cid]').dataset.cid;const arr=Array.isArray(it.value)?it.value:(it.value?[it.value]:[]);it.value=arr.includes(id)?arr.filter(x=>x!==id):[...arr,id];write(fl);}
   });

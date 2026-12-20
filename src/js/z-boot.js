@@ -11,7 +11,7 @@ document.addEventListener('keydown',e=>{
   }
   if(mod&&!e.altKey&&k==='z'&&!typing&&!POP){e.preventDefault();e.shiftKey?redo():undo();return;}
   if(mod&&!e.altKey&&k==='y'&&!typing&&!POP){e.preventDefault();redo();return;}
-  if(mod&&!e.altKey&&k==='f'&&!MODALS.length&&curView()){e.preventDefault();$('.search')?.classList.add('open');$('#search-in')?.focus();return;}
+  if(mod&&!e.altKey&&k==='f'&&!MODALS.length&&!U.mw&&curView()){e.preventDefault();$('.search')?.classList.add('open');$('#search-in')?.focus();return;}
   if(e.key==='?'&&!typing&&!MODALS.length&&!POP){showHelp();return;}
   // an open record steps to the previous / next one with the arrow keys (or j / k), wherever focus is, unless you're typing
   // (the record panel's own handler already took the key when focus was inside it)
