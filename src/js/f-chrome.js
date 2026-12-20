@@ -174,6 +174,7 @@ function tableMenu(anchor){
   const t=curTable();if(!t)return;
   openMenu(anchor,[
     S.canWrite&&{icon:'pencil',label:'Rename table',fn:()=>renameTable(t.id)},
+    S.canWrite&&{icon:'copy',label:'Duplicate table',fn:()=>duplicateTable(t.id)},
     {icon:'download',label:'Download CSV',fn:()=>exportCSV()},
     S.canWrite&&{sep:true},
     S.canWrite&&{icon:'trash-2',label:'Delete table',danger:true,fn:()=>deleteTable(t.id)},
