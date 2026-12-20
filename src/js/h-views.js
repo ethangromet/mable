@@ -12,7 +12,7 @@ function coverHTML(r,v,big){
 function cardHTML(r,v,t,fs,{big=false}={}){
   const color=rowColor(v,r);
   const rows=fs.map(f=>{const h=cellHTML(r,f,'card');if(!h&&v.hideEmpty!==false)return '';return `<div class="card-f"><div class="card-fl">${esc(f.name)}</div><div class="card-fv">${h||'<span class="muted">—</span>'}</div></div>`;}).join('');
-  return `<div class="card" data-r="${esc(r.id)}" tabindex="0">${color?`<span class="card-color" style="background:var(--s-${color})"></span>`:''}${coverHTML(r,v,big)}<div class="card-b"><div class="card-t">${esc(primaryText(r))}</div>${rows}</div></div>`;
+  return `<div class="card" data-r="${esc(r.id)}" tabindex="0">${color?`<span class="card-color" style="background:var(--s-${color})"></span>`:''}${coverHTML(r,v,big)}<div class="card-b"><div class="card-t">${esc(primaryText(r))}</div>${rows}${cmtCount(r.id)?`<div class="card-cm">${cmtBadge(r.id)}</div>`:''}</div></div>`;
 }
 function setupHTML(icon,title,body,btn){return `<div class="setup">${ic(icon,'ic-big')}<h3>${esc(title)}</h3><p>${esc(body)}</p>${btn||''}</div>`;}
 

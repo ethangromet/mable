@@ -1,0 +1,126 @@
+// ===== Comments on records =====
+// Each comment is its own document in the comments collection: {rid, t, by, text, mentions, ct, et?}.
+// A mention is stored in the text as <@personId>, so it always shows the person's current name.
+// Comments stay out of undo (JOURNAL_SKIP), and a deleted record keeps its comments so undoing the delete brings them back.
+let CMT_IDX=null;
+function cmtIndex(){
+  if(CMT_IDX)return CMT_IDX;const m=new Map();
+  for(const c of S.comments.values()){if(!c.rid)continue;let a=m.get(c.rid);if(!a)m.set(c.rid,a=[]);a.push(c);}
+  for(const a of m.values())a.sort((x,y)=>String(x.ct||'').localeCompare(String(y.ct||'')));
+  return CMT_IDX=m;
+}
+const commentsOf=rid=>cmtIndex().get(rid)||[];
+const cmtCount=rid=>commentsOf(rid).length;
+const MENTION_RE=/<@([^>\s]+)>/g;
+const isMine=c=>S.mode==='local'||(!!ME&&c.by===ME);
+// escaped text with https links made clickable
+const linkify=h=>h.replace(/https:\/\/[^\s<]+[^\s<.,;:!?)'"]/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+function cmtBodyHTML(text){
+  text=String(text||'');let out='',last=0;
+  for(const m of text.matchAll(MENTION_RE)){
+    out+=linkify(esc(text.slice(last,m.index)));
+    out+=`<span class="cm-at${m[1]===ME?' me':''}">@${esc(personName(m[1]))}</span>`;
+    last=m.index+m[0].length;
+  }
+  return (out+linkify(esc(text.slice(last)))).replace(/\n/g,'<br>');
+}
+// the stored text as it reads in the composer, and the people it mentions by the name shown
+function cmtDraft(text){const people=new Map();const s=String(text||'').replace(MENTION_RE,(_,id)=>{const n=personName(id);people.set(n,id);return '@'+n;});return {s,people};}
+function cmtHTML(c){
+  const who=c.by?personName(c.by):'You';const d=parseDate(c.ct);
+  return `<div class="cm" data-cid="${esc(c.id)}">${c.by?avatar(c.by,26):'<span class="uav cm-anon" style="width:26px;height:26px"></span>'}<div class="cm-m"><div class="cm-h"><span class="cm-who">${esc(who)}</span><span class="cm-time" title="${d?esc(d.toLocaleString()):''}">${esc(relTime(c.ct))}${c.et?' · edited':''}</span>${S.canWrite&&isMine(c)?`<button class="ibtn cm-more" data-cact="more" aria-label="Comment options">${ic('ellipsis')}</button>`:''}</div><div class="cm-t">${cmtBodyHTML(c.text)}</div></div></div>`;
+}
+// the comments box lives beside the fields in the pop-up, and under them in the side panel
+function cmtBox(m){
+  if(m._cmt)return m._cmt;
+  const box=document.createElement('div');box.className='rm-cmt';
+  box.innerHTML=`<div class="cm-head"></div><div class="cm-list"></div><div class="cm-new"><div class="cm-editing" hidden><span>Editing comment</span><button class="cm-cancel" data-cact="cancel">Cancel</button></div><div class="cm-box"><textarea class="cm-in" rows="1" placeholder="Add a comment" aria-label="Add a comment"></textarea><button class="cm-send" data-cact="send" aria-label="Send comment" disabled>${ic('arrow-up')}</button></div></div>`;
+  m._cmt=box;bindComments(box);return box;
+}
+function renderComments(m,rec){
+  const box=cmtBox(m);
+  const side=REC_LAYOUT==='side';const host=side?$('.rm-fields',m.el):$('.rm-b',m.el);
+  if(host&&box.parentNode!==host)host.appendChild(box);
+  box.classList.toggle('in-side',side);
+  if(box._rid!==rec.id){box._rid=rec.id;box._reset();box._stick=true;}
+  const list=commentsOf(rec.id);
+  setHTML($('.cm-head',box),`<span>Comments</span>${list.length?`<span class="cm-n">${list.length}</span>`:''}`);
+  const le=$('.cm-list',box);const atEnd=le.scrollHeight-le.scrollTop-le.clientHeight<24;
+  setHTML(le,list.length?list.map(cmtHTML).join(''):`<div class="cm-empty">No comments yet</div>`);
+  if(!side&&(box._stick||atEnd))le.scrollTop=le.scrollHeight;
+  box._stick=false;
+  $('.cm-new',box).hidden=!S.canWrite;
+}
+function bindComments(box){
+  const ta=$('.cm-in',box),send=$('.cm-send',box),bar=$('.cm-editing',box);
+  let people=new Map(),edit=null,mq=null,hits=[],kb=0,seq=0;
+  const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,180)+'px';send.disabled=!ta.value.trim();};
+  const setEdit=id=>{edit=id;bar.hidden=!id;box.classList.toggle('editing',!!id);};
+  box._reset=()=>{ta.value='';people=new Map();setEdit(null);closeM();grow();};
+  box._edit=c=>{const d=cmtDraft(c.text);ta.value=d.s;people=d.people;setEdit(c.id);grow();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);};
+  // ----- @mention picker -----
+  const mOpen=()=>!!(POP&&POP.el._mention&&POP.anchor===ta);
+  function closeM(){if(mOpen())closePop();mq=null;}
+  const tokenAt=()=>{const pre=ta.value.slice(0,ta.selectionStart);const m=/(^|\s)@([^\s@<>]{0,30})$/.exec(pre);return m?{q:m[2],start:pre.length-m[2].length-1,end:pre.length}:null;};
+  const paintM=()=>{
+    if(!mOpen())return;kb=clamp(kb,0,Math.max(0,hits.length-1));
+    $('.cm-ml',POP.el).innerHTML=!USER?'<div class="se-empty">People show up when this base is opened in Claude.</div>'
+      :hits.length?hits.map((p,i)=>`<button class="se-opt up-opt${i===kb?' hl':''}" data-uid="${esc(p.id)}">${avatar(p.id,24)}<span class="up-n">${esc(p.name)}</span></button>`).join('')
+      :`<div class="se-empty">${mq?.q?'No one matches':'No people yet'}</div>`;
+    repositionPop();$('.se-opt.hl',POP.el)?.scrollIntoView({block:'nearest'});
+  };
+  const findM=async()=>{
+    const my=++seq;let r=[];
+    if(USER){try{r=await USER.search(mq.q.trim())||[];}catch{}}
+    if(my!==seq||!mq)return;
+    for(const p of r)keepPerson(p);
+    hits=r.filter(p=>p.id&&p.name&&p.id!==ME).slice(0,8);kb=0;
+    if(!mOpen()){const el=openPop(ta,'<div class="se-list cm-ml"></div>',{minWidth:240});el._mention=true;
+      el.addEventListener('mousedown',e=>e.preventDefault());// keep the caret in the comment
+      el.addEventListener('click',e=>{const o=e.target.closest('[data-uid]');if(o)pickM(o.dataset.uid);});}
+    paintM();
+  };
+  const pickM=id=>{
+    const t=tokenAt();const p=person(id);if(!t||!p){closeM();return;}
+    const ins='@'+p.name+' ';people.set(p.name,id);
+    ta.value=ta.value.slice(0,t.start)+ins+ta.value.slice(t.end);
+    const at=t.start+ins.length;ta.setSelectionRange(at,at);closeM();grow();ta.focus();
+  };
+  const watchM=()=>{const t=tokenAt();if(!t){closeM();return;}if(mq&&mq.q===t.q&&mOpen())return;mq=t;findM();};
+  // ----- send -----
+  const submit=()=>{
+    let text=ta.value.trim();const rec=S.records.get(box._rid);if(!text||!rec||!S.canWrite)return;
+    const ids=new Set();
+    for(const [name,id] of [...people].sort((a,b)=>b[0].length-a[0].length)){const tok='@'+name;if(text.includes(tok)){text=text.split(tok).join(`<@${id}>`);ids.add(id);}}
+    if(edit){const c=S.comments.get(edit);if(c)patch('comments',c.id,{text,mentions:[...ids],et:nowIso()});}
+    else{put('comments',uid('cmt'),{rid:rec.id,t:rec.t,by:ME||null,text,mentions:[...ids],ct:nowIso()});box._stick=true;}
+    box._reset();ta.focus();
+  };
+  ta.addEventListener('input',()=>{grow();watchM();});
+  ta.addEventListener('click',watchM);
+  ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta)closeM();},120));
+  ta.addEventListener('keydown',e=>{
+    if(mOpen()){
+      if(e.key==='ArrowDown'){e.preventDefault();kb=Math.min(hits.length-1,kb+1);paintM();return;}
+      if(e.key==='ArrowUp'){e.preventDefault();kb=Math.max(0,kb-1);paintM();return;}
+      if((e.key==='Enter'||e.key==='Tab')&&hits[kb]){e.preventDefault();pickM(hits[kb].id);return;}
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeM();return;}
+    }
+    if(e.key==='Escape'&&edit){e.preventDefault();e.stopPropagation();box._reset();return;}
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit();}
+  });
+  box.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-cact]');if(!b)return;
+    switch(b.dataset.cact){
+      case 'send':submit();return;
+      case 'cancel':box._reset();return;
+      case 'more':{const c=S.comments.get(b.closest('[data-cid]')?.dataset.cid);if(!c)return;
+        togglePop(b,()=>openMenu(b,[
+          {icon:'pencil',label:'Edit comment',fn:()=>box._edit(c)},
+          {icon:'trash-2',label:'Delete comment',danger:true,fn:async()=>{if(await confirmDialog({title:'Delete this comment?',ok:'Delete',danger:true})){remove('comments',c.id);if(edit===c.id)box._reset();}}},
+        ],{align:'right'}));return;}
+    }
+  });
+}
+// a small speech bubble with the count, on grid rows and cards
+const cmtBadge=rid=>{const n=cmtCount(rid);return n?`<span class="cm-badge" title="${n} comment${n>1?'s':''}">${ic('message-circle')}${n}</span>`:'';};

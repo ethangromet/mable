@@ -23,7 +23,7 @@ function onWriteError(e,kind){
   else toast('A change could not be saved'+(e&&e.message?': '+e.message:'.'));
 }
 function deepMerge(a,b){const out={...a};for(const k in b){const bv=b[k];if(bv&&typeof bv==='object'&&!Array.isArray(bv)&&a&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))out[k]=deepMerge(a[k],bv);else out[k]=bv;}return out;}
-function changed(coll){if(coll==='tables')reindexFields();BYT_DIRTY=true;CACHE=new Map();KIND_CACHE=new Map();scheduleRender();}
+function changed(coll){if(coll==='comments'){CMT_IDX=null;VIEWS.grid?.repaint?.();}if(coll==='tables')reindexFields();BYT_DIRTY=true;CACHE=new Map();KIND_CACHE=new Map();scheduleRender();}
 const P=(coll,id)=>coll+'/'+id;
 // ----- undo journal -----
 // Every local write (put/patch/remove) notes the document's state before it. All writes made in one task

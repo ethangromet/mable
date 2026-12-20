@@ -278,6 +278,7 @@ function renderRecord(full){
     const h=rfBlock(rec,f);if(el._h!==h){el._h=h;el.innerHTML=h;}
   }
   if(focusFid&&!box.contains(document.activeElement))$(`.rf[data-fid="${CSS.escape(focusFid)}"] [data-in]`,box)?.focus();
+  renderComments(m,rec);
 }
 // a link that opens this record: the page URL with #view/record
 function copyRecordLink(rid){
