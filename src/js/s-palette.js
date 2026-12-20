@@ -49,11 +49,11 @@ function cmdRecordActions(){
   if(!S.canWrite)return cmdReadOnly(recs);
   const one=recs.length===1?recs[0]:null,info=mwTableInfo(t),asg=cmdAssignee(t),a=[];
   if(asg){
-    a.push({icon:'user-plus',label:'Assign to…',page:()=>cmdPeoplePage(asg)});
-    if(ME&&!recs.every(r=>cmdArr(val(r,asg)).includes(ME)))a.push({icon:'user-check',label:'Assign to me',fn:()=>cmdToggleIn(asg,ME,'Assign')});
-    if(!recs.every(r=>cmdArr(val(r,asg)).includes(CLAUDE_ID)))a.push({lead:avatar(CLAUDE_ID,16),label:'Assign to Claude',hint:'Claude picks it up',fn:()=>cmdToggleIn(asg,CLAUDE_ID,'Assign to Claude')});
+    a.push({id:'assign',icon:'user-plus',label:'Assign to…',page:()=>cmdPeoplePage(asg)});
+    if(ME&&!recs.every(r=>cmdArr(val(r,asg)).includes(ME)))a.push({id:'me',icon:'user-check',label:'Assign to me',fn:()=>cmdToggleIn(asg,ME,'Assign')});
+    if(!recs.every(r=>cmdArr(val(r,asg)).includes(CLAUDE_ID)))a.push({lead:avatar(CLAUDE_ID,16),label:'Assign to Claude',fn:()=>cmdToggleIn(asg,CLAUDE_ID,'Assign to Claude')});
   }
-  if(info.status)a.push({icon:'circle-dot',label:`Change ${info.status.name}…`,page:()=>cmdSelectPage(info.status)});
+  if(info.status)a.push({id:'status',icon:'circle-dot',label:`Change ${info.status.name}…`,page:()=>cmdSelectPage(info.status)});
   if(info.complete&&!recs.every(r=>mwIsDone(r,info)))a.push({icon:'circle-check',label:'Mark done',fn:()=>cmdSet(info.complete.f.id,()=>info.complete.v,'Mark done')});
   for(const f of fieldsOf(t)){
     if(f===asg||f===info.status||f.id===t.primaryFieldId||isComputed(f)||!CMD_SET.has(f.type))continue;
@@ -197,9 +197,9 @@ function cmdBack(){
   if(CMD.ctx.length){CMD.ctx=[];CMD.i=0;cmdPaint();return true;}
   return false;
 }
-function openPalette(){
+function openPalette(opt){
   if(CMD.m){closeModal(CMD.m);return;}
-  CMD.ctx=cmdFocus();CMD.page=null;CMD.i=0;
+  CMD.ctx=opt?.ctx||cmdFocus();CMD.page=opt?.page||null;CMD.i=0;
   closePop();
   const m=openModal(`<div class="cmd"><div class="cmd-ctx"></div><div class="cmd-top">${ic('search')}<input class="cmd-in" aria-label="Search records, views and commands" spellcheck="false" autocomplete="off"><span class="kbd">esc</span></div><div class="cmd-list" role="listbox"></div></div>`,{cls:'m-cmd',onClose:()=>{CMD.m=null;CMD.page=null;}});
   m.wrap.classList.add('cmd-wrap');CMD.m=m;cmdPaint();
@@ -220,3 +220,4 @@ function openPalette(){
   list.addEventListener('pointermove',e=>{const it=e.target.closest('.cmd-it');if(it&&+it.dataset.n!==CMD.i){CMD.i=+it.dataset.n;for(const x of $$('.cmd-it',list))x.classList.toggle('on',x===it);}});
   list.addEventListener('click',e=>{const it=e.target.closest('.cmd-it');if(it)cmdRun(+it.dataset.n);});
 }
+
