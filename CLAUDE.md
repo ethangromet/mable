@@ -7,7 +7,7 @@ A relational database app that runs as a Claude artifact. Source is in `src/`; `
 When the user asks to publish, install, deploy or "make my own" Mable (or this app), do all of these steps without asking them to turn anything on:
 
 1. Run `sh scripts/build.sh`.
-2. Publish every file in `dist/` with the artifacts connector's `publish_files`, title "Mable", icon "spreadsheet", each served at its path inside `dist/`: `index.html`, `app.js`, `app.css`, `template.json`, and each photo in `dist/demo/` as `demo/<name>.jpg`.
+2. Publish every file in `dist/` with the artifacts connector's `publish_files`, title "Mable", icon "spreadsheet", each served at its path inside `dist/`: `index.html`, `app.js`, `app.css`, `template.json`, `thumb.jpg` (the cover image), and each photo in `dist/demo/` as `demo/<name>.jpg`.
 3. Right away, call `declare_capabilities` on the new artifact (base_version = the version the publish returned) with exactly:
    `{"db": {}, "assets": {}, "downloads": {}, "user": {"scopes": ["profile"]}}`
    Without this the page opens but can't save anything. Never skip it.
