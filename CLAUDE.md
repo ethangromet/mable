@@ -11,11 +11,16 @@ When the user asks to publish, install, deploy or "make my own" Mable (or this a
 3. Right away, call `declare_capabilities` on the new artifact (base_version = the version the publish returned) with exactly:
    `{"db": {}, "assets": {}, "downloads": {}, "user": {"scopes": ["profile"]}}`
    Without this the page opens but can't save anything. Never skip it.
-4. Give the user the link. Tell them the first visit fills their new database with the Template base, which they can rename, change or delete.
+4. Save the new copy's link in its database with `db_write`: set `agents/home` to `{"url": "<the artifact's claude.ai link>"}`. Mable's **Start in Claude** button uses it to point Claude at this copy.
+5. Give the user the link. Tell them the first visit fills their new database with the Template base, which they can rename, change or delete.
 
 ## Updating an existing copy
 
 Rebuild, then `publish_files` the same files with the artifact's slug and its current version as base_version. Republishing changes the app, never the data. If `read_declaration` shows any of the capabilities above missing, declare them first.
+
+## Claude in Mable
+
+Claude is a member of every base (id `claude`). Assigning Claude or @mentioning Claude queues a job in `jobs/<recordId>`; native Claude sessions (a scheduled task, or a chat opened with **Start in Claude**) do the work through the database. The page writes the rules they follow to `agents/guide` (`src/js/p-agents.js`); bump `AGENT_GUIDE_V` whenever the guide changes.
 
 ## The Template base
 

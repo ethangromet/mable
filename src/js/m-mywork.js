@@ -8,15 +8,6 @@ const DUE_RE=/due|deadline|end|finish/i;
 const MW={tab:'todo',collapsed:new Set(),list:[]};
 const MW_SECTIONS=[['today','Today'],['overdue','Overdue'],['next','Next'],['none','Unscheduled']];
 // ----- who and what -----
-function mwSeen(){try{return +localStorage.getItem('tc-mentions-seen')||0;}catch{return 0;}}
-function mwMarkSeen(){try{localStorage.setItem('tc-mentions-seen',String(Date.now()));}catch{}}
-function myMentions(){
-  if(!ME)return [];
-  return [...S.comments.values()].filter(c=>c.by!==ME&&S.records.has(c.rid)&&(c.mentions?.includes(ME)||String(c.text||'').includes(`<@${ME}>`)))
-    .sort((a,b)=>String(b.ct||'').localeCompare(String(a.ct||'')));
-}
-// mentions that came in since you last opened Mentioned on this device
-function unseenMentions(){const s=mwSeen();return myMentions().filter(c=>(parseDate(c.ct)?.getTime()||0)>s).length;}
 const isDoneName=n=>DONE_RE.test(String(n||'').trim());
 function mwTableInfo(t){
   const fs=fieldsOf(t),dates=fs.filter(f=>f.type==='date'),selects=fs.filter(f=>f.type==='singleSelect');
@@ -85,31 +76,16 @@ function renderMyTasks(){
   setHTML(el,`<div class="mt"><div class="mt-in">${tabs}${body}</div></div>`);
 }
 function renderMyTasksBar(){
-  const n=unseenMentions();
-  setHTML($('#vbar-l'),`<button class="tb tb-ic${U.side?' on':''}" data-act="toggle-side" aria-label="Views sidebar" title="Views sidebar">${ic('list')}</button><span class="tb tb-view mt-title"><span class="vt-ic">${ic('circle-check')}</span><span class="tb-vn">My tasks</span></span><span class="vb-sp"></span>${ME?`<button class="tb mt-men" data-act="mt-mentions">${ic('at-sign')}<span class="tb-l">Mentioned</span>${n?`<span class="mt-badge">${n>9?'9+':n}</span>`:''}</button>`:''}`);
+  setHTML($('#vbar-l'),`<button class="tb tb-ic${U.side?' on':''}" data-act="toggle-side" aria-label="Views sidebar" title="Views sidebar">${ic('list')}</button><span class="tb tb-view mt-title"><span class="vt-ic">${ic('circle-check')}</span><span class="tb-vn">My tasks</span></span>`);
   setHTML($('#selbar'),'');
 }
 function myTasksSideItem(){
-  const n=S.loaded?unseenMentions():0;
-  return `<button class="side-v side-mt${U.mw?' on':''}" data-act="mytasks"><span class="vt-ic">${ic('circle-check')}</span><span class="side-vn">My tasks</span>${n?`<span class="mt-badge" title="${n} new mention${n>1?'s':''}">${n>9?'9+':n}</span>`:''}</button>`;
+  return `<button class="side-v side-mt${U.mw==='tasks'?' on':''}" data-act="mytasks"><span class="vt-ic">${ic('circle-check')}</span><span class="side-vn">My tasks</span></button>`;
 }
 function goMyTasks(){
   if(!U.baseId&&!basesSorted().length)return;
-  U.home=false;U.mw=true;U.viewId=null;U.active=null;U.sel.clear();U.search='';closePop();setHash('mywork');
+  U.home=false;U.mw='tasks';U.viewId=null;U.active=null;U.sel.clear();U.search='';closePop();setHash('mywork');
   if(innerWidth<=900)U.side=false;scheduleRender();
-}
-// ----- Mentioned: comments that @mention you -----
-function mentionsPop(anchor){
-  mwMarkSeen();scheduleRender();
-  const build=()=>{
-    const men=myMentions();
-    return `<div class="mt-mp"><div class="pop-t">Mentioned</div>${men.length?men.slice(0,50).map(c=>{
-      const r=S.records.get(c.rid),t=S.tables.get(r.t);
-      return `<div class="mt-mrow" data-r="${esc(r.id)}" role="button" tabindex="0">${c.by?avatar(c.by,26):'<span class="uav cm-anon" style="width:26px;height:26px"></span>'}<div class="mt-mb"><div class="mt-mh"><span class="cm-who">${esc(c.by?personName(c.by):'Someone')}</span><span class="muted">in</span><span class="mt-rec">${esc(primaryText(r))}</span><span class="cm-time">${esc(relTime(c.ct))}</span></div><div class="cm-t">${cmtBodyHTML(c.text)}</div>${mwWhere(t)}</div></div>`;}).join(''):'<div class="se-empty">When someone @mentions you in a comment, it shows up here.</div>'}</div>`;
-  };
-  const el=livePop(anchor,build,{align:'right',minWidth:420});
-  el.addEventListener('click',e=>{if(e.target.closest('a'))return;const row=e.target.closest('.mt-mrow');if(!row)return;closePop();const ids=[...new Set(myMentions().map(c=>c.rid))];openRecord(row.dataset.r,{list:ids});});
-  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.mt-mrow')){e.preventDefault();e.target.click();}});
 }
 // ----- actions -----
 function mtToggleDone(row){
@@ -121,10 +97,9 @@ function mtToggleDone(row){
 }
 {
   $('#side').addEventListener('click',e=>{if(e.target.closest('[data-act=mytasks]'))goMyTasks();});
-  $('#vbar-l').addEventListener('click',e=>{const b=e.target.closest('[data-act=mt-mentions]');if(b)togglePop(b,()=>mentionsPop(b));});
   const view=$('#view');
   view.addEventListener('click',e=>{
-    if(!U.mw)return;
+    if(U.mw!=='tasks')return;
     const a=e.target.closest('[data-mact]');
     switch(a?.dataset.mact){
       case 'tab':MW.tab=a.dataset.tab;scheduleRender();return;
@@ -136,10 +111,10 @@ function mtToggleDone(row){
     const row=e.target.closest('.mt-row');if(row)openRecord(row.dataset.r,{list:MW.list});
   });
   view.addEventListener('change',e=>{
-    if(!U.mw||!e.target.matches('.mt-date-in'))return;
+    if(U.mw!=='tasks'||!e.target.matches('.mt-date-in'))return;
     const rid=e.target.closest('.mt-row')?.dataset.r,r=S.records.get(rid);if(!r)return;
     const f=mwTableInfo(S.tables.get(r.t)).due;if(!f)return;
     const nv=e.target.value?parseInput(e.target.value,f):null;if(nv!==undefined)setCell(rid,f.id,nv);
   });
-  view.addEventListener('keydown',e=>{if(U.mw&&e.key==='Enter'&&e.target.matches('.mt-row')){e.preventDefault();openRecord(e.target.dataset.r,{list:MW.list});}});
+  view.addEventListener('keydown',e=>{if(U.mw==='tasks'&&e.key==='Enter'&&e.target.matches('.mt-row')){e.preventDefault();openRecord(e.target.dataset.r,{list:MW.list});}});
 }
