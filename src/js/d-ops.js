@@ -85,7 +85,7 @@ function addTable(name){
   const tid=uid('tbl');
   const f1={id:uid('fld'),name:'Name',type:'text',options:{}};
   const f2={id:uid('fld'),name:'Notes',type:'longText',options:{}};
-  const f3={id:uid('fld'),name:'Status',type:'singleSelect',options:{choices:[{id:uid('sel'),name:'Todo',color:'red'},{id:uid('sel'),name:'In progress',color:'yellow'},{id:uid('sel'),name:'Done',color:'green'}]}};
+  const f3={id:uid('fld'),name:'Status',type:'singleSelect',options:{choices:[{id:uid('sel'),name:'To do',color:'blue'},{id:uid('sel'),name:'In progress',color:'yellow'},{id:uid('sel'),name:'Done',color:'green',done:true}]}};
   const sib=tablesSorted();const order=Math.max(0,...sib.map(t=>t.order||0))+1;
   put('tables',tid,{b:U.baseId||DEFAULT_BASE,name:uniqueName(sib.map(t=>t.name),name||'Table'),order,primaryFieldId:f1.id,fields:[f1,f2,f3]});
   const vid=uid('viw');put('views',vid,{tableId:tid,name:'Grid view',type:'grid',order:1});

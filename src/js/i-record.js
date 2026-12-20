@@ -220,7 +220,7 @@ function openRecord(rid,{list=null,focusPrimary=false}={}){
       const y=/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight,x=/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth;
       if(y||x){e.preventDefault();el.scrollBy({top:y?e.deltaY:0,left:x?e.deltaX:0,behavior:'instant'});return;}}
   },{passive:false});
-  bindRecord(R.m);
+  bindRecord(R.m);bindChecklist(R.m);
   renderRecord(true);
   if(focusPrimary){const rec=S.records.get(rid);const pf=primaryField(S.tables.get(rec.t));setTimeout(()=>$(`.rf[data-fid="${CSS.escape(pf.id)}"] [data-in]`,R.m?.el)?.focus(),30);}
 }
@@ -273,7 +273,7 @@ function renderRecord(full){
     box._skey=skey;
     // the primary field doubles as the record's title, so the header doesn't repeat the name
     const blk=f=>`<div class="rf${f===pf?' prim':''}" data-fid="${esc(f.id)}" data-type="${esc(f.type)}"></div>`;
-    box.innerHTML=shown.map(blk).join('')+(hidden.length?`<button class="rf-hidden-t" data-act="toggle-hidden">${ic(U.showHidden?'chevron-down':'chevron-right')}${U.showHidden?'Hide':'Show'} ${hidden.length} hidden field${hidden.length>1?'s':''}</button>${U.showHidden?hidden.map(blk).join(''):''}`:'')+(S.canWrite?`<button class="rf-addf" data-act="rec-addfield">${ic('plus')}Add new field to this table</button>`:'');
+    box.innerHTML=shown.map((f,i)=>blk(f)+(i===0?'<div class="rm-cl" hidden></div>':'')).join('')+(hidden.length?`<button class="rf-hidden-t" data-act="toggle-hidden">${ic(U.showHidden?'chevron-down':'chevron-right')}${U.showHidden?'Hide':'Show'} ${hidden.length} hidden field${hidden.length>1?'s':''}</button>${U.showHidden?hidden.map(blk).join(''):''}`:'')+(S.canWrite?`<button class="rf-addf" data-act="rec-addfield">${ic('plus')}Add new field to this table</button>`:'');
     if(full)$('.rm-fields',m.el).scrollTop=0;
   }
   for(const el of $$('.rf[data-fid]',box)){
@@ -282,6 +282,7 @@ function renderRecord(full){
     const h=rfBlock(rec,f);if(el._h!==h){el._h=h;el.innerHTML=h;}
   }
   if(focusFid&&!box.contains(document.activeElement))$(`.rf[data-fid="${CSS.escape(focusFid)}"] [data-in]`,box)?.focus();
+  clRender(m,rec);
   renderComments(m,rec);
 }
 // a link that opens this record: the page URL with #view/record

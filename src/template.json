@@ -166,7 +166,8 @@
 {
 "color":"green",
 "id":"selDone",
-"name":"Done"
+"name":"Done",
+"done":true
 }
 ]
 },
@@ -1070,7 +1071,29 @@
 "mt":"2026-12-08T06:41:09.420Z",
 "n":10,
 "o":10,
-"t":"tblTasks"
+"t":"tblTasks",
+"cl":[
+{
+"id":"chkRecruit8Ppl0",
+"t":"Recruit 8 participants",
+"d":true
+},
+{
+"id":"chkTestScript00",
+"t":"Write the test script",
+"d":true
+},
+{
+"id":"chkRunSessions0",
+"t":"Run the sessions",
+"d":false
+},
+{
+"id":"chkSummarize000",
+"t":"Summarize findings",
+"d":false
+}
+]
 },
 {
 "id":"recT11",

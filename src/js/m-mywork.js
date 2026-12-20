@@ -9,20 +9,22 @@ const MW={tab:'todo',collapsed:new Set(),list:[]};
 const MW_SECTIONS=[['today','Today'],['overdue','Overdue'],['next','Next'],['none','Unscheduled']];
 // ----- who and what -----
 const isDoneName=n=>DONE_RE.test(String(n||'').trim());
+// an option marked "Counts as done" (or unmarked, with a name like Done) means the task is done
+const isDoneChoice=c=>!!c&&(c.done!=null?!!c.done:isDoneName(c.name));
 function mwTableInfo(t){
   const fs=fieldsOf(t),dates=fs.filter(f=>f.type==='date'),selects=fs.filter(f=>f.type==='singleSelect');
   const status=selects.find(f=>/status|stage|state/i.test(f.name))||selects[0]||null;
   const doneBox=fs.find(f=>f.type==='checkbox'&&/done|complete/i.test(f.name))||null;
   // how to mark a task done (and undo it): the status's "Done" option, else a Done checkbox
-  const sel=[status,...selects].find(f=>f&&(f.options?.choices||[]).some(c=>isDoneName(c.name)));
+  const sel=[status,...selects].find(f=>f&&(f.options?.choices||[]).some(isDoneChoice));
   let complete=null,reopen=null;
-  if(sel){const ch=sel.options.choices;const d=ch.find(c=>/^done$/i.test(c.name.trim()))||ch.find(c=>isDoneName(c.name));complete={f:sel,v:d.id};const o=ch.find(c=>!isDoneName(c.name));reopen=o?{f:sel,v:o.id}:{f:sel,v:null};}
+  if(sel){const ch=sel.options.choices;const d=ch.find(c=>c.done===true)||ch.find(c=>isDoneChoice(c)&&/^done$/i.test(c.name.trim()))||ch.find(isDoneChoice);complete={f:sel,v:d.id};const o=ch.find(c=>!isDoneChoice(c));reopen=o?{f:sel,v:o.id}:{f:sel,v:null};}
   else if(doneBox){complete={f:doneBox,v:true};reopen={f:doneBox,v:false};}
   return {users:fs.filter(f=>f.type==='user'),selects,status,doneBox,complete,reopen,due:dates.find(f=>DUE_RE.test(f.name))||(dates.length===1?dates[0]:null)};
 }
 function mwIsDone(r,info){
   if(info.doneBox&&val(r,info.doneBox))return true;
-  return info.selects.some(f=>isDoneName(choiceOf(f,val(r,f))?.name));
+  return info.selects.some(f=>isDoneChoice(choiceOf(f,val(r,f))));
 }
 function myAssigned(){
   const out=[];if(!ME)return out;
