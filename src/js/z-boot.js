@@ -9,6 +9,8 @@ document.addEventListener('keydown',e=>{
     if(typing){tg.blur();return;}
     if(U.sel.size){U.sel.clear();scheduleRender();return;}
   }
+  // ⌘K works from anywhere, even while typing, and closes the palette again
+  if(mod&&!e.altKey&&!e.shiftKey&&k==='k'&&(CMD.m||!MODALS.length||MODALS.at(-1)===R.m)){e.preventDefault();openPalette();return;}
   if(mod&&!e.altKey&&k==='z'&&!typing&&!POP){e.preventDefault();e.shiftKey?redo():undo();return;}
   if(mod&&!e.altKey&&k==='y'&&!typing&&!POP){e.preventDefault();redo();return;}
   if(mod&&!e.altKey&&k==='f'&&!MODALS.length&&!U.mw&&curView()){e.preventDefault();$('.search')?.classList.add('open');$('#search-in')?.focus();return;}

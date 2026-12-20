@@ -65,7 +65,7 @@ applyTheme();
 function sizeRen(inp){inp.style.width=`calc(${Math.max(inp.value.length,4)}ch + 22px)`;}
 function renderTop(){
   setHTML($('#top'),`${U.home?`<span class="lockup">${lockupSVG()}</span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button>${U.renamingBase===U.baseId?`<input class="base-ren" value="${esc(curBase().name||'Untitled base')}" aria-label="Base name" maxlength="80" spellcheck="false">`:`<button class="base-name" data-act="base-menu" title="Double-click to rename"><span>${esc(curBase().name||'Untitled base')}</span>${ic('chevron-down')}</button>`}`}
-  <div class="top-sp"></div><span class="sync" id="sync"></span>
+  <div class="top-sp"></div>${U.home?'':`<button class="top-find" data-act="cmd" title="Search and commands (${MOD}K)">${ic('search')}<span>Search</span><span class="top-kbd">${MOD}K</span></button>`}<span class="sync" id="sync"></span>
   <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('undo-2')}</button>
   <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('redo-2')}</button>
   <button class="top-btn" data-act="theme" title="Appearance" aria-label="Appearance">${ic(THEME_IC[THEME])}</button>
@@ -206,7 +206,7 @@ async function exportCSV(copy){
   catch{toast('Couldn’t copy the CSV in this browser');}
 }
 function showHelp(){
-  const rows=U.mw==='inbox'?[['Next / previous update','J / K or ↓ / ↑'],['Open the focused update','Enter'],['Clear','E or Delete'],['Snooze','H'],['Mark as read / unread','U'],['Close the record','Esc or Space'],['Show shortcuts','?']]:[['Move between cells','← → ↑ ↓'],['Select a range of cells','⇧+Click or ⇧+Arrows'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Expand record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
+  const rows=U.mw==='inbox'?[['Next / previous update','J / K or ↓ / ↑'],['Open the focused update','Enter'],['Clear','E or Delete'],['Snooze','H'],['Mark as read / unread','U'],['Close the record','Esc or Space'],['Search and commands',MOD+'K'],['Show shortcuts','?']]:[['Search and commands',MOD+'K'],['Move between cells','← → ↑ ↓'],['Select a range of cells','⇧+Click or ⇧+Arrows'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Expand record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
   const m=openModal(`<div class="help"><h3>Keyboard shortcuts</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1].split(' ').map(k=>/^(or|\/)$/.test(k)?` ${k} `:`<span class="kbd">${esc(k)}</span>`).join('')}</td></tr>`).join('')}</table><div class="dlg-f"><button class="btn" data-a="x">Close</button></div></div>`,{cls:'m-md'});
   m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=x]'))closeModal(m);});
 }
@@ -221,6 +221,7 @@ function bindChrome(){
     if(a==='home')goHome();
     else if(a==='base-menu')togglePop(b,()=>baseMenu(b));
     else if(a==='theme')togglePop(b,()=>themeMenu(b));
+    else if(a==='cmd')openPalette();
     else if(a==='undo')undo();else if(a==='redo')redo();else if(a==='help')showHelp();
   });
   $('#tabs').addEventListener('click',e=>{
