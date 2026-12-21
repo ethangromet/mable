@@ -14,7 +14,26 @@ const cmtCount=rid=>commentsOf(rid).length;
 const MENTION_RE=/<@([^>\s]+)>/g;
 const isMine=c=>S.mode==='local'||(!!ME&&c.by===ME);
 // escaped text with https links made clickable
-const linkify=h=>h.replace(/https:\/\/[^\s<]+[^\s<.,;:!?)'"]/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+// links read as chips: a link to a record in this base shows its name and whether it's done, and opens it here;
+// any other link shows its site and the end of its path
+const unesc=s=>s.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+function linkRec(url){
+  const h=url.split('#')[1];if(!h)return null;
+  let rid='';try{rid=decodeURIComponent(h.split('/').pop()||'');}catch{}
+  return S.records.get(rid)||null;
+}
+function linkChip(u){
+  const url=unesc(u),r=linkRec(url);
+  if(r){
+    const t=S.tables.get(r.t),done=!!t&&mwIsDone(r,mwTableInfo(t)),name=primaryText(r)||'Untitled record';
+    return `<a class="lk lk-rec${done?' is-done':''}" href="${esc(url)}" data-lr="${esc(r.id)}" data-tip="${esc(name+(done?' · Done':''))}">${ic(done?'circle-check':'circle-dashed')}<span>${esc(name)}</span></a>`;
+  }
+  let host=url,tail='';
+  try{const p=new URL(url);host=p.hostname.replace(/^www\./,'');const seg=p.pathname.split('/').filter(Boolean);while(seg.length>1&&/^(edit|view|preview|index\.html?)$/i.test(seg.at(-1)))seg.pop();tail=seg.pop()||'';}catch{}
+  if(tail.length>28)tail=tail.slice(0,27)+'…';
+  return `<a class="lk" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-tip="${esc(url)}">${ic('link')}<span>${esc(host)}${tail?`<span class="lk-p">/${esc(tail)}</span>`:''}</span></a>`;
+}
+const linkify=h=>h.replace(/https:\/\/[^\s<]+[^\s<.,;:!?)'"]/g,linkChip);
 function cmtBodyHTML(text){
   text=String(text||'');let out='',last=0;
   for(const m of text.matchAll(MENTION_RE)){
@@ -128,6 +147,8 @@ function bindComments(box){
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit();}
   });
   box.addEventListener('click',async e=>{
+    const lr=e.target.closest('[data-lr]');
+    if(lr&&!e.metaKey&&!e.ctrlKey){e.preventDefault();if(R.m&&MODALS.includes(R.m))recGo(lr.dataset.lr,true);else openRecord(lr.dataset.lr);return;}
     const b=e.target.closest('[data-cact]');if(!b)return;
     switch(b.dataset.cact){
       case 'send':submit();return;

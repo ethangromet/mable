@@ -841,6 +841,13 @@ body.at-home #tabs,body.at-home #vbar,body.at-home .main{display:none}
 .cm:hover .cm-more,.cm-more:focus-visible{opacity:1}
 .cm-t{line-height:1.45;overflow-wrap:anywhere;margin-top:1px}
 .cm-t a{color:var(--acc)}
+.lk{display:inline-flex;align-items:center;gap:5px;max-width:100%;height:22px;padding:0 8px 0 6px;margin:1px 0;border-radius:999px;background:var(--hover);color:var(--ink)!important;text-decoration:none;font-size:12.5px;vertical-align:middle;line-height:1}
+.lk:hover{background:var(--line2)}
+.lk>.ic{flex:none;font-size:13px;color:var(--ink3)}
+.lk>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-p{color:var(--ink3)}
+.lk-rec.is-done>.ic{color:#16a34a}
+.lk-rec.is-done>span{color:var(--ink3)}
 .cm-at{color:var(--acc);font-weight:500}
 .cm-at.me{background:var(--acc2);border-radius:4px;padding:0 3px}
 .cm-new{flex:none;padding:8px 14px 14px}

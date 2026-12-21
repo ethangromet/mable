@@ -2,7 +2,7 @@
 // Claude is a member of every base (CLAUDE_ID in e-ui.js). Claude sessions don't run this page: they read and write
 // the database directly, so they need the rules below to keep their work visible as Claude's. The page writes them
 // to agents/guide whenever this version is newer than the stored one, so every copy of Mable carries its own.
-const AGENT_GUIDE_V=7;
+const AGENT_GUIDE_V=12;// 8–11 were a "Waiting" feature that was taken back out
 const AGENT_GUIDE=`How to work in this Mable base (for Claude and other AI agents)
 
 Mable is a project-management app. Its data lives in this artifact's database. Act as the member "Claude", whose id is "claude".
