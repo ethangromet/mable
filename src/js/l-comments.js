@@ -59,35 +59,40 @@ function cmtBox(m){
 }
 function renderComments(m,rec){
   const box=cmtBox(m);
-  // docked in the Inbox, Activity is always its own column, unless the pane is too narrow for one
-  const dock=m.wrap.classList.contains('rm-dock');
-  const side=dock?m.wrap.classList.contains('rm-dock-n'):REC_LAYOUT==='side';const host=side?$('.rm-fields',m.el):$('.rm-b',m.el);
+  const side=REC_LAYOUT==='side';const host=side?$('.rm-fields',m.el):$('.rm-b',m.el);
   if(host&&box.parentNode!==host)host.appendChild(box);
   box.classList.toggle('in-side',side);
   if(box._rid!==rec.id){box._rid=rec.id;box._reset();box._stick=true;}
   histWatch(rec.id);
-  const list=commentsOf(rec.id);
   setHTML($('.cm-head',box),'<span>Activity</span>');
   const le=$('.cm-list',box);const atEnd=le.scrollHeight-le.scrollTop-le.clientHeight<24;
-  // comments and changes in one timeline, oldest first, under a line for when the record was made
-  const items=list.map(c=>({at:c.ct,id:c.id,h:cmtHTML(c)}));
-  for(const g of histGroups(histOf(rec.id))){const h=histHTML(g);if(h)items.push({at:g.at,h,ev:1});}
+  setHTML(le,activityHTML(rec,box,histOf(rec.id)));
+  if(!side&&(box._stick||atEnd))le.scrollTop=le.scrollHeight;
+  box._stick=false;
+  $('.cm-new',box).hidden=!S.canWrite;
+}
+// a record's comments and changes in one timeline, oldest first, under a line for when the record was made.
+// newAfter (Inbox): other people's activity after this time sits under a "New" line, unfolded
+function activityHTML(rec,box,hist,newAfter){
+  const items=commentsOf(rec.id).map(c=>({at:c.ct,id:c.id,by:c.by,h:cmtHTML(c)}));
+  for(const g of histGroups(hist)){const h=histHTML(g);if(h)items.push({at:g.at,by:g.by,h,ev:1});}
   items.sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
+  const isNew=x=>newAfter!=null&&String(x.at||'')>newAfter&&x.by!==ME;
+  let newShown=false;
+  const mark=x=>{if(!newShown&&isNew(x)){newShown=true;return '<div class="ev-new" role="separator"><span>New</span></div>';}return '';};
   // a run of 3 or more changes between comments folds to its latest change, under a "N more changes" line
   // a run is named by the comment above it, so an opened run stays open as new changes join it
   const out=[];let run=[],after='top';
   const flush=()=>{
-    if(run.length>=3&&!box._open.has(after)){out.push(`<button class="ev-more" data-cact="expand" data-k="${esc(after)}"><span class="ev-ic">${ic('history')}</span>${run.length-1} more changes</button>`,run.at(-1).h);}
-    else out.push(...run.map(x=>x.h));
+    const fresh=run.findIndex(isNew);
+    if(run.length>=3&&!box._open.has(after)&&(fresh<0||newShown)){out.push(`<button class="ev-more" data-cact="expand" data-k="${esc(after)}"><span class="ev-ic">${ic('history')}</span>${run.length-1} more changes</button>`,run.at(-1).h);}
+    else for(const x of run)out.push(mark(x)+x.h);
     run=[];
   };
-  for(const x of items){if(x.ev)run.push(x);else{flush();out.push(x.h);after=x.id;}}
+  for(const x of items){if(x.ev)run.push(x);else{flush();out.push(mark(x)+x.h);after=x.id;}}
   flush();
   const made=rec.ct?`<div class="ev ev-made">${rec.cb?avatar(rec.cb,18):`<span class="ev-ic">${ic('plus')}</span>`}<div class="ev-t">${rec.cb?`<span class="ev-who">${esc(personName(rec.cb))}</span> created this record`:'Record created'}<span class="ev-time" title="${esc(parseDate(rec.ct)?.toLocaleString()||'')}"> · ${esc(relTime(rec.ct))}</span></div></div>`:'';
-  setHTML(le,made+(out.length?out.join(''):`<div class="cm-empty">No comments yet</div>`)+jobHTML(rec));
-  if(!side&&(box._stick||atEnd))le.scrollTop=le.scrollHeight;
-  box._stick=false;
-  $('.cm-new',box).hidden=!S.canWrite;
+  return made+(out.length?out.join(''):`<div class="cm-empty">No comments yet</div>`)+jobHTML(rec);
 }
 function bindComments(box){
   const ta=$('.cm-in',box),send=$('.cm-send',box),bar=$('.cm-editing',box);
@@ -153,7 +158,7 @@ function bindComments(box){
     switch(b.dataset.cact){
       case 'send':submit();return;
       case 'cancel':box._reset();return;
-      case 'job-retry':{const rec=S.records.get(R.rid);if(rec)jobQueue(rec);return;}
+      case 'job-retry':{const rec=S.records.get(box._rid);if(rec)jobQueue(rec);return;}
       case 'expand':box._open.add(b.dataset.k);scheduleRender();return;
       case 'more':{const c=S.comments.get(b.closest('[data-cid]')?.dataset.cid);if(!c)return;
         togglePop(b,()=>openMenu(b,[

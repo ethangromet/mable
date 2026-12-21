@@ -375,3 +375,23 @@ addEventListener('pointerup',e=>dragEnd(e,true));
 addEventListener('pointercancel',e=>dragEnd(e,false));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&DRAG?.on){e.stopPropagation();dragEnd(null,false);}},true);
 document.addEventListener('touchmove',e=>{if(DRAG?.on)e.preventDefault();},{passive:false});
+
+// ----- the record under the pointer -----
+// keys act on the record you point at, or on the keyboard's own pick: whichever you used last
+let LAST_INPUT='key',LAST_XY='';
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const xy=e.screenX+','+e.screenY;if(xy!==LAST_XY){LAST_XY=xy;LAST_INPUT='pointer';}},{passive:true});
+addEventListener('keydown',e=>{if(/^(Arrow|Page|Tab$|Home$|End$)/.test(e.key)||(/^[jk]$/i.test(e.key)&&!e.metaKey&&!e.ctrlKey))LAST_INPUT='key';},true);
+// the row, card or event under the pointer in the main view, while the pointer is the last thing used
+function hoverRow(){
+  if(LAST_INPUT!=='pointer')return null;const view=$('#view');
+  const el=[...document.querySelectorAll(':hover')].reverse().find(x=>x.dataset?.r);
+  return el&&view?.contains(el)?el:null;
+}
+// open what's under the pointer the way clicking it would
+function openRow(el){
+  const rid=el.dataset.r;if(!S.records.has(rid))return false;
+  if(el.matches('.mt-row'))openRecord(rid,{list:MW.list});
+  else if(el.matches('.g-row,.card,.cal-ev,.tl-row'))openRecord(rid,{list:visibleOrder()});
+  else openRecord(rid);
+  return true;
+}

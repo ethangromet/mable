@@ -2,7 +2,7 @@
 // Claude is a member of every base (CLAUDE_ID in e-ui.js). Claude sessions don't run this page: they read and write
 // the database directly, so they need the rules below to keep their work visible as Claude's. The page writes them
 // to agents/guide whenever this version is newer than the stored one, so every copy of Mable carries its own.
-const AGENT_GUIDE_V=12;// 8–11 were a "Waiting" feature that was taken back out
+const AGENT_GUIDE_V=13;// 8–11 were a "Waiting" feature that was taken back out
 const AGENT_GUIDE=`How to work in this Mable base (for Claude and other AI agents)
 
 Mable is a project-management app. Its data lives in this artifact's database. Act as the member "Claude", whose id is "claude".
@@ -40,7 +40,7 @@ Mable queues a job when someone puts "claude" in a User field (ask.cid missing) 
 4. Do the work with the tools you have (search, connectors, files and so on). Keep results in the base: a comment
    with the result, filled-in fields, or new linked records, following the rules below.
 5. Finish: read the job again. If ask.at is newer than your claim.at, someone asked something new while you worked:
-   set state back to "queued" and leave it for the next run (or handle it now). Otherwise set {state:"done", at: now}.
+   set state back to "queued" and leave it for the next session (or handle it now). Otherwise set {state:"done", at: now}.
    If you can't do it, comment why (mentioning ask.by), and set {state:"failed", note: one short sentence, at: now}.
 
 RULES

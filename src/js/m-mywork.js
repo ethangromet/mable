@@ -107,7 +107,7 @@ function mtToggleDone(row){
       case 'tab':MW.tab=a.dataset.tab;scheduleRender();return;
       case 'toggle':{const k=a.dataset.sec;MW.collapsed.has(k)?MW.collapsed.delete(k):MW.collapsed.add(k);scheduleRender();return;}
       case 'done':e.stopPropagation();mtToggleDone(a.closest('.mt-row'));return;
-      case 'date':{e.stopPropagation();const inp=$('.mt-date-in',a);if(!inp)return;try{inp.showPicker();}catch{inp.focus();inp.click();}return;}
+      case 'date':{e.stopPropagation();if(e.target.matches('.mt-date-in'))return;const inp=$('.mt-date-in',a);if(!inp)return;try{inp.showPicker();}catch{inp.focus();}return;}
     }
     if(e.target.closest('.mt-date-in'))return;
     const row=e.target.closest('.mt-row');if(row)openRecord(row.dataset.r,{list:MW.list});

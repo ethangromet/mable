@@ -13,7 +13,7 @@ let LAST_BASE=null;
 function ensureRoute(){
   const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');
   if(!U.home&&!U.viewId&&h==='home')U.home=true;
-  if(!U.home&&!U.viewId&&(h==='mywork'||h==='inbox'))U.mw=h==='inbox'?'inbox':'tasks';
+  if(!U.home&&!U.viewId&&(h==='mywork'||h==='inbox'))U.mw=h==='mywork'?'tasks':h;
   // a record in the address on first load opens once; later the hash only follows records opened in the app
   if(S.loaded&&!U.recRouted){U.recRouted=true;if(hr&&S.records.has(hr)&&R.rid!==hr)setTimeout(()=>openLinkedRecord(hr),0);}
   if(U.home){U.baseId=null;U.tableId=null;U.viewId=null;return;}
@@ -46,9 +46,9 @@ function renderAll(){
   ensureRoute();
   const home=U.home;document.body.classList.toggle('at-home',home);document.body.classList.toggle('at-mw',!home&&!!U.mw);
   document.documentElement.style.setProperty('--base',home?BASE_HEX.blue:(BASE_HEX[curBase().color]||BASE_HEX.blue));
-  document.title=home?'Home · '+BRAND:U.mw?(U.mw==='inbox'?'Inbox':'My tasks')+' · '+BRAND:(curBase().name||BRAND)+(curTable()?' · '+curTable().name:'');
+  document.title=home?'Home · '+BRAND:U.mw?({inbox:'Inbox',agents:'Claude'}[U.mw]||'My tasks')+' · '+BRAND:(curBase().name||BRAND)+(curTable()?' · '+curTable().name:'');
   renderTop();
-  if(home)renderHome();else{renderTabs();renderSide();renderBar();if(U.mw==='inbox')renderInbox();else{ibDock();if(U.mw)renderMyTasks();else renderView();}}
+  if(home)renderHome();else{renderTabs();renderSide();renderBar();if(U.mw==='inbox')renderInbox();else if(U.mw)renderMyTasks();else renderView();}
   for(const m of MODALS)m.refresh?.();
   POP?.refresh?.();
 }
@@ -206,7 +206,7 @@ async function exportCSV(copy){
   catch{toast('Couldn’t copy the CSV in this browser');}
 }
 function showHelp(){
-  const rows=U.mw==='inbox'?[['Next / previous update','J / K or ↓ / ↑'],['Open the focused update','Enter'],['Clear','E or Delete'],['Snooze','H'],['Mark as read / unread','U'],['Close the record','Esc or Space'],['Search and commands',MOD+'K'],['Show shortcuts','?']]:[['Search and commands',MOD+'K'],['Move between cells','← → ↑ ↓'],['Select a range of cells','⇧+Click or ⇧+Arrows'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Expand record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
+  const rows=U.mw==='inbox'?[['Next / previous update','J / K or ↓ / ↑'],['Show the update, then the whole record','Enter or Space'],['Reply','R'],['Leave the reply box','Esc'],['Clear','E or Delete'],['Snooze','H'],['Mark as read / unread','U'],['Search and commands',MOD+'K'],['Show shortcuts','?']]:[['Search and commands',MOD+'K'],['Open the record you point at','Space or Enter'],['Act on the record you point at',MOD+'K'],['Move between cells','← → ↑ ↓'],['Select a range of cells','⇧+Click or ⇧+Arrows'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Open the selected row’s record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
   const m=openModal(`<div class="help"><h3>Keyboard shortcuts</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1].split(' ').map(k=>/^(or|\/)$/.test(k)?` ${k} `:`<span class="kbd">${esc(k)}</span>`).join('')}</td></tr>`).join('')}</table><div class="dlg-f"><button class="btn" data-a="x">Close</button></div></div>`,{cls:'m-md'});
   m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=x]'))closeModal(m);});
 }
