@@ -24,14 +24,16 @@ const cmdRank=(list,q,name)=>{q=String(q||'').trim().toLowerCase();return q?list
 const cmdLater=fn=>()=>setTimeout(fn,0);
 
 // ----- the record in focus -----
-// the open record, else selected rows, else the row or card under the pointer, else the grid's active row
+// the open record, else selected rows, else the row or card under the pointer (if the pointer was used last), else the keyboard's pick
 function cmdFocus(){
   if(R.m&&MODALS.at(-1)===R.m&&S.records.has(R.rid))return [R.rid];
   if(!U.mw&&U.sel.size)return [...U.sel].filter(id=>S.records.has(id));
-  const hov=[...document.querySelectorAll(':hover')].reverse().find(e=>e.dataset?.r&&S.records.has(e.dataset.r));
-  if(hov)return [hov.dataset.r];
+  const hov=hoverRow();
+  if(hov&&S.records.has(hov.dataset.r))return [hov.dataset.r];
+  if(U.mw==='inbox'&&IB.sel&&S.records.has(IB.sel))return [IB.sel];
   if(!U.mw&&U.active?.rid&&S.records.has(U.active.rid))return [U.active.rid];
-  return [];
+  const f=document.activeElement?.closest?.('#view [data-r]');
+  return f&&S.records.has(f.dataset.r)?[f.dataset.r]:[];
 }
 const cmdRecs=()=>CMD.ctx.map(id=>S.records.get(id)).filter(Boolean);
 const cmdTable=()=>S.tables.get(cmdRecs()[0]?.t);
@@ -66,7 +68,6 @@ function cmdRecordActions(){
   if(one){
     a.push({icon:'message-circle',label:'Comment…',fn:()=>cmdOpenRecord(one.id,()=>$('.cm-in',R.m?.el)?.focus())});
     if(!R.m||R.rid!==one.id)a.push({icon:'panel-right-open',label:'Open record',fn:()=>cmdOpenRecord(one.id)});
-    a.push({lead:avatar(CLAUDE_ID,16),label:'Work on this in Claude',hint:'New chat',fn:()=>window.open(`https://claude.ai/new?q=${encodeURIComponent(jobPrompt(one))}`,'_blank','noopener')});
     a.push({icon:'link',label:'Copy link',fn:()=>copyRecordLink(one.id)});
     a.push({icon:'copy',label:'Duplicate',fn:()=>duplicateRecord(one.id)});
   }
@@ -110,7 +111,7 @@ function cmdDatePage(f){
 // ----- with no record in focus -----
 function cmdGeneral(q){
   const out=[],w=S.canWrite,t=U.mw?null:curTable(),v=U.mw?null:curView(),tabs=U.baseId?tablesSorted():[];
-  const create=[],goto=[],view=[],claude=[],app=[];
+  const create=[],goto=[],view=[],app=[];
   if(w&&t)create.push({icon:'plus',label:`New record in ${t.name}`,kw:'add create row task',fn:()=>{const r=createRecord(t.id,{});if(r)openRecord(r.id,{focusPrimary:true});}});
   if(w)for(const x of tabs)if(x!==t)create.push({icon:'plus',label:`New record in ${x.name}`,kw:'add create row',more:1,fn:()=>{const v2=viewsOf(x.id)[0];if(v2)go(v2.id);setTimeout(()=>{const r=createRecord(x.id,{});if(r)openRecord(r.id,{focusPrimary:true});},0);}});
   if(w&&t)create.push({icon:'layout-grid',label:'New view…',kw:'add create grid kanban calendar timeline gallery',page:()=>({title:'New view',build:q2=>cmdRank(Object.entries(VT),q2,([,x])=>x.label).map(([k,x])=>({icon:x.icon,label:x.label,fn:()=>addView(t.id,k)}))})});
@@ -122,7 +123,6 @@ function cmdGeneral(q){
   if(v)for(const [act,icon,l] of [['filter','funnel','Filter'],['sort','arrow-up-down','Sort'],['group','rows-3','Group'],['hide','eye-off','Hide fields']])
     if($(`#vbar-l [data-act=${act}]`))view.push({icon,label:`${l} this view`,kw:'view',fn:cmdLater(()=>$(`#vbar-l [data-act=${act}]`)?.click())});
   if(v)view.push({icon:'search',label:'Search this view',kw:'find',hint:MOD+'F',fn:cmdLater(()=>{$('.search')?.classList.add('open');$('#search-in')?.focus();})});
-  if(MABLE_URL)claude.push({lead:avatar(CLAUDE_ID,16),label:'Open this base in Claude',kw:'claude chat ask',hint:'New chat',fn:()=>window.open(`https://claude.ai/new?q=${encodeURIComponent(`Open my Mable base at ${MABLE_URL}. First read agents/guide in its database, then help me with it.`)}`,'_blank','noopener')});
   for(const [k,l] of [['light','Light mode'],['dark','Dark mode'],['system','Match system appearance']])if(THEME!==k)app.push({icon:THEME_IC[k],label:l,kw:'theme appearance',fn:()=>setTheme(k)});
   app.push({icon:'keyboard',label:'Keyboard shortcuts',kw:'help keys',hint:'?',fn:showHelp});
   const sec=(head,list,n)=>{if(list.length)out.push({head},...list.slice(0,n));};
@@ -133,11 +133,10 @@ function cmdGeneral(q){
     sec('Create',create.filter(x=>!x.more),3);
     sec('Go to',goto.filter(x=>!x.more),3);
     sec('This view',view,5);
-    sec('Claude',claude,1);
     return out;
   }
   const by=l=>cmdRank(l,q,x=>x.label+' '+(x.kw||''));
-  sec('Create',by(create),4);sec('Go to',by(goto),4);sec('This view',by(view),4);sec('Claude',by(claude),1);sec('Settings',by(app),3);
+  sec('Create',by(create),4);sec('Go to',by(goto),4);sec('This view',by(view),4);sec('Settings',by(app),3);
   return out;
 }
 const cmdRecItem=(r,tname)=>({icon:'file-text',label:primaryText(r)||'Untitled record',hint:tname(r.t),fn:()=>cmdOpenRecord(r.id)});

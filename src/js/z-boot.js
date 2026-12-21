@@ -24,6 +24,10 @@ document.addEventListener('keydown',e=>{
     if(dir){e.preventDefault();const b=$(`[data-act=rec-${dir}]`,R.m.el);if(b&&!b.disabled)b.click();return;}
   }
   if(MODALS.length||POP||typing)return;
+  if((e.key===' '||e.key==='Enter')&&!mod&&!e.altKey&&!e.shiftKey&&U.mw!=='inbox'){
+    const el=hoverRow(),ctl=tg.closest?.('button,a,select,[role=button]');
+    if(el&&!(ctl&&!ctl.dataset.r)&&!(e.key==='Enter'&&el.matches('.g-row'))&&openRow(el)){e.preventDefault();return;}
+  }
   if(curView()?.type==='grid'&&gridKey(e))e.preventDefault();
 });
 // clicking anywhere outside the grid (sidebar, toolbar, empty space) deselects the active cell
