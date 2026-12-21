@@ -2,7 +2,7 @@
 // Claude is a member of every base (CLAUDE_ID in e-ui.js). Claude sessions don't run this page: they read and write
 // the database directly, so they need the rules below to keep their work visible as Claude's. The page writes them
 // to agents/guide whenever this version is newer than the stored one, so every copy of Mable carries its own.
-const AGENT_GUIDE_V=13;// 8–11 were a "Waiting" feature that was taken back out
+const AGENT_GUIDE_V=14;// 8–11 were a "Waiting" feature that was taken back out
 const AGENT_GUIDE=`How to work in this Mable base (for Claude and other AI agents)
 
 Mable is a project-management app. Its data lives in this artifact's database. Act as the member "Claude", whose id is "claude".
@@ -26,6 +26,8 @@ attachment: a list of files {id, name, size, type, url}; leave these to people.
 formula, rollup, lookup, count, createdTime, lastModifiedTime and autoNumber fields are computed: never write them.
 
 JOBS (your queue)
+"now" is the current UTC time as an ISO string. Get it from a clock (a shell's date -u, or the updatedAt the database
+returns for your writes); never guess it.
 jobs/<recordId>: {rid, t, state, ask:{by, at, cid}, claim:{by, at}, note, at}. state: "queued", "working", "done" or "failed".
 Mable queues a job when someone puts "claude" in a User field (ask.cid missing) or @mentions Claude in a comment
 (ask.cid is that comment's id). ask.by is the person who asked.
@@ -38,9 +40,10 @@ Mable queues a job when someone puts "claude" in a User field (ask.cid missing) 
 3. Understand the request: the record's fields, the records it links to, all its comments (oldest first) and its
    history. The ask is the task itself, or the comment ask.cid when there is one.
 4. Do the work with the tools you have (search, connectors, files and so on). Keep results in the base: a comment
-   with the result, filled-in fields, or new linked records, following the rules below.
-5. Finish: read the job again. If ask.at is newer than your claim.at, someone asked something new while you worked:
-   set state back to "queued" and leave it for the next session (or handle it now). Otherwise set {state:"done", at: now}.
+   with the result, filled-in fields, or new linked records, following the rules below. Add to what people wrote in
+   text fields; don't replace it.
+5. Finish: read the job again. If its ask is not the one you claimed (ask.at or ask.cid changed), someone asked
+   something new while you worked: set state back to "queued" and leave it for the next session (or handle it now). Otherwise set {state:"done", at: now}.
    If you can't do it, comment why (mentioning ask.by), and set {state:"failed", note: one short sentence, at: now}.
 
 RULES
