@@ -91,6 +91,15 @@ test('Home lists your bases and templates apart',()=>{
   assert.ok(!o.one.includes('Templates'));const i=o.html.indexOf('Your bases'),j=o.html.indexOf('Templates');assert.ok(i>0&&j>i);
   assert.ok(o.html.slice(i,j).includes('data-bid="mine"')&&o.html.slice(j).includes('data-bid="base"'));
 });
+test('a new window opens where this device left off',()=>{
+  const open=(mem,hash='')=>{const r=app();r('([m,h])=>{localStorage.getItem=k=>m[k]??null;localStorage.setItem=(k,v)=>{m[k]=v;};location.hash=h;}')([mem,hash]);
+    return {go:c=>{r(c);r('ensureRoute()');},at:()=>{r('ensureRoute()');return r(`U.home?'home':U.mw||U.viewId`);}};};
+  const m={};let w=open(m);assert.equal(w.at(),'home');
+  for(const [act,at] of [["go('viwProjRoadmap')",'viwProjRoadmap'],['goHome()','home'],['goInbox()','inbox'],['goMyTasks()','tasks'],["go('viwGoalScore')",'viwGoalScore']]){w.go(act);w=open(m);assert.equal(w.at(),at);}
+  assert.equal(open(m,'#viwConCal').at(),'viwConCal');
+  // a deleted view falls back to a base, and a base remembers its last view in any table
+  m['tc-place']='{"at":"viwGone"}';m['tc-opened']='{"base":9}';m['tc-lastview']='{"base":"viwTeamDir"}';assert.equal(open(m).at(),'viwTeamDir');
+});
 test('insert above, insert below and duplicate land next to the record',()=>{
   const o=js(app()(`(()=>{const t=[...S.tables.values()].find(t=>recsOf(t.id).length>5);const id=recsOf(t.id)[2].id,at=x=>recsOf(t.id).findIndex(r=>r.id===x)-recsOf(t.id).findIndex(r=>r.id===id);return [at(insertNear(id,1).id),at(insertNear(id,-1).id),at(duplicateRecord(id).id)];})()`));
   assert.deepEqual(o,[1,-1,1]);
