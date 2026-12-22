@@ -22,7 +22,7 @@ You need [Claude Code](https://claude.com/claude-code) with the Claude artifacts
 
    The repo's `CLAUDE.md` tells Claude the exact steps, including turning on the database and attachments for the new artifact, so there's nothing else to ask for.
 
-3. Open the link Claude gives you. On the first visit, the empty database is filled with the **Template** base (Projects, Tasks and Team tables with sample records and one of each view), so you can see how everything works. Rename it, change it, or delete it and create your own base from Home.
+3. Open the link Claude gives you. On the first visit, the empty database is filled with three template bases, **Product** (tasks, projects and team), **Marketing** (content and campaigns) and **Sales** (deals, companies, contacts and goals), so you can see how everything works. Choose **Use template** from a template's menu on Home to get your own copy, change or delete them, or create an empty base.
 
 To update your copy later, pull the latest code, run the build again, and ask Claude to republish dist/ to your artifact. Republishing changes the app, never your data.
 
@@ -36,19 +36,19 @@ sh scripts/build.sh   # concatenates src/js/*.js into dist/app.js, copies CSS, H
 node tests/run.mjs     # checks dates, links, duplicating, converting and saving against a pretend database
 ```
 
-Preview locally with `python3 -m http.server 8765 --directory dist`. Outside Claude the page runs on the Template base and does not save changes.
+Preview locally with `python3 -m http.server 8765 --directory dist`. Outside Claude the page runs on the template bases and does not save changes.
 
-## The Template base
+## The template bases
 
-`src/template.json` holds the base a new copy starts with: `meta`, `tables`, `views` and `records`, each a list of database documents with their ids. The app writes it into the database the first time a copy with an empty database is opened by someone who can edit it. To change what new copies start with, edit that file (or export a base you've built into it) and rebuild. Its photos (team headshots, project covers, two task attachments) are files in `src/demo/` that ship with the app, so every copy can show them; a photo someone uploads instead is stored in their own artifact.
+`src/template.json` holds the bases a new copy starts with, Product, Marketing and Sales: `meta`, `tables`, `views` and `records`, each a list of database documents with their ids. The app writes them into the database the first time a copy with an empty database is opened by someone who can edit it. To change what new copies start with, edit that file (or export a base you've built into it) and rebuild. The sample dates move by whole weeks to match the day a copy is first opened, so the work always looks current. Its photos (team headshots, project covers, content thumbnails) are files in `src/demo/` that ship with the app, so every copy can show them; a photo someone uploads instead is stored in their own artifact.
 
 ## Layout
 
 - `src/index.html` – page shell (`__V__` is replaced with a cache-busting build stamp)
 - `src/app.css` – all styles
 - `src/js/` – app modules, concatenated in filename order into one IIFE
-- `src/template.json` – the starting base for new copies
-- `src/demo/` – sample photos used by the Template base
+- `src/template.json` – the starting bases for new copies
+- `src/demo/` – sample photos and drawings used by the template bases
 - `scripts/` – build script
 - `tests/` – automated checks
 

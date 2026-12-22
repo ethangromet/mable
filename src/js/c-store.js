@@ -177,11 +177,25 @@ function startDb(){
   };
   for(const coll of ['tables','views','records','comments','meta'])listen(coll,false);
 }
-// a brand-new copy of the app has an empty database: fill it with the Template base so people can see how it works.
+// The sample content is written around the day in template.json's "today". Move its dates so it reads as current
+// whenever a copy is first opened, by whole weeks (the nearest one) so work stays on weekdays.
+function freshenTemplate(tpl,now=new Date()){
+  if(!tpl.today)return tpl;
+  const DAY=864e5,by=Math.round((Date.parse(ymd(now))-Date.parse(tpl.today))/DAY/7)*7*DAY;
+  const day=s=>new Date(Date.parse(s)+by).toISOString().slice(0,10),stamp=s=>new Date(Math.min(Date.parse(s)+by,+now)).toISOString();
+  const dates=new Set((tpl.tables||[]).flatMap(t=>(Array.isArray(t.fields)?t.fields:Object.entries(t.fields||{}).map(([id,f])=>({id,...f}))).filter(f=>f.type==='date').map(f=>f.id)));
+  for(const r of tpl.records||[]){
+    for(const k in r.c)if(dates.has(k)&&/^\d{4}-\d\d-\d\d$/.test(r.c[k]))r.c[k]=day(r.c[k]);
+    if(r.ct)r.ct=stamp(r.ct);if(r.mt)r.mt=stamp(r.mt);
+  }
+  return tpl;
+}
+async function loadTemplate(){return freshenTemplate(await (await fetch('template.json',{cache:'no-cache'})).json());}
+// a brand-new copy of the app has an empty database: fill it with the template bases so people can see how it works.
 // Every doc keeps its id, so two first visitors writing it at once just write the same thing twice.
 async function seedTemplate(){
   if(!S.canWrite||S.meta.size||S.tables.size)return;
-  let tpl;try{tpl=await (await fetch('template.json',{cache:'no-cache'})).json();}catch(e){console.warn('no template',e);return;}
+  let tpl;try{tpl=await loadTemplate();}catch(e){console.warn('no template',e);return;}
   if(S.meta.size||S.tables.size)return;
   TX_OFF++;HIST_OFF++;
   try{for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])put(coll,d.id,d);}
@@ -189,7 +203,7 @@ async function seedTemplate(){
 }
 async function startLocal(msg){
   S.mode='local';
-  try{const tpl=await (await fetch('template.json',{cache:'no-cache'})).json();for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])if(shown(coll,d))S[coll].set(d.id,d);}
+  try{const tpl=await loadTemplate();for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])if(shown(coll,d))S[coll].set(d.id,d);}
   catch(e){console.warn('no sample data',e);}
   S.loaded=true;changed('tables');setSync();
   if(msg)banner(msg);

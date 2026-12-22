@@ -1,2024 +1,306 @@
-{
+{"today":"2026-12-20",
 "meta":[
-{
-"id":"base",
-"color":"blue",
-"name":"Template"
-}
+{"id":"base","color":"blue","name":"Product","template":true},
+{"id":"basMarketing","color":"pink","name":"Marketing","order":1,"template":true},
+{"id":"basSales","name":"Sales","color":"green","order":2,"template":true}
 ],
 "tables":[
-{
-"id":"tblTasks",
-"fields":[
-{
-"id":"fldTaskName",
-"name":"Name",
-"options":{},
-"type":"text"
-},
-{
-"desc":"",
-"id":"fldTaskStatus",
-"name":"Status",
-"options":{
-"choices":[
-{
-"color":"blue",
-"id":"selPlanned",
-"name":"To do"
-},
-{
-"color":"yellow",
-"id":"selInProg",
-"name":"In progress"
-},
-{
-"color":"purple",
-"id":"selReview",
-"name":"In review"
-},
-{
-"color":"green",
-"done":true,
-"id":"selDone",
-"name":"Done"
-}
-]
-},
-"type":"singleSelect"
-},
-{
-"desc":"",
-"id":"fldTaskHorizon",
-"name":"Horizon",
-"options":{
-"choices":[
-{
-"color":"green",
-"id":"selNow",
-"name":"Now"
-},
-{
-"color":"yellow",
-"id":"selNext",
-"name":"Next"
-},
-{
-"color":"orange",
-"id":"selLater",
-"name":"Later"
-},
-{
-"color":"gray",
-"id":"selBacklog",
-"name":"Backlog"
-}
-]
-},
-"type":"singleSelect"
-},
-{
-"desc":"",
-"id":"fldTaskPriority",
-"name":"Priority",
-"options":{
-"choices":[
-{
-"color":"red",
-"id":"selUrgent",
-"name":"Urgent"
-},
-{
-"color":"orange",
-"id":"selHigh",
-"name":"High"
-},
-{
-"color":"yellow",
-"id":"selMed",
-"name":"Medium"
-},
-{
-"color":"blue",
-"id":"selLow",
-"name":"Low"
-}
-]
-},
-"type":"singleSelect"
-},
-{
-"id":"fldTaskType",
-"name":"Type",
-"options":{
-"choices":[
-{
-"color":"purple",
-"id":"selTFeature",
-"name":"Feature"
-},
-{
-"color":"blue",
-"id":"selTImprove",
-"name":"Improvement"
-},
-{
-"color":"red",
-"id":"selTBug",
-"name":"Bug"
-}
-]
-},
-"type":"singleSelect"
-},
-{
-"id":"fldTaskAssignee",
-"name":"Assignee",
-"options":{},
-"type":"user"
-},
-{
-"id":"fldTaskProject",
-"name":"Project",
-"options":{
-"inverseFieldId":"fldProjTasks",
-"single":true,
-"tableId":"tblProjects"
-},
-"type":"link"
-},
-{
-"id":"fldTaskStart",
-"name":"Start date",
-"options":{
-"dateFormat":"local",
-"includeTime":false
-},
-"type":"date"
-},
-{
-"id":"fldTaskDue",
-"name":"Due date",
-"options":{
-"dateFormat":"local",
-"includeTime":false
-},
-"type":"date"
-},
-{
-"id":"fldTaskDaysLeft",
-"name":"Days left",
-"options":{
-"format":"number",
-"formula":"IF(AND({Due date}, {Status} != \"Done\"), DATETIME_DIFF({Due date}, TODAY(), \"days\"), BLANK())",
-"precision":0
-},
-"type":"formula"
-},
-{
-"id":"fldTaskEst",
-"name":"Points",
-"options":{
-"precision":0
-},
-"type":"number"
-},
-{
-"desc":"",
-"id":"fldTaskTags",
-"name":"Team",
-"options":{
-"choices":[
-{
-"color":"pink",
-"id":"selDesign",
-"name":"Design"
-},
-{
-"color":"blue",
-"id":"selEng",
-"name":"Engineering"
-},
-{
-"color":"orange",
-"id":"selMkt",
-"name":"Marketing"
-},
-{
-"color":"purple",
-"id":"selQA",
-"name":"QA"
-},
-{
-"color":"teal",
-"id":"selResearch",
-"name":"Research"
-}
-]
-},
-"type":"multipleSelect"
-},
-{
-"id":"fldTaskBlocked",
-"name":"Blocked",
-"options":{},
-"type":"checkbox"
-},
-{
-"id":"fldTaskProjStatus",
-"name":"Project status",
-"options":{
-"fieldId":"fldProjStatus",
-"linkFieldId":"fldTaskProject"
-},
-"type":"lookup"
-},
-{
-"id":"fldTaskNotes",
-"name":"Notes",
-"options":{},
-"type":"longText"
-},
-{
-"id":"fldTaskFiles",
-"name":"Attachments",
-"options":{},
-"type":"attachment"
-},
-{
-"desc":"Helper for the Progress rollup on Projects.",
-"id":"fldTaskIsDone",
-"name":"Is done",
-"options":{
-"format":"number",
-"formula":"IF({Status} = \"Done\", 1, 0)",
-"precision":0
-},
-"type":"formula"
-}
-],
-"name":"Tasks",
-"order":1,
-"primaryFieldId":"fldTaskName"
-},
-{
-"id":"tblProjects",
-"fields":[
-{
-"id":"fldProjName",
-"name":"Name",
-"options":{},
-"type":"text"
-},
-{
-"id":"fldProjStatus",
-"name":"Status",
-"options":{
-"choices":[
-{
-"color":"cyan",
-"id":"selPlanning",
-"name":"Planning"
-},
-{
-"color":"green",
-"id":"selActive",
-"name":"Active"
-},
-{
-"color":"red",
-"id":"selRisk",
-"name":"At risk"
-},
-{
-"color":"purple",
-"id":"selShipped",
-"name":"Shipped"
-}
-]
-},
-"type":"singleSelect"
-},
-{
-"id":"fldProjLead",
-"name":"Lead",
-"options":{
-"inverseFieldId":"fldTeamLeads",
-"single":true,
-"tableId":"tblTeam"
-},
-"type":"link"
-},
-{
-"id":"fldProjSummary",
-"name":"Summary",
-"options":{},
-"type":"longText"
-},
-{
-"id":"fldProjStart",
-"name":"Kickoff",
-"options":{
-"dateFormat":"local",
-"includeTime":false
-},
-"type":"date"
-},
-{
-"id":"fldProjLaunch",
-"name":"Launch",
-"options":{
-"dateFormat":"local",
-"includeTime":false
-},
-"type":"date"
-},
-{
-"id":"fldProjTasks",
-"name":"Tasks",
-"options":{
-"inverseFieldId":"fldTaskProject",
-"single":false,
-"tableId":"tblTasks"
-},
-"type":"link"
-},
-{
-"id":"fldProjTaskCount",
-"name":"Task count",
-"options":{
-"linkFieldId":"fldProjTasks"
-},
-"type":"count"
-},
-{
-"id":"fldProjDone",
-"name":"Tasks done",
-"options":{
-"fieldId":"fldTaskIsDone",
-"fn":"SUM",
-"format":"number",
-"linkFieldId":"fldProjTasks",
-"precision":0
-},
-"type":"rollup"
-},
-{
-"id":"fldProjProgress",
-"name":"Progress",
-"options":{
-"format":"percent",
-"formula":"IF({Task count}, {Tasks done} / {Task count}, 0)",
-"precision":0
-},
-"type":"formula"
-},
-{
-"id":"fldProjCover",
-"name":"Cover",
-"options":{},
-"type":"attachment"
-}
-],
-"name":"Projects",
-"order":2,
-"primaryFieldId":"fldProjName"
-},
-{
-"id":"tblTeam",
-"fields":[
-{
-"id":"fldTeamName",
-"name":"Name",
-"options":{},
-"type":"text"
-},
-{
-"id":"fldTeamRole",
-"name":"Role",
-"options":{
-"choices":[
-{
-"color":"purple",
-"id":"selRProduct",
-"name":"Product"
-},
-{
-"color":"pink",
-"id":"selRDesign",
-"name":"Design"
-},
-{
-"color":"blue",
-"id":"selREng",
-"name":"Engineering"
-},
-{
-"color":"orange",
-"id":"selRMkt",
-"name":"Marketing"
-}
-]
-},
-"type":"singleSelect"
-},
-{
-"id":"fldTeamEmail",
-"name":"Email",
-"options":{},
-"type":"email"
-},
-{
-"id":"fldTeamPhoto",
-"name":"Photo",
-"options":{},
-"type":"attachment"
-},
-{
-"id":"fldTeamLeads",
-"name":"Leads",
-"options":{
-"inverseFieldId":"fldProjLead",
-"single":false,
-"tableId":"tblProjects"
-},
-"type":"link"
-}
-],
-"name":"Team",
-"order":4,
-"primaryFieldId":"fldTeamName"
-}
+{"id":"tblTasks","fields":[{"id":"fldTaskName","name":"Name","options":{},"type":"text"},{"desc":"","id":"fldTaskStatus","name":"Status","options":{"choices":[{"color":"blue","id":"selPlanned","name":"To do"},{"color":"pink","id":"selSDesign","name":"Design"},{"color":"purple","id":"selSReady","name":"Ready"},{"color":"yellow","id":"selInProg","name":"In development"},{"color":"orange","id":"selReview","name":"QA"},{"color":"green","done":true,"id":"selDone","name":"Done"}]},"type":"singleSelect"},{"desc":"Now = we’re committed to it. Next and Later = coming up. Backlog = not planned yet.","id":"fldTaskHorizon","name":"Horizon","options":{"choices":[{"color":"green","id":"selNow","name":"Now"},{"color":"yellow","id":"selNext","name":"Next"},{"color":"orange","id":"selLater","name":"Later"},{"color":"gray","id":"selBacklog","name":"Backlog"}]},"type":"singleSelect"},{"desc":"","id":"fldTaskPriority","name":"Priority","options":{"choices":[{"color":"red","id":"selUrgent","name":"Urgent"},{"color":"orange","id":"selHigh","name":"High"},{"color":"yellow","id":"selMed","name":"Medium"},{"color":"blue","id":"selLow","name":"Low"}]},"type":"singleSelect"},{"id":"fldTaskType","name":"Type","options":{"choices":[{"color":"purple","id":"selTFeature","name":"Feature"},{"color":"blue","id":"selTImprove","name":"Improvement"},{"color":"red","id":"selTBug","name":"Bug"}]},"type":"singleSelect"},{"id":"fldTaskAssignee","name":"Assignee","options":{},"type":"user"},{"id":"fldTaskProject","name":"Project","options":{"inverseFieldId":"fldProjTasks","single":true,"tableId":"tblProjects"},"type":"link"},{"id":"fldTaskStart","name":"Start date","options":{"dateFormat":"local","includeTime":false},"type":"date"},{"id":"fldTaskDue","name":"Due date","options":{"dateFormat":"local","includeTime":false},"type":"date"},{"id":"fldTaskDaysLeft","name":"Days left","options":{"format":"number","formula":"IF(AND({Due date}, {Status} != \"Done\"), DATETIME_DIFF({Due date}, TODAY(), \"days\"), BLANK())","precision":0},"type":"formula"},{"id":"fldTaskEst","name":"Points","options":{"precision":0},"type":"number"},{"desc":"","id":"fldTaskTags","name":"Team","options":{"choices":[{"color":"purple","id":"selProduct","name":"Product"},{"color":"pink","id":"selDesign","name":"Design"},{"color":"blue","id":"selEng","name":"Engineering"},{"color":"teal","id":"selResearch","name":"Research"}]},"type":"multipleSelect"},{"id":"fldTaskBlocked","name":"Blocked","options":{},"type":"checkbox"},{"id":"fldTaskProjStatus","name":"Project status","options":{"fieldId":"fldProjStatus","linkFieldId":"fldTaskProject"},"type":"lookup"},{"id":"fldTaskNotes","name":"Notes","options":{},"type":"longText"},{"id":"fldTaskFiles","name":"Attachments","options":{},"type":"attachment"},{"desc":"Helper for the Progress rollup on Projects.","id":"fldTaskIsDone","name":"Is done","options":{"format":"number","formula":"IF({Status} = \"Done\", 1, 0)","precision":0},"type":"formula"}],"name":"Tasks","order":1,"primaryFieldId":"fldTaskName"},
+{"id":"tblProjects","fields":[{"id":"fldProjName","name":"Name","options":{},"type":"text"},{"id":"fldProjStatus","name":"Status","options":{"choices":[{"color":"cyan","id":"selPlanning","name":"Planning"},{"color":"green","id":"selActive","name":"Active"},{"color":"red","id":"selRisk","name":"At risk"},{"color":"purple","id":"selShipped","name":"Shipped"}]},"type":"singleSelect"},{"id":"fldProjLead","name":"Lead","options":{"inverseFieldId":"fldTeamLeads","single":true,"tableId":"tblTeam"},"type":"link"},{"id":"fldProjSummary","name":"Summary","options":{},"type":"longText"},{"id":"fldProjStart","name":"Kickoff","options":{"dateFormat":"local","includeTime":false},"type":"date"},{"id":"fldProjLaunch","name":"Launch","options":{"dateFormat":"local","includeTime":false},"type":"date"},{"id":"fldProjTasks","name":"Tasks","options":{"inverseFieldId":"fldTaskProject","single":false,"tableId":"tblTasks"},"type":"link"},{"id":"fldProjTaskCount","name":"Task count","options":{"linkFieldId":"fldProjTasks"},"type":"count"},{"id":"fldProjDone","name":"Tasks done","options":{"fieldId":"fldTaskIsDone","fn":"SUM","format":"number","linkFieldId":"fldProjTasks","precision":0},"type":"rollup"},{"id":"fldProjProgress","name":"Progress","options":{"format":"percent","formula":"IF({Task count}, {Tasks done} / {Task count}, 0)","precision":0},"type":"formula"},{"id":"fldProjCover","name":"Cover","options":{},"type":"attachment"}],"name":"Projects","order":2,"primaryFieldId":"fldProjName"},
+{"id":"tblTeam","fields":[{"id":"fldTeamName","name":"Name","options":{},"type":"text"},{"id":"fldTeamRole","name":"Role","options":{"choices":[{"color":"purple","id":"selRProduct","name":"Product"},{"color":"pink","id":"selRDesign","name":"Design"},{"color":"blue","id":"selREng","name":"Engineering"}]},"type":"singleSelect"},{"id":"fldTeamEmail","name":"Email","options":{},"type":"email"},{"id":"fldTeamPhoto","name":"Photo","options":{},"type":"attachment"},{"id":"fldTeamLeads","name":"Leads","options":{"inverseFieldId":"fldProjLead","single":false,"tableId":"tblProjects"},"type":"link"}],"name":"Team","order":4,"primaryFieldId":"fldTeamName"},
+{"id":"tblContent","b":"basMarketing","fields":[{"id":"fldConName","name":"Name","options":{},"type":"text"},{"id":"fldConStatus","name":"Status","options":{"choices":[{"color":"gray","id":"selCIdea","name":"Idea"},{"color":"blue","id":"selCWrite","name":"Writing"},{"color":"pink","id":"selCDesign","name":"Design"},{"color":"orange","id":"selCReview","name":"Review"},{"color":"purple","id":"selCSched","name":"Scheduled"},{"color":"green","done":true,"id":"selCPub","name":"Published"}]},"type":"singleSelect"},{"id":"fldConChannel","name":"Channel","options":{"choices":[{"color":"blue","id":"selChBlog","name":"Blog"},{"color":"yellow","id":"selChEmail","name":"Email"},{"color":"pink","id":"selChSocial","name":"Social"},{"color":"purple","id":"selChVideo","name":"Video"},{"color":"teal","id":"selChWebinar","name":"Webinar"}]},"type":"singleSelect"},{"id":"fldConCampaign","name":"Campaign","options":{"inverseFieldId":"fldCamContent","single":true,"tableId":"tblCampaigns"},"type":"link"},{"id":"fldConOwner","name":"Owner","options":{},"type":"user"},{"id":"fldConDate","name":"Publish date","options":{"dateFormat":"local","includeTime":false},"type":"date"},{"id":"fldConBrief","name":"Brief","options":{},"type":"longText"},{"id":"fldConLink","name":"Link","options":{},"type":"url"},{"id":"fldConFiles","name":"Attachments","options":{},"type":"attachment"},{"desc":"Helper for the Progress field on Campaigns.","id":"fldConIsPub","name":"Is published","options":{"format":"number","formula":"IF({Status} = \"Published\", 1, 0)","precision":0},"type":"formula"}],"name":"Content","order":1,"primaryFieldId":"fldConName"},
+{"id":"tblCampaigns","b":"basMarketing","fields":[{"id":"fldCamName","name":"Name","options":{},"type":"text"},{"id":"fldCamStatus","name":"Status","options":{"choices":[{"color":"cyan","id":"selCamPlan","name":"Planning"},{"color":"green","id":"selCamLive","name":"Live"},{"color":"purple","id":"selCamDone","name":"Finished"}]},"type":"singleSelect"},{"id":"fldCamOwner","name":"Owner","options":{},"type":"user"},{"id":"fldCamSummary","name":"Summary","options":{},"type":"longText"},{"id":"fldCamStart","name":"Start","options":{"dateFormat":"local","includeTime":false},"type":"date"},{"id":"fldCamEnd","name":"End","options":{"dateFormat":"local","includeTime":false},"type":"date"},{"id":"fldCamBudget","name":"Budget","options":{"precision":0,"symbol":"$"},"type":"currency"},{"id":"fldCamContent","name":"Content","options":{"inverseFieldId":"fldConCampaign","single":false,"tableId":"tblContent"},"type":"link"},{"id":"fldCamCount","name":"Pieces","options":{"linkFieldId":"fldCamContent"},"type":"count"},{"id":"fldCamPub","name":"Published","options":{"fieldId":"fldConIsPub","fn":"SUM","format":"number","linkFieldId":"fldCamContent","precision":0},"type":"rollup"},{"id":"fldCamProgress","name":"Progress","options":{"format":"percent","formula":"IF({Pieces}, {Published} / {Pieces}, 0)","precision":0},"type":"formula"},{"id":"fldCamCover","name":"Cover","options":{},"type":"attachment"}],"name":"Campaigns","order":2,"primaryFieldId":"fldCamName"},
+{"id":"tblDeals","b":"basSales","name":"Deals","order":1,"primaryFieldId":"fldDealName","fields":[{"id":"fldDealName","name":"Name","type":"text","options":{}},{"id":"fldDealStage","name":"Stage","type":"singleSelect","options":{"choices":[{"id":"selDLead","name":"Lead","color":"gray"},{"id":"selDQual","name":"Qualified","color":"blue"},{"id":"selDDemo","name":"Demo","color":"pink"},{"id":"selDProp","name":"Proposal","color":"yellow"},{"id":"selDNeg","name":"Negotiation","color":"purple"},{"id":"selDWon","name":"Won","color":"green","done":true},{"id":"selDLost","name":"Lost","color":"red","done":true}]},"desc":"Move a deal forward only when the buyer has done something. Lead: they fit who you sell to. Qualified: they have a real need and a budget. Demo: they agreed to see it. Proposal: they are reviewing your price. Negotiation: they want it and are agreeing the terms."},{"id":"fldDealCompany","name":"Company","type":"link","options":{"inverseFieldId":"fldCompDeals","single":true,"tableId":"tblCompanies"}},{"id":"fldDealContacts","name":"Contacts","type":"link","options":{"inverseFieldId":"fldPersDeals","single":false,"tableId":"tblContacts"},"desc":"Everyone involved in the decision. Deals with more than one contact are safer."},{"id":"fldDealValue","name":"Value","type":"currency","options":{"precision":0,"symbol":"$"},"desc":"What the deal is worth in its first year."},{"id":"fldDealOwner","name":"Owner","type":"user","options":{}},{"id":"fldDealClose","name":"Close date","type":"date","options":{"dateFormat":"local","includeTime":false},"desc":"When you expect a decision. For finished deals, the day it was won or lost."},{"id":"fldDealStep","name":"Next step","type":"text","options":{},"desc":"The one thing that moves this deal forward."},{"id":"fldDealStepDate","name":"Next step date","type":"date","options":{"dateFormat":"local","includeTime":false}},{"id":"fldDealLast","name":"Last contact","type":"date","options":{"dateFormat":"local","includeTime":false},"desc":"The last time you heard from each other."},{"id":"fldDealAlert","name":"Needs attention","type":"formula","options":{"formula":"IF(OR({Stage} = \"Won\", {Stage} = \"Lost\"), \"\", IF(IS_BEFORE({Close date}, TODAY()), \"Close date passed\", IF({Next step date} = BLANK(), \"No next step\", IF(IS_BEFORE({Next step date}, TODAY()), \"Next step is late\", IF(DATETIME_DIFF(TODAY(), {Last contact}, \"days\") > 21, \"Quiet for 3 weeks\", \"\")))))"},"desc":"Blank when a deal is healthy. Fix these first, or close them."},{"id":"fldDealSource","name":"Source","type":"singleSelect","options":{"choices":[{"id":"selSIn","name":"Inbound","color":"cyan"},{"id":"selSRef","name":"Referral","color":"teal"},{"id":"selSOut","name":"Outbound","color":"orange"},{"id":"selSEvent","name":"Event","color":"pink"}]}},{"id":"fldDealNotes","name":"Notes","type":"longText","options":{}},{"id":"fldDealChance","name":"Chance","type":"formula","options":{"formula":"SWITCH({Stage}, \"Lead\", 0.1, \"Qualified\", 0.25, \"Demo\", 0.4, \"Proposal\", 0.6, \"Negotiation\", 0.8, \"Won\", 1, 0)","format":"percent","precision":0},"desc":"How likely a deal at this stage is to close. Change the numbers in the formula to match your own history."},{"id":"fldDealMonth","name":"Close month","type":"formula","options":{"formula":"IF({Close date}, DATETIME_FORMAT({Close date}, \"YYYY-MM\"), \"\")"},"desc":"Groups the forecast by month."},{"id":"fldDealExpected","name":"Expected value","type":"formula","options":{"formula":"{Value} * {Chance}","format":"currency","precision":0,"symbol":"$"},"desc":"Value times Chance. Add it up to get a forecast."},{"id":"fldDealReason","name":"Lost reason","type":"singleSelect","options":{"choices":[{"id":"selLPrice","name":"Price","color":"orange"},{"id":"selLTime","name":"Bad timing","color":"yellow"},{"id":"selLOther","name":"Chose another tool","color":"purple"},{"id":"selLNone","name":"No decision","color":"gray"}]}},{"id":"fldDealOpened","name":"Opened","type":"date","options":{"dateFormat":"local","includeTime":false},"desc":"The day this became a deal."},{"id":"fldDealGoal","name":"Quarter","type":"link","options":{"inverseFieldId":"fldGoalDeals","single":true,"tableId":"tblGoals"},"desc":"The quarter you expect it to close in. Feeds the scorecard."},{"id":"fldDealOpen","name":"Open value","type":"formula","options":{"formula":"IF(OR({Stage} = \"Won\", {Stage} = \"Lost\"), 0, {Value})","format":"currency","precision":0,"symbol":"$"},"desc":"Helper for Companies and Goals."},{"id":"fldDealWon","name":"Won value","type":"formula","options":{"formula":"IF({Stage} = \"Won\", {Value}, BLANK())","format":"currency","precision":0,"symbol":"$"},"desc":"Helper for Companies and Goals."},{"id":"fldDealWin","name":"Win","type":"formula","options":{"formula":"IF({Stage} = \"Won\", 1, IF({Stage} = \"Lost\", 0, BLANK()))","format":"number","precision":0},"desc":"Helper for Win rate on Goals: 1 for won, 0 for lost."},{"id":"fldDealDays","name":"Days to win","type":"formula","options":{"formula":"IF({Stage} = \"Won\", DATETIME_DIFF({Close date}, {Opened}, \"days\"), BLANK())","format":"number","precision":0},"desc":"Helper for Sales cycle on Goals."}]},
+{"id":"tblCompanies","b":"basSales","name":"Companies","order":2,"primaryFieldId":"fldCompName","fields":[{"id":"fldCompName","name":"Name","type":"text","options":{}},{"id":"fldCompStatus","name":"Status","type":"singleSelect","options":{"choices":[{"id":"selKPros","name":"Prospect","color":"blue"},{"id":"selKCust","name":"Customer","color":"green"}]}},{"id":"fldCompIndustry","name":"Industry","type":"singleSelect","options":{"choices":[{"id":"selIFood","name":"Food","color":"orange"},{"id":"selIEdu","name":"Education","color":"blue"},{"id":"selIDesign","name":"Design","color":"pink"},{"id":"selIHealth","name":"Health","color":"teal"},{"id":"selINon","name":"Nonprofit","color":"purple"},{"id":"selITrade","name":"Trades","color":"yellow"},{"id":"selIRetail","name":"Retail","color":"cyan"}]}},{"id":"fldCompSize","name":"People","type":"number","options":{"precision":0},"desc":"How many people work there."},{"id":"fldCompPeople","name":"Contacts","type":"link","options":{"inverseFieldId":"fldPersCompany","single":false,"tableId":"tblContacts"}},{"id":"fldCompSite","name":"Website","type":"url","options":{}},{"id":"fldCompDeals","name":"Deals","type":"link","options":{"inverseFieldId":"fldDealCompany","single":false,"tableId":"tblDeals"}},{"id":"fldCompOpen","name":"Open deals","type":"rollup","options":{"fieldId":"fldDealOpen","fn":"SUM","linkFieldId":"fldCompDeals","format":"currency","precision":0,"symbol":"$"}},{"id":"fldCompWon","name":"Won","type":"rollup","options":{"fieldId":"fldDealWon","fn":"SUM","linkFieldId":"fldCompDeals","format":"currency","precision":0,"symbol":"$"}},{"id":"fldCompNotes","name":"Notes","type":"longText","options":{}}]},
+{"id":"tblContacts","b":"basSales","name":"Contacts","order":3,"primaryFieldId":"fldPersName","fields":[{"id":"fldPersName","name":"Name","type":"text","options":{},"desc":"The samples use job titles. Put real names here."},{"id":"fldPersCompany","name":"Company","type":"link","options":{"inverseFieldId":"fldCompPeople","single":true,"tableId":"tblCompanies"}},{"id":"fldPersRole","name":"Buying role","type":"singleSelect","options":{"choices":[{"id":"selBDecide","name":"Decision maker","color":"purple"},{"id":"selBChamp","name":"Champion","color":"green"},{"id":"selBUser","name":"User","color":"blue"}]},"desc":"Decision maker: can say yes. Champion: wants this and argues for you. User: will use it every day."},{"id":"fldPersEmail","name":"Email","type":"email","options":{}},{"id":"fldPersPhone","name":"Phone","type":"phone","options":{}},{"id":"fldPersDeals","name":"Deals","type":"link","options":{"inverseFieldId":"fldDealContacts","single":false,"tableId":"tblDeals"}}]},
+{"id":"tblGoals","b":"basSales","name":"Goals","order":4,"primaryFieldId":"fldGoalName","fields":[{"id":"fldGoalName","name":"Name","type":"text","options":{}},{"id":"fldGoalTarget","name":"Goal","type":"currency","options":{"precision":0,"symbol":"$"},"desc":"What you want to win this quarter."},{"id":"fldGoalWon","name":"Won","type":"rollup","options":{"fieldId":"fldDealWon","fn":"SUM","linkFieldId":"fldGoalDeals","format":"currency","precision":0,"symbol":"$"}},{"id":"fldGoalPct","name":"Progress","type":"formula","options":{"formula":"IF({Goal}, {Won} / {Goal}, 0)","format":"percent","precision":0}},{"id":"fldGoalOpen","name":"Open deals","type":"rollup","options":{"fieldId":"fldDealOpen","fn":"SUM","linkFieldId":"fldGoalDeals","format":"currency","precision":0,"symbol":"$"}},{"id":"fldGoalForecast","name":"Forecast","type":"rollup","options":{"fieldId":"fldDealExpected","fn":"SUM","linkFieldId":"fldGoalDeals","format":"currency","precision":0,"symbol":"$"},"desc":"What you will likely finish with: won deals plus the expected value of open ones."},{"id":"fldGoalCover","name":"Coverage","type":"formula","options":{"formula":"IF(AND({Goal} > {Won}, {Open deals} > 0), {Open deals} / ({Goal} - {Won}), BLANK())","format":"number","precision":1},"desc":"Open deals divided by what is left to win. Many teams aim for about 3. Lower means you need more deals."},{"id":"fldGoalRate","name":"Win rate","type":"rollup","options":{"fieldId":"fldDealWin","fn":"AVERAGE","linkFieldId":"fldGoalDeals","format":"percent","precision":0},"desc":"Won deals out of all finished deals."},{"id":"fldGoalAvg","name":"Average deal","type":"rollup","options":{"fieldId":"fldDealWon","fn":"AVERAGE","linkFieldId":"fldGoalDeals","format":"currency","precision":0,"symbol":"$"}},{"id":"fldGoalCycle","name":"Days to win","type":"rollup","options":{"fieldId":"fldDealDays","fn":"AVERAGE","linkFieldId":"fldGoalDeals","format":"number","precision":0},"desc":"Sales cycle: average days from opening a deal to winning it."},{"id":"fldGoalDeals","name":"Deals","type":"link","options":{"inverseFieldId":"fldDealGoal","single":false,"tableId":"tblDeals"}}]}
 ],
 "views":[
-{
-"id":"viwProjAll",
-"colorField":null,
-"hidden":[],
-"name":"All projects",
-"order":1,
-"rowHeight":"medium",
-"summaries":{
-"fldProjTaskCount":"sum"
-},
-"tableId":"tblProjects",
-"type":"grid",
-"widths":{
-"fldProjName":220,
-"fldProjSummary":300,
-"fldProjTasks":228.29296875
-}
-},
-{
-"id":"viwProjCards",
-"colorField":"fldProjStatus",
-"coverField":"fldProjCover",
-"fieldOrder":[
-"fldProjStatus",
-"fldProjLead",
-"fldProjLaunch",
-"fldProjProgress"
-],
-"hidden":[
-"fldProjTasks",
-"fldProjDone",
-"fldProjSummary",
-"fldProjStart",
-"fldProjTaskCount"
-],
-"name":"Project cards",
-"order":2,
-"tableId":"tblProjects",
-"type":"gallery"
-},
-{
-"id":"viwProjRoadmap",
-"colorField":"fldProjStatus",
-"endField":"fldProjLaunch",
-"groupField":"fldProjStatus",
-"name":"Roadmap",
-"order":3,
-"scale":"month",
-"sorts":[
-{
-"dir":"asc",
-"fieldId":"fldProjStart"
-}
-],
-"startField":"fldProjStart",
-"tableId":"tblProjects",
-"type":"timeline"
-},
-{
-"id":"viwTasksAll",
-"colorField":null,
-"fieldOrder":[
-"fldTaskStatus",
-"fldTaskHorizon",
-"fldTaskPriority",
-"fldTaskAssignee",
-"fldTaskTags",
-"fldTaskProject",
-"fldTaskStart",
-"fldTaskDue",
-"fldTaskDaysLeft",
-"fldTaskEst",
-"fldTaskBlocked",
-"fldTaskProjStatus",
-"fldTaskNotes",
-"fldTaskFiles",
-"fldTaskIsDone"
-],
-"groups":[
-{
-"dir":"asc",
-"fieldId":"fldTaskTags"
-}
-],
-"hidden":[],
-"name":"All tasks",
-"order":1,
-"recordOrder":[
-"fldTaskNotes",
-"fldTaskStatus",
-"fldTaskPriority",
-"fldTaskAssignee",
-"fldTaskProject",
-"fldTaskStart",
-"fldTaskDue",
-"fldTaskDaysLeft",
-"fldTaskEst",
-"fldTaskTags",
-"fldTaskBlocked",
-"fldTaskProjStatus",
-"fldTaskFiles",
-"fldTaskIsDone"
-],
-"rowHeight":"short",
-"sorts":[],
-"summaries":{
-"fldTaskBlocked":"checked",
-"fldTaskDaysLeft":"avg",
-"fldTaskEst":"sum"
-},
-"tableId":"tblTasks",
-"type":"grid",
-"widths":{
-"fldTaskBlocked":100,
-"fldTaskDaysLeft":110,
-"fldTaskEst":130,
-"fldTaskHorizon":138.33984375,
-"fldTaskName":306.46875,
-"fldTaskNotes":260,
-"fldTaskProject":200.68359375,
-"fldTaskStatus":131.08984375
-}
-},
-{
-"id":"viwTasksNow",
-"filters":{
-"conj":"and",
-"items":[
-{
-"fieldId":"fldTaskHorizon",
-"op":"is",
-"value":"selNow"
-}
-]
-},
-"groups":[
-{
-"dir":"asc",
-"fieldId":"fldTaskTags"
-}
-],
-"hidden":[
-"fldTaskIsDone",
-"fldTaskNotes",
-"fldTaskFiles",
-"fldTaskProjStatus"
-],
-"name":"Now",
-"order":2,
-"rowHeight":"short",
-"sorts":[
-{
-"dir":"asc",
-"fieldId":"fldTaskPriority"
-},
-{
-"dir":"asc",
-"fieldId":"fldTaskDue"
-}
-],
-"summaries":{
-"fldTaskEst":"sum"
-},
-"tableId":"tblTasks",
-"type":"grid",
-"widths":{
-"fldTaskName":280
-}
-},
-{
-"id":"viwTasksBacklog",
-"filters":{
-"conj":"and",
-"items":[
-{
-"fieldId":"fldTaskHorizon",
-"op":"is",
-"value":"selBacklog"
-}
-]
-},
-"groups":[
-{
-"dir":"asc",
-"fieldId":"fldTaskType"
-}
-],
-"hidden":[
-"fldTaskStatus",
-"fldTaskStart",
-"fldTaskDue",
-"fldTaskDaysLeft",
-"fldTaskBlocked",
-"fldTaskProjStatus",
-"fldTaskFiles",
-"fldTaskIsDone"
-],
-"name":"Backlog",
-"order":3,
-"recordOrder":[
-"fldTaskStatus",
-"fldTaskNotes",
-"fldTaskHorizon",
-"fldTaskPriority",
-"fldTaskType",
-"fldTaskAssignee",
-"fldTaskStart",
-"fldTaskDue",
-"fldTaskDaysLeft",
-"fldTaskProject",
-"fldTaskEst",
-"fldTaskBlocked",
-"fldTaskProjStatus",
-"fldTaskTags",
-"fldTaskFiles",
-"fldTaskIsDone"
-],
-"rowHeight":"short",
-"sorts":[
-{
-"dir":"asc",
-"fieldId":"fldTaskPriority"
-}
-],
-"summaries":{
-"fldTaskEst":"sum"
-},
-"tableId":"tblTasks",
-"type":"grid",
-"widths":{
-"fldTaskName":280,
-"fldTaskNotes":320
-}
-},
-{
-"id":"viwTasksBoard",
-"coverField":"fldTaskFiles",
-"fieldOrder":[
-"fldTaskProject",
-"fldTaskAssignee",
-"fldTaskDue",
-"fldTaskPriority",
-"fldTaskTags"
-],
-"filters":{
-"conj":"and",
-"items":[]
-},
-"hidden":[
-"fldTaskBlocked",
-"fldTaskDaysLeft",
-"fldTaskDue",
-"fldTaskEst",
-"fldTaskHorizon",
-"fldTaskIsDone",
-"fldTaskNotes",
-"fldTaskProjStatus",
-"fldTaskStart",
-"fldTaskStatus",
-"fldTaskTags",
-"fldTaskType",
-"fldTaskProject"
-],
-"hiddenStacks":[],
-"kanbanField":"fldTaskStatus",
-"name":"Status",
-"order":4,
-"sorts":[],
-"tableId":"tblTasks",
-"type":"kanban"
-},
-{
-"id":"viwTasksSchedule",
-"barFields":[],
-"colorField":"fldTaskStatus",
-"endField":"fldTaskDue",
-"filters":{
-"conj":"and",
-"items":[
-{
-"fieldId":"fldTaskHorizon",
-"op":"isNot",
-"value":"selBacklog"
-},
-{
-"fieldId":"fldTaskHorizon",
-"op":"isNotEmpty"
-}
-]
-},
-"groupField":"fldTaskHorizon",
-"name":"Timeline",
-"order":5,
-"scale":"week",
-"sorts":[
-{
-"dir":"desc",
-"fieldId":"fldTaskStart"
-}
-],
-"startField":"fldTaskStart",
-"tableId":"tblTasks",
-"type":"timeline"
-},
-{
-"id":"viwTasksCal",
-"colorField":"fldTaskStatus",
-"dateField":"fldTaskStart",
-"endField":null,
-"name":"Calendar",
-"order":6,
-"tableId":"tblTasks",
-"type":"calendar"
-},
-{
-"id":"viwTasksForm",
-"form":{
-"defaults":{
-"fldTaskHorizon":"selBacklog",
-"fldTaskStatus":"selPlanned"
-},
-"desc":"Tell the team what you need. New requests land in the backlog and get triaged every Monday.",
-"fields":[
-{
-"id":"fldTaskName",
-"required":true
-},
-{
-"id":"fldTaskPriority",
-"required":true
-},
-{
-"id":"fldTaskDue"
-},
-{
-"id":"fldTaskTags"
-},
-{
-"id":"fldTaskNotes"
-}
-],
-"title":"Request a task"
-},
-"name":"Form",
-"order":8,
-"tableId":"tblTasks",
-"type":"form"
-},
-{
-"id":"viwTeamDir",
-"colorField":null,
-"coverField":"fldTeamPhoto",
-"hidden":[],
-"name":"Directory",
-"order":1,
-"tableId":"tblTeam",
-"type":"gallery"
-},
-{
-"id":"viwTeamAll",
-"colorField":null,
-"fieldOrder":[
-"fldTeamRole",
-"fldTeamEmail",
-"fldTeamPhoto"
-],
-"name":"Team",
-"order":2,
-"rowHeight":"tall",
-"sorts":null,
-"summaries":{},
-"tableId":"tblTeam",
-"type":"grid",
-"widths":{
-"fldTeamEmail":240
-}
-}
+{"id":"viwCamTime","barFields":[],"colorField":"fldCamStatus","endField":"fldCamEnd","groupField":null,"name":"Timeline","order":1,"scale":"month","sorts":[{"dir":"asc","fieldId":"fldCamStart"}],"startField":"fldCamStart","tableId":"tblCampaigns","type":"timeline"},
+{"id":"viwCamAll","colorField":null,"hidden":["fldCamPub"],"name":"All campaigns","order":2,"rowHeight":"medium","sorts":[{"dir":"asc","fieldId":"fldCamStart"}],"summaries":{"fldCamBudget":"sum"},"tableId":"tblCampaigns","type":"grid","widths":{"fldCamContent":260,"fldCamName":220,"fldCamSummary":320}},
+{"id":"viwConBoard","coverField":"fldConFiles","fieldOrder":["fldConChannel","fldConDate","fldConOwner"],"hidden":["fldConStatus","fldConCampaign","fldConBrief","fldConLink","fldConIsPub"],"hiddenStacks":[],"kanbanField":"fldConStatus","name":"Status","order":1,"sorts":[{"dir":"asc","fieldId":"fldConDate"}],"tableId":"tblContent","type":"kanban"},
+{"id":"viwConCal","colorField":"fldConStatus","dateField":"fldConDate","endField":null,"name":"Calendar","order":2,"tableId":"tblContent","type":"calendar"},
+{"id":"viwConGallery","cardSize":"medium","colorField":null,"coverField":"fldConFiles","fieldOrder":["fldConChannel","fldConStatus","fldConDate"],"filters":{"conj":"and","items":[{"fieldId":"fldConFiles","op":"isNotEmpty","value":null}]},"hidden":["fldConCampaign","fldConOwner","fldConBrief","fldConLink","fldConIsPub"],"name":"Gallery","order":3,"sorts":[{"dir":"desc","fieldId":"fldConDate"}],"tableId":"tblContent","type":"gallery"},
+{"id":"viwConChannel","groups":[{"dir":"asc","fieldId":"fldConChannel"}],"hidden":["fldConIsPub"],"name":"By channel","order":4,"rowHeight":"short","sorts":[{"dir":"asc","fieldId":"fldConDate"}],"tableId":"tblContent","type":"grid","widths":{"fldConBrief":300,"fldConCampaign":210,"fldConName":320}},
+{"id":"viwConIdeas","fieldOrder":["fldConStatus","fldConChannel","fldConBrief","fldConCampaign","fldConOwner","fldConDate","fldConLink","fldConFiles","fldConIsPub"],"filters":{"conj":"and","items":[{"fieldId":"fldConStatus","op":"is","value":"selCIdea"}]},"hidden":["fldConIsPub","fldConDate","fldConLink","fldConFiles","fldConOwner"],"name":"Ideas","order":5,"rowHeight":"short","tableId":"tblContent","type":"grid","widths":{"fldConBrief":380,"fldConCampaign":210,"fldConName":320}},
+{"id":"viwConPub","filters":{"conj":"and","items":[{"fieldId":"fldConStatus","op":"is","value":"selCPub"}]},"groups":[{"dir":"desc","fieldId":"fldConDate"}],"hidden":["fldConIsPub","fldConFiles","fldConBrief"],"name":"Published","order":6,"rowHeight":"short","sorts":[{"dir":"asc","fieldId":"fldConChannel"}],"tableId":"tblContent","type":"grid","widths":{"fldConCampaign":210,"fldConLink":240,"fldConName":320}},
+{"id":"viwProjAll","colorField":null,"hidden":[],"name":"All projects","order":1,"rowHeight":"medium","summaries":{"fldProjTaskCount":"sum"},"tableId":"tblProjects","type":"grid","widths":{"fldProjName":220,"fldProjSummary":300,"fldProjTasks":228.29296875}},
+{"id":"viwProjRoadmap","colorField":"fldProjStatus","endField":"fldProjLaunch","groupField":"fldProjStatus","name":"Roadmap","order":3,"scale":"month","sorts":[{"dir":"asc","fieldId":"fldProjStart"}],"startField":"fldProjStart","tableId":"tblProjects","type":"timeline"},
+{"id":"viwTasksAll","colorField":null,"fieldOrder":["fldTaskStatus","fldTaskHorizon","fldTaskPriority","fldTaskAssignee","fldTaskTags","fldTaskProject","fldTaskStart","fldTaskDue","fldTaskDaysLeft","fldTaskEst","fldTaskBlocked","fldTaskProjStatus","fldTaskNotes","fldTaskFiles","fldTaskIsDone"],"groups":[{"dir":"asc","fieldId":"fldTaskTags"}],"hidden":[],"name":"All tasks","order":1,"recordOrder":["fldTaskNotes","fldTaskStatus","fldTaskPriority","fldTaskAssignee","fldTaskProject","fldTaskStart","fldTaskDue","fldTaskDaysLeft","fldTaskEst","fldTaskTags","fldTaskBlocked","fldTaskProjStatus","fldTaskFiles","fldTaskIsDone"],"rowHeight":"short","sorts":[],"summaries":{"fldTaskBlocked":"checked","fldTaskDaysLeft":"avg","fldTaskEst":"sum"},"tableId":"tblTasks","type":"grid","widths":{"fldTaskBlocked":100,"fldTaskDaysLeft":110,"fldTaskEst":130,"fldTaskHorizon":138.33984375,"fldTaskName":306.46875,"fldTaskNotes":260,"fldTaskProject":200.68359375,"fldTaskStatus":131.08984375}},
+{"id":"viwTasksNow","fieldOrder":["fldTaskStatus","fldTaskHorizon","fldTaskPriority","fldTaskType","fldTaskTags","fldTaskAssignee","fldTaskProject","fldTaskStart","fldTaskDue","fldTaskDaysLeft","fldTaskEst","fldTaskBlocked","fldTaskProjStatus","fldTaskNotes","fldTaskFiles","fldTaskIsDone"],"filters":{"conj":"and","items":[{"fieldId":"fldTaskHorizon","op":"is","value":"selNow"}]},"groups":[{"dir":"asc","fieldId":"fldTaskStatus"}],"hidden":["fldTaskIsDone","fldTaskNotes","fldTaskFiles","fldTaskProjStatus"],"name":"Now","order":2,"rowHeight":"short","sorts":[{"dir":"asc","fieldId":"fldTaskPriority"},{"dir":"asc","fieldId":"fldTaskDue"}],"summaries":{"fldTaskEst":"sum"},"tableId":"tblTasks","type":"grid","widths":{"fldTaskName":280,"fldTaskStatus":null}},
+{"id":"viwTasksBacklog","filters":{"conj":"and","items":[{"fieldId":"fldTaskHorizon","op":"is","value":"selBacklog"}]},"groups":[{"dir":"asc","fieldId":"fldTaskProject"}],"hidden":["fldTaskStatus","fldTaskStart","fldTaskDue","fldTaskDaysLeft","fldTaskBlocked","fldTaskProjStatus","fldTaskFiles","fldTaskIsDone"],"name":"Backlog","order":3,"recordOrder":["fldTaskStatus","fldTaskNotes","fldTaskHorizon","fldTaskPriority","fldTaskType","fldTaskAssignee","fldTaskStart","fldTaskDue","fldTaskDaysLeft","fldTaskProject","fldTaskEst","fldTaskBlocked","fldTaskProjStatus","fldTaskTags","fldTaskFiles","fldTaskIsDone"],"rowHeight":"short","sorts":[{"dir":"asc","fieldId":"fldTaskPriority"}],"summaries":{"fldTaskEst":"sum"},"tableId":"tblTasks","type":"grid","widths":{"fldTaskName":280,"fldTaskNotes":320}},
+{"id":"viwTasksBoard","coverField":"fldTaskFiles","fieldOrder":["fldTaskProject","fldTaskAssignee","fldTaskDue","fldTaskPriority","fldTaskTags"],"filters":{"conj":"and","items":[]},"hidden":["fldTaskBlocked","fldTaskDaysLeft","fldTaskDue","fldTaskEst","fldTaskHorizon","fldTaskIsDone","fldTaskNotes","fldTaskProjStatus","fldTaskStart","fldTaskStatus","fldTaskTags","fldTaskType","fldTaskProject"],"hiddenStacks":[],"kanbanField":"fldTaskStatus","name":"Status","order":4,"sorts":[],"tableId":"tblTasks","type":"kanban"},
+{"id":"viwTasksSchedule","barFields":[],"colorField":"fldTaskStatus","endField":"fldTaskDue","filters":{"conj":"and","items":[{"fieldId":"fldTaskHorizon","op":"is","value":"selNow"}]},"groupField":null,"name":"Timeline","order":5,"scale":"week","sorts":[{"dir":"asc","fieldId":"fldTaskIsDone"},{"dir":"asc","fieldId":"fldTaskStart"}],"startField":"fldTaskStart","tableId":"tblTasks","type":"timeline"},
+{"id":"viwTasksCal","colorField":"fldTaskStatus","dateField":"fldTaskDue","endField":null,"name":"Calendar","order":6,"tableId":"tblTasks","type":"calendar"},
+{"id":"viwTasksForm","form":{"defaults":{"fldTaskHorizon":"selBacklog","fldTaskStatus":"selPlanned"},"desc":"Tell the team what you need. New requests land in the backlog and get triaged every Monday.","fields":[{"id":"fldTaskName","required":true},{"id":"fldTaskPriority","required":true},{"id":"fldTaskDue"},{"id":"fldTaskTags"},{"id":"fldTaskNotes"}],"title":"Request a task"},"name":"Form","order":8,"tableId":"tblTasks","type":"form"},
+{"id":"viwTeamDir","colorField":null,"coverField":"fldTeamPhoto","hidden":[],"name":"Directory","order":1,"tableId":"tblTeam","type":"gallery"},
+{"id":"viwTeamAll","colorField":null,"fieldOrder":["fldTeamRole","fldTeamEmail","fldTeamPhoto"],"name":"Team","order":2,"rowHeight":"tall","sorts":null,"summaries":{},"tableId":"tblTeam","type":"grid","widths":{"fldTeamEmail":240}},
+{"id":"viwDealBoard","tableId":"tblDeals","type":"kanban","name":"Pipeline","order":1,"kanbanField":"fldDealStage","hiddenStacks":[],"sorts":[{"fieldId":"fldDealClose","dir":"asc"}],"fieldOrder":["fldDealValue","fldDealClose","fldDealOwner","fldDealAlert"],"hidden":["fldDealStage","fldDealCompany","fldDealContacts","fldDealStep","fldDealStepDate","fldDealLast","fldDealSource","fldDealNotes","fldDealChance","fldDealMonth","fldDealExpected","fldDealReason","fldDealOpened","fldDealGoal","fldDealOpen","fldDealWon","fldDealWin","fldDealDays"]},
+{"id":"viwDealNext","tableId":"tblDeals","type":"grid","name":"Next steps","order":2,"rowHeight":"short","filters":{"conj":"and","items":[{"fieldId":"fldDealStage","op":"isNoneOf","value":["selDWon","selDLost"]}]},"sorts":[{"fieldId":"fldDealStepDate","dir":"asc"}],"fieldOrder":["fldDealStep","fldDealStepDate","fldDealStage","fldDealContacts","fldDealValue","fldDealOwner","fldDealLast","fldDealNotes"],"hidden":["fldDealCompany","fldDealClose","fldDealAlert","fldDealSource","fldDealChance","fldDealMonth","fldDealExpected","fldDealReason","fldDealOpened","fldDealGoal","fldDealOpen","fldDealWon","fldDealWin","fldDealDays"],"widths":{"fldDealName":280,"fldDealExpected":170,"fldDealCompany":190,"fldDealStep":270,"fldDealNotes":320,"fldDealContacts":300,"fldDealAlert":170}},
+{"id":"viwDealForecast","tableId":"tblDeals","type":"grid","name":"Forecast","order":4,"rowHeight":"short","filters":{"conj":"and","items":[{"fieldId":"fldDealStage","op":"isNoneOf","value":["selDWon","selDLost"]}]},"groups":[{"fieldId":"fldDealMonth","dir":"asc"}],"sorts":[{"fieldId":"fldDealStage","dir":"desc"}],"fieldOrder":["fldDealValue","fldDealChance","fldDealExpected","fldDealStage","fldDealClose","fldDealCompany","fldDealOwner"],"hidden":["fldDealContacts","fldDealStep","fldDealStepDate","fldDealLast","fldDealAlert","fldDealSource","fldDealNotes","fldDealMonth","fldDealReason","fldDealOpened","fldDealGoal","fldDealOpen","fldDealWon","fldDealWin","fldDealDays"],"summaries":{"fldDealValue":"sum","fldDealExpected":"sum"},"widths":{"fldDealName":280,"fldDealExpected":170,"fldDealCompany":190,"fldDealStep":270,"fldDealNotes":320,"fldDealContacts":300,"fldDealAlert":170}},
+{"id":"viwDealCal","tableId":"tblDeals","type":"calendar","name":"Close dates","order":5,"dateField":"fldDealClose","endField":null,"colorField":"fldDealStage"},
+{"id":"viwDealWon","tableId":"tblDeals","type":"grid","name":"Won","order":6,"rowHeight":"short","filters":{"conj":"and","items":[{"fieldId":"fldDealStage","op":"is","value":"selDWon"}]},"groups":[{"fieldId":"fldDealSource","dir":"asc"}],"sorts":[{"fieldId":"fldDealClose","dir":"desc"}],"fieldOrder":["fldDealValue","fldDealClose","fldDealCompany","fldDealSource","fldDealOwner","fldDealNotes"],"hidden":["fldDealStage","fldDealContacts","fldDealStep","fldDealStepDate","fldDealLast","fldDealAlert","fldDealChance","fldDealMonth","fldDealExpected","fldDealReason","fldDealOpened","fldDealGoal","fldDealOpen","fldDealWon","fldDealWin","fldDealDays"],"summaries":{"fldDealValue":"sum"},"widths":{"fldDealName":280,"fldDealExpected":170,"fldDealCompany":190,"fldDealStep":270,"fldDealNotes":320,"fldDealContacts":300,"fldDealAlert":170}},
+{"id":"viwDealLost","tableId":"tblDeals","type":"grid","name":"Lost","order":7,"rowHeight":"short","filters":{"conj":"and","items":[{"fieldId":"fldDealStage","op":"is","value":"selDLost"}]},"groups":[{"fieldId":"fldDealReason","dir":"asc"}],"sorts":[{"fieldId":"fldDealClose","dir":"desc"}],"fieldOrder":["fldDealReason","fldDealNotes","fldDealValue","fldDealClose","fldDealCompany","fldDealSource","fldDealOwner"],"hidden":["fldDealStage","fldDealContacts","fldDealStep","fldDealStepDate","fldDealLast","fldDealAlert","fldDealChance","fldDealMonth","fldDealExpected","fldDealOpened","fldDealGoal","fldDealOpen","fldDealWon","fldDealWin","fldDealDays"],"summaries":{"fldDealValue":"sum"},"widths":{"fldDealName":280,"fldDealExpected":170,"fldDealCompany":190,"fldDealStep":270,"fldDealNotes":320,"fldDealContacts":300,"fldDealAlert":170}},
+{"id":"viwCompAll","tableId":"tblCompanies","type":"grid","name":"All companies","order":1,"rowHeight":"short","groups":[{"fieldId":"fldCompStatus","dir":"asc"}],"sorts":[{"fieldId":"fldCompName","dir":"asc"}],"hidden":[],"summaries":{"fldCompOpen":"sum","fldCompWon":"sum"},"widths":{"fldCompName":210,"fldCompDeals":300,"fldCompPeople":320,"fldCompSite":220,"fldCompNotes":260}},
+{"id":"viwCompInd","tableId":"tblCompanies","type":"kanban","name":"By industry","order":2,"kanbanField":"fldCompIndustry","hiddenStacks":[],"sorts":[{"fieldId":"fldCompName","dir":"asc"}],"fieldOrder":["fldCompStatus","fldCompOpen","fldCompWon"],"hidden":["fldCompIndustry","fldCompSize","fldCompSite","fldCompDeals","fldCompPeople","fldCompNotes"]},
+{"id":"viwDealStuck","tableId":"tblDeals","type":"grid","name":"Needs attention","rowHeight":"short","filters":{"conj":"and","items":[{"fieldId":"fldDealAlert","op":"isNotEmpty","value":null}]},"groups":[{"fieldId":"fldDealAlert","dir":"asc"}],"sorts":[{"fieldId":"fldDealValue","dir":"desc"}],"widths":{"fldDealName":280,"fldDealExpected":170,"fldDealCompany":190,"fldDealStep":270,"fldDealNotes":320,"fldDealContacts":300,"fldDealAlert":170},"fieldOrder":["fldDealValue","fldDealStage","fldDealClose","fldDealStep","fldDealStepDate","fldDealLast","fldDealContacts","fldDealOwner"],"hidden":["fldDealCompany","fldDealAlert","fldDealSource","fldDealNotes","fldDealChance","fldDealMonth","fldDealExpected","fldDealReason","fldDealOpened","fldDealGoal","fldDealOpen","fldDealWon","fldDealWin","fldDealDays"],"order":3},
+{"id":"viwPersAll","tableId":"tblContacts","type":"grid","name":"All contacts","order":1,"rowHeight":"short","hidden":[],"groups":[{"fieldId":"fldPersRole","dir":"asc"}],"sorts":[{"fieldId":"fldPersName","dir":"asc"}],"widths":{"fldPersName":330,"fldPersCompany":200,"fldPersEmail":300,"fldPersDeals":380}},
+{"id":"viwGoalScore","tableId":"tblGoals","type":"grid","name":"Scorecard","order":1,"rowHeight":"medium","hidden":[],"sorts":[],"widths":{"fldGoalName":160,"fldGoalTarget":130,"fldGoalWon":120,"fldGoalPct":130,"fldGoalOpen":150,"fldGoalForecast":150,"fldGoalCover":150,"fldGoalRate":150,"fldGoalAvg":160,"fldGoalCycle":170,"fldGoalDeals":320}}
 ],
 "records":[
-{
-"id":"recT05",
-"c":{
-"fldTaskBlocked":true,
-"fldTaskDue":"2026-12-23",
-"fldTaskEst":13,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Build invoice sync worker",
-"fldTaskNotes":"Waiting on sandbox keys from the payment provider. Diego is chasing their support team.",
-"fldTaskPriority":"selUrgent",
-"fldTaskProject":[
-"recP03"
-],
-"fldTaskStart":"2026-11-05",
-"fldTaskStatus":"selInProg",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTFeature"
-},
-"cl":[
-{
-"d":true,
-"id":"chkB5a1Keys0Req01",
-"t":"Request sandbox keys"
-},
-{
-"d":true,
-"id":"chkB5a2Schema0002",
-"t":"Map invoice fields"
-},
-{
-"d":false,
-"id":"chkB5a3Retry00003",
-"t":"Retry and backoff"
-},
-{
-"d":false,
-"id":"chkB5a4Alerts0004",
-"t":"Alert on failed syncs"
-}
-],
-"ct":"2026-10-27T14:00:00.000Z",
-"mt":"2026-12-20T22:35:14.013Z",
-"n":5,
-"o":3.5,
-"t":"tblTasks"
-},
-{
-"id":"recT04",
-"c":{
-"fldTaskDue":"2026-12-18",
-"fldTaskEst":5,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Map legacy billing data model",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP03"
-],
-"fldTaskStart":"2026-11-24",
-"fldTaskStatus":"selDone",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTImprove"
-},
-"ct":"2026-10-13T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":4,
-"o":4,
-"t":"tblTasks"
-},
-{
-"id":"recT06",
-"c":{
-"fldTaskDue":"2026-12-23",
-"fldTaskEst":8,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Dual-run billing for 10% of accounts",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP03"
-],
-"fldTaskStart":"2026-12-07",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2026-12-01T14:00:00.000Z",
-"mt":"2026-12-21T01:54:58.683Z",
-"n":6,
-"o":6,
-"t":"tblTasks"
-},
-{
-"id":"recT07",
-"c":{
-"fldTaskDue":"2026-12-22",
-"fldTaskEst":2,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Write migration runbook",
-"fldTaskNotes":"Draft is in review with support and finance.",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP03"
-],
-"fldTaskStart":"2026-11-23",
-"fldTaskStatus":"selReview",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTImprove"
-},
-"ct":"2026-11-17T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":7,
-"o":7,
-"t":"tblTasks"
-},
-{
-"id":"recT10",
-"c":{
-"fldTaskDue":"2026-12-23",
-"fldTaskEst":3,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Usability test with 8 new signups",
-"fldTaskNotes":"Five of eight sessions done. Biggest drop-off so far: inviting teammates.",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP02"
-],
-"fldTaskStart":"2026-11-30",
-"fldTaskStatus":"selInProg",
-"fldTaskTags":[
-"selResearch"
-],
-"fldTaskType":"selTImprove"
-},
-"cl":[
-{
-"d":true,
-"id":"chkspkDGyepcEVxOo",
-"t":"Recruit 8 participants"
-},
-{
-"d":true,
-"id":"chknb0r6idv3HTw79",
-"t":"Write the test script"
-},
-{
-"d":false,
-"id":"chkXVkG47ApKkJ7xV",
-"t":"Run the sessions"
-},
-{
-"d":false,
-"id":"chklfc5NROlWkAYGc",
-"t":"Summarize findings"
-}
-],
-"ct":"2026-11-24T14:00:00.000Z",
-"mt":"2026-12-20T22:30:00.000Z",
-"n":10,
-"o":10,
-"t":"tblTasks"
-},
-{
-"id":"recT14",
-"c":{
-"fldTaskDue":"2026-12-20",
-"fldTaskEst":2,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Activation metrics dashboard",
-"fldTaskPriority":"selLow",
-"fldTaskProject":[
-"recP02"
-],
-"fldTaskStart":"2026-12-14",
-"fldTaskStatus":"selDone",
-"fldTaskTags":[
-"selResearch"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2026-12-08T14:00:00.000Z",
-"mt":"2026-12-21T03:19:04.389Z",
-"n":14,
-"o":10.5,
-"t":"tblTasks"
-},
-{
-"id":"recT11",
-"c":{
-"fldTaskDue":"2026-12-24",
-"fldTaskEst":8,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Build guided setup checklist",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP02"
-],
-"fldTaskStart":"2026-11-25",
-"fldTaskStatus":"selInProg",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTFeature"
-},
-"cl":[
-{
-"d":true,
-"id":"chkB11Steps000001",
-"t":"Pick the five setup steps"
-},
-{
-"d":false,
-"id":"chkB11Progress002",
-"t":"Progress bar in the sidebar"
-},
-{
-"d":false,
-"id":"chkB11Dismiss0003",
-"t":"Let people dismiss it"
-}
-],
-"ct":"2026-11-19T14:00:00.000Z",
-"mt":"2026-12-20T22:30:00.000Z",
-"n":11,
-"o":11,
-"t":"tblTasks"
-},
-{
-"id":"recT25",
-"c":{
-"fldTaskEst":2,
-"fldTaskHorizon":"selBacklog",
-"fldTaskName":"Press and partner outreach list",
-"fldTaskPriority":"selLow",
-"fldTaskProject":[
-"recP04"
-],
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selMkt"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2027-02-02T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":25,
-"o":11.5,
-"t":"tblTasks"
-},
-{
-"id":"recT12",
-"c":{
-"fldTaskDue":"2026-12-24",
-"fldTaskEst":3,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Sample data for empty workspaces",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP02"
-],
-"fldTaskStart":"2026-12-09",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2026-12-03T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":12,
-"o":12,
-"t":"tblTasks"
-},
-{
-"id":"recT19",
-"c":{
-"fldTaskEst":2,
-"fldTaskHorizon":"selBacklog",
-"fldTaskName":"Beta release to TestFlight",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP01"
-],
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2027-01-12T14:00:00.000Z",
-"mt":"2026-12-20T23:31:34.632Z",
-"n":19,
-"o":12,
-"t":"tblTasks"
-},
-{
-"id":"recT23",
-"c":{
-"fldTaskDue":"2027-01-14",
-"fldTaskEst":5,
-"fldTaskFiles":[
-{
-"id":"demo-storyboard",
-"name":"storyboard.jpg",
-"size":49410,
-"type":"image/jpeg",
-"url":"demo/storyboard.jpg"
-}
-],
-"fldTaskHorizon":"selNext",
-"fldTaskName":"Launch video storyboard",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP04"
-],
-"fldTaskStart":"2026-12-27",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selDesign"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2027-01-12T14:00:00.000Z",
-"mt":"2026-12-21T05:35:05.552Z",
-"n":23,
-"o":12.5,
-"t":"tblTasks"
-},
-{
-"id":"recT13",
-"c":{
-"fldTaskDue":"2026-12-22",
-"fldTaskEst":3,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Welcome email sequence",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP02"
-],
-"fldTaskStart":"2026-11-30",
-"fldTaskStatus":"selReview",
-"fldTaskTags":[
-"selMkt"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2026-11-24T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":13,
-"o":13,
-"t":"tblTasks"
-},
-{
-"id":"recT20",
-"c":{
-"fldTaskEst":3,
-"fldTaskHorizon":"selBacklog",
-"fldTaskName":"App store screenshots and copy",
-"fldTaskPriority":"selLow",
-"fldTaskProject":[
-"recP01"
-],
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selMkt"
-],
-"fldTaskType":"selTImprove"
-},
-"ct":"2027-01-12T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":20,
-"o":13,
-"t":"tblTasks"
-},
-{
-"id":"recT24",
-"c":{
-"fldTaskEst":8,
-"fldTaskHorizon":"selBacklog",
-"fldTaskName":"Landing page refresh",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP04"
-],
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTImprove"
-},
-"ct":"2027-01-26T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":24,
-"o":13.5,
-"t":"tblTasks"
-},
-{
-"id":"recT08",
-"c":{
-"fldTaskDue":"2026-12-26",
-"fldTaskEst":2,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Customer comms for billing change",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP03"
-],
-"fldTaskStart":"2026-12-08",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selMkt"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2026-12-02T14:00:00.000Z",
-"mt":"2026-12-20T23:05:00.000Z",
-"n":8,
-"o":14.5,
-"t":"tblTasks"
-},
-{
-"id":"recT16",
-"c":{
-"fldTaskBlocked":true,
-"fldTaskDue":"2026-12-23",
-"fldTaskEst":13,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Offline mode for task lists",
-"fldTaskNotes":"Sync conflicts on shared lists need a product decision before we continue.",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP01"
-],
-"fldTaskStart":"2026-11-16",
-"fldTaskStatus":"selInProg",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2026-11-10T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":16,
-"o":16,
-"t":"tblTasks"
-},
-{
-"id":"recT17",
-"c":{
-"fldTaskDue":"2027-01-08",
-"fldTaskEst":8,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Push notification settings",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP01"
-],
-"fldTaskStart":"2026-12-14",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2026-12-08T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":17,
-"o":17,
-"t":"tblTasks"
-},
-{
-"id":"recT18",
-"c":{
-"fldTaskDue":"2027-01-15",
-"fldTaskEst":5,
-"fldTaskHorizon":"selNext",
-"fldTaskName":"Accessibility pass on core screens",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP01"
-],
-"fldTaskStart":"2027-01-04",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selDesign"
-],
-"fldTaskType":"selTImprove"
-},
-"ct":"2026-12-29T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":18,
-"o":18,
-"t":"tblTasks"
-},
-{
-"id":"recT21",
-"c":{
-"fldTaskDue":"2026-12-25",
-"fldTaskEst":3,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Crash reporting and alerts",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP01"
-],
-"fldTaskStart":"2026-12-01",
-"fldTaskStatus":"selReview",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2026-11-17T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":21,
-"o":21,
-"t":"tblTasks"
-},
-{
-"id":"recT22",
-"c":{
-"fldTaskDue":"2027-01-15",
-"fldTaskEst":3,
-"fldTaskHorizon":"selNext",
-"fldTaskName":"Campaign brief and audience",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP04"
-],
-"fldTaskStart":"2027-01-04",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selMkt"
-],
-"fldTaskType":"selTFeature"
-},
-"ct":"2026-12-29T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":22,
-"o":22,
-"t":"tblTasks"
-},
-{
-"id":"recT26",
-"c":{
-"fldTaskEst":6,
-"fldTaskHorizon":"selBacklog",
-"fldTaskName":"Pricing page experiment",
-"fldTaskNotes":"Not scheduled yet. Needs a decision on which plans to test.",
-"fldTaskPriority":"selLow",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selResearch"
-],
-"fldTaskType":"selTImprove"
-},
-"ct":"2026-12-01T14:00:00.000Z",
-"mt":"2026-12-19T07:44:32.393Z",
-"n":26,
-"o":26,
-"t":"tblTasks"
-},
-{
-"id":"recT27",
-"c":{
-"fldTaskDue":"2026-12-22",
-"fldTaskEst":3,
-"fldTaskHorizon":"selNow",
-"fldTaskName":"Duplicate invoices after a payment retry",
-"fldTaskNotes":"Retries after a gateway timeout create a second invoice. 14 accounts affected so far; support is refunding by hand.",
-"fldTaskPriority":"selUrgent",
-"fldTaskProject":[
-"recP03"
-],
-"fldTaskStart":"2026-12-14",
-"fldTaskStatus":"selInProg",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTBug"
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":28,
-"o":28,
-"t":"tblTasks"
-},
-{
-"id":"recT28",
-"c":{
-"fldTaskDue":"2027-01-08",
-"fldTaskEst":2,
-"fldTaskHorizon":"selNext",
-"fldTaskName":"Login loop on Android 15",
-"fldTaskNotes":"Reported by 6 beta testers. Happens after the OS kills the app in the background.",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP01"
-],
-"fldTaskStart":"2027-01-05",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTBug"
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":29,
-"o":29,
-"t":"tblTasks"
-},
-{
-"id":"recT01",
-"c":{
-"fldTaskDue":"2026-09-18",
-"fldTaskEst":3,
-"fldTaskName":"Audit current component library",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP05"
-],
-"fldTaskStart":"2026-09-07",
-"fldTaskStatus":"selDone",
-"fldTaskTags":[
-"selDesign"
-],
-"fldTaskType":"selTImprove"
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":30,
-"o":30,
-"t":"tblTasks"
-},
-{
-"id":"recT02",
-"c":{
-"fldTaskDue":"2026-10-09",
-"fldTaskEst":5,
-"fldTaskName":"Ship new color tokens",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP05"
-],
-"fldTaskStart":"2026-09-21",
-"fldTaskStatus":"selDone",
-"fldTaskTags":[
-"selDesign"
-],
-"fldTaskType":"selTImprove"
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":31,
-"o":31,
-"t":"tblTasks"
-},
-{
-"id":"recT03",
-"c":{
-"fldTaskDue":"2026-11-13",
-"fldTaskEst":3,
-"fldTaskName":"Document button and form patterns",
-"fldTaskPriority":"selLow",
-"fldTaskProject":[
-"recP05"
-],
-"fldTaskStart":"2026-10-12",
-"fldTaskStatus":"selDone",
-"fldTaskTags":[
-"selDesign"
-],
-"fldTaskType":"selTImprove"
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":32,
-"o":32,
-"t":"tblTasks"
-},
-{
-"id":"recT29",
-"c":{
-"fldTaskEst":8,
-"fldTaskHorizon":"selLater",
-"fldTaskName":"Dark mode for the mobile app",
-"fldTaskNotes":"Comes after the 2.0 launch, once the new color tokens are in every screen.",
-"fldTaskPriority":"selMed",
-"fldTaskProject":[
-"recP01"
-],
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selDesign"
-],
-"fldTaskType":"selTFeature",
-"fldTaskStart":"2027-02-01",
-"fldTaskDue":"2027-02-19"
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":33,
-"o":33,
-"t":"tblTasks"
-},
-{
-"id":"recT30",
-"c":{
-"fldTaskEst":5,
-"fldTaskHorizon":"selLater",
-"fldTaskName":"Annual plans with a discount",
-"fldTaskNotes":"Waits on the billing migration. Sales asks for this in most larger deals.",
-"fldTaskPriority":"selHigh",
-"fldTaskProject":[
-"recP03"
-],
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTFeature",
-"fldTaskStart":"2027-02-08",
-"fldTaskDue":"2027-03-05"
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":34,
-"o":34,
-"t":"tblTasks"
-},
-{
-"id":"recT31",
-"c":{
-"fldTaskEst":5,
-"fldTaskHorizon":"selLater",
-"fldTaskName":"Speed up search on large workspaces",
-"fldTaskNotes":"Search takes 3–4 seconds once a workspace has more than 10,000 tasks.",
-"fldTaskPriority":"selMed",
-"fldTaskStatus":"selPlanned",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskType":"selTImprove",
-"fldTaskStart":"2027-02-15",
-"fldTaskDue":"2027-02-26"
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":35,
-"o":35,
-"t":"tblTasks"
-},
-{
-"id":"recP01",
-"c":{
-"fldProjCover":[
-{
-"id":"demo-mobile-app",
-"name":"mobile-app.jpg",
-"size":62982,
-"type":"image/jpeg",
-"url":"demo/mobile-app.jpg"
-}
-],
-"fldProjLaunch":"2027-01-29",
-"fldProjLead":[
-"recM04"
-],
-"fldProjName":"Mobile app 2.0",
-"fldProjStart":"2026-11-02",
-"fldProjStatus":"selActive",
-"fldProjSummary":"Rebuild the mobile app around offline-first task lists and a simpler navigation model.",
-"fldProjTasks":[
-"recT19",
-"recT20",
-"recT16",
-"recT17",
-"recT18",
-"recT21",
-"recT28",
-"recT29",
-"recT33"
-]
-},
-"ct":"2026-09-02T10:00:00.000Z",
-"mt":"2026-12-21T04:14:09.826Z",
-"n":1,
-"o":1,
-"t":"tblProjects"
-},
-{
-"id":"recP02",
-"c":{
-"fldProjCover":[
-{
-"id":"demo-onboarding",
-"name":"onboarding.jpg",
-"size":74930,
-"type":"image/jpeg",
-"url":"demo/onboarding.jpg"
-}
-],
-"fldProjLaunch":"2026-12-23",
-"fldProjLead":[
-"recM02"
-],
-"fldProjName":"Self-serve onboarding",
-"fldProjStart":"2026-11-16",
-"fldProjStatus":"selActive",
-"fldProjSummary":"Get new workspaces to their first shared project in under ten minutes, without a sales call.",
-"fldProjTasks":[
-"recT10",
-"recT14",
-"recT11",
-"recT12",
-"recT13",
-"recT34"
-]
-},
-"ct":"2026-09-02T11:00:00.000Z",
-"mt":"2026-12-21T04:14:09.826Z",
-"n":2,
-"o":2,
-"t":"tblProjects"
-},
-{
-"id":"recP03",
-"c":{
-"fldProjCover":[
-{
-"id":"demo-billing",
-"name":"billing.jpg",
-"size":39631,
-"type":"image/jpeg",
-"url":"demo/billing.jpg"
-}
-],
-"fldProjLaunch":"2026-12-18",
-"fldProjLead":[
-"recM01"
-],
-"fldProjName":"Billing migrations",
-"fldProjStart":"2026-10-19",
-"fldProjStatus":"selRisk",
-"fldProjSummary":"Move every account to the new billing provider with zero double charges.",
-"fldProjTasks":[
-"recT05",
-"recT04",
-"recT06",
-"recT07",
-"recT08",
-"recT27",
-"recT30",
-"recT32"
-]
-},
-"ct":"2026-09-02T12:00:00.000Z",
-"mt":"2026-12-08T04:28:48.664Z",
-"n":3,
-"o":3,
-"t":"tblProjects"
-},
-{
-"id":"recP04",
-"c":{
-"fldProjCover":[
-{
-"id":"demo-spring",
-"name":"spring.jpg",
-"size":74832,
-"type":"image/jpeg",
-"url":"demo/spring.jpg"
-}
-],
-"fldProjLaunch":"2027-03-12",
-"fldProjLead":[
-"recM05"
-],
-"fldProjName":"Spring launch campaigns",
-"fldProjStart":"2027-01-04",
-"fldProjStatus":"selPlanning",
-"fldProjSummary":"Launch campaign for Mobile app 2.0: video, landing page, press and partner outreach.",
-"fldProjTasks":[
-"recT25",
-"recT23",
-"recT24",
-"recT22"
-]
-},
-"ct":"2026-09-02T13:00:00.000Z",
-"mt":"2026-12-08T04:28:48.664Z",
-"n":4,
-"o":4,
-"t":"tblProjects"
-},
-{
-"id":"recP05",
-"c":{
-"fldProjCover":[
-{
-"id":"demo-design-system",
-"name":"design-system.jpg",
-"size":78975,
-"type":"image/jpeg",
-"url":"demo/design-system.jpg"
-}
-],
-"fldProjLaunch":"2026-11-13",
-"fldProjLead":[
-"recM03"
-],
-"fldProjName":"Design system v3",
-"fldProjStart":"2026-09-07",
-"fldProjStatus":"selShipped",
-"fldProjSummary":"New tokens, components and documentation shared by web and mobile.",
-"fldProjTasks":[
-"recT01",
-"recT02",
-"recT03"
-]
-},
-"ct":"2026-09-02T14:00:00.000Z",
-"mt":"2026-12-21T04:14:09.826Z",
-"n":5,
-"o":5,
-"t":"tblProjects"
-},
-{
-"id":"recM01",
-"c":{
-"fldTeamEmail":"diego.ramirez@example.com",
-"fldTeamLeads":[
-"recP03"
-],
-"fldTeamName":"Diego Ramirez",
-"fldTeamPhoto":[
-{
-"id":"demo-diego",
-"name":"diego.jpg",
-"size":23884,
-"type":"image/jpeg",
-"url":"demo/diego.jpg"
-}
-],
-"fldTeamRole":"selREng"
-},
-"ct":"2026-09-01T09:00:00.000Z",
-"mt":"2026-12-04T08:00:00.000Z",
-"n":1,
-"o":1,
-"t":"tblTeam"
-},
-{
-"id":"recM02",
-"c":{
-"fldTeamEmail":"maya.chen@example.com",
-"fldTeamLeads":[
-"recP02"
-],
-"fldTeamName":"Maya Chen",
-"fldTeamPhoto":[
-{
-"id":"demo-maya",
-"name":"maya.jpg",
-"size":23726,
-"type":"image/jpeg",
-"url":"demo/maya.jpg"
-}
-],
-"fldTeamRole":"selRProduct"
-},
-"ct":"2026-09-01T10:00:00.000Z",
-"mt":"2026-12-04T08:00:00.000Z",
-"n":2,
-"o":2,
-"t":"tblTeam"
-},
-{
-"id":"recM03",
-"c":{
-"fldTeamEmail":"priya.natarajan@example.com",
-"fldTeamLeads":[
-"recP05"
-],
-"fldTeamName":"Priya Natarajan",
-"fldTeamPhoto":[
-{
-"id":"demo-priya",
-"name":"priya.jpg",
-"size":31952,
-"type":"image/jpeg",
-"url":"demo/priya.jpg"
-}
-],
-"fldTeamRole":"selRDesign"
-},
-"ct":"2026-09-01T11:00:00.000Z",
-"mt":"2026-12-08T04:50:32.658Z",
-"n":3,
-"o":3,
-"t":"tblTeam"
-},
-{
-"id":"recM04",
-"c":{
-"fldTeamEmail":"sam.okafor@example.com",
-"fldTeamLeads":[
-"recP01"
-],
-"fldTeamName":"Sam Okafor",
-"fldTeamPhoto":[
-{
-"id":"demo-sam",
-"name":"sam.jpg",
-"size":27011,
-"type":"image/jpeg",
-"url":"demo/sam.jpg"
-}
-],
-"fldTeamRole":"selREng"
-},
-"ct":"2026-09-01T12:00:00.000Z",
-"mt":"2026-12-08T04:25:18.723Z",
-"n":4,
-"o":4,
-"t":"tblTeam"
-},
-{
-"id":"recM05",
-"c":{
-"fldTeamEmail":"lena.fischer@example.com",
-"fldTeamLeads":[
-"recP04"
-],
-"fldTeamName":"Lena Fischer",
-"fldTeamPhoto":[
-{
-"id":"demo-lena",
-"name":"lena.jpg",
-"size":26003,
-"type":"image/jpeg",
-"url":"demo/lena.jpg"
-}
-],
-"fldTeamRole":"selRMkt"
-},
-"ct":"2026-09-01T13:00:00.000Z",
-"mt":"2026-12-07T04:56:14.997Z",
-"n":5,
-"o":5,
-"t":"tblTeam"
-},
-{
-"id":"recM06",
-"c":{
-"fldTeamEmail":"jonah.brooks@example.com",
-"fldTeamName":"Jonah Brooks",
-"fldTeamPhoto":[
-{
-"id":"demo-jonah",
-"name":"jonah.jpg",
-"size":18646,
-"type":"image/jpeg",
-"url":"demo/jonah.jpg"
-}
-],
-"fldTeamRole":"selREng"
-},
-"ct":"2026-09-01T14:00:00.000Z",
-"mt":"2026-12-04T08:00:00.000Z",
-"n":6,
-"o":6,
-"t":"tblTeam"
-},
-{
-"id":"recT32",
-"t":"tblTasks",
-"c":{
-"fldTaskName":"Invoice PDF cuts off long company names",
-"fldTaskHorizon":"selBacklog",
-"fldTaskStatus":"selPlanned",
-"fldTaskType":"selTBug",
-"fldTaskPriority":"selHigh",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskEst":2,
-"fldTaskNotes":"Names over 40 characters run off the page. Customers have to ask support for a corrected copy.",
-"fldTaskProject":[
-"recP03"
-]
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":36,
-"o":36
-},
-{
-"id":"recT33",
-"t":"tblTasks",
-"c":{
-"fldTaskName":"Push notifications arrive twice on iPad",
-"fldTaskHorizon":"selBacklog",
-"fldTaskStatus":"selPlanned",
-"fldTaskType":"selTBug",
-"fldTaskPriority":"selMed",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskEst":3,
-"fldTaskNotes":"Only when the app is open on both an iPhone and an iPad signed in to the same account.",
-"fldTaskProject":[
-"recP01"
-]
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":37,
-"o":37
-},
-{
-"id":"recT34",
-"t":"tblTasks",
-"c":{
-"fldTaskName":"Welcome email links open the wrong workspace",
-"fldTaskHorizon":"selBacklog",
-"fldTaskStatus":"selPlanned",
-"fldTaskType":"selTBug",
-"fldTaskPriority":"selMed",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskEst":2,
-"fldTaskNotes":"People in more than one workspace land in the last one they used instead of the new one.",
-"fldTaskProject":[
-"recP02"
-]
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":38,
-"o":38
-},
-{
-"id":"recT35",
-"t":"tblTasks",
-"c":{
-"fldTaskName":"CSV export drops emoji from task names",
-"fldTaskHorizon":"selBacklog",
-"fldTaskStatus":"selPlanned",
-"fldTaskType":"selTBug",
-"fldTaskPriority":"selLow",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskEst":1,
-"fldTaskNotes":"Probably an encoding issue in the export. Spotted by a customer moving data to a spreadsheet."
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":39,
-"o":39
-},
-{
-"id":"recT36",
-"t":"tblTasks",
-"c":{
-"fldTaskName":"Date picker ignores the week-start setting",
-"fldTaskHorizon":"selBacklog",
-"fldTaskStatus":"selPlanned",
-"fldTaskType":"selTBug",
-"fldTaskPriority":"selLow",
-"fldTaskTags":[
-"selEng"
-],
-"fldTaskEst":1,
-"fldTaskNotes":"Weeks always start on Sunday, even when the workspace is set to Monday."
-},
-"ct":"2026-12-21T00:00:00.000Z",
-"mt":"2026-12-21T00:00:00.000Z",
-"n":40,
-"o":40
-}
-]
-}
+{"id":"recCam1","c":{"fldCamBudget":3000,"fldCamContent":["recC01","recC02","recC03","recC04","recC05","recC37","recC38","recC39","recC41","recC42"],"fldCamCover":[{"id":"demo-m-design-system","name":"design-system.jpg","size":78975,"type":"image/jpeg","url":"demo/design-system.jpg"}],"fldCamEnd":"2026-12-18","fldCamName":"Year in review","fldCamStart":"2026-11-16","fldCamStatus":"selCamDone","fldCamSummary":"Look back at what customers got done this year, and thank them for it."},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":1,"o":1,"t":"tblCampaigns"},
+{"id":"recCam2","c":{"fldCamBudget":8000,"fldCamContent":["recC06","recC07","recC08","recC09","recC10","recC11","recC12","recC33","recC40","recC43","recC44"],"fldCamCover":[{"id":"demo-m-onboarding","name":"onboarding.jpg","size":74930,"type":"image/jpeg","url":"demo/onboarding.jpg"}],"fldCamEnd":"2027-03-26","fldCamName":"Customer stories","fldCamStart":"2026-11-02","fldCamStatus":"selCamLive","fldCamSummary":"One real customer each month, in their own words."},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":2,"o":2,"t":"tblCampaigns"},
+{"id":"recCam3","c":{"fldCamBudget":6000,"fldCamContent":["recC13","recC14","recC15","recC16","recC17","recC18","recC19","recC20","recC34","recC35","recC36"],"fldCamCover":[{"id":"demo-m-wireframes","name":"wireframes.jpg","size":48810,"type":"image/jpeg","url":"demo/wireframes.jpg"}],"fldCamEnd":"2027-01-22","fldCamName":"New year, fresh start","fldCamStart":"2026-12-14","fldCamStatus":"selCamLive","fldCamSummary":"Reach people planning their year and show them how to set up their first project."},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":3,"o":3,"t":"tblCampaigns"},
+{"id":"recCam4","c":{"fldCamBudget":20000,"fldCamContent":["recC21","recC22","recC23","recC24","recC25","recC26","recC27"],"fldCamCover":[{"id":"demo-m-mobile-app","name":"mobile-app.jpg","size":62982,"type":"image/jpeg","url":"demo/mobile-app.jpg"}],"fldCamEnd":"2027-02-12","fldCamName":"Mobile app 2.0 launch","fldCamStart":"2027-01-11","fldCamStatus":"selCamPlan","fldCamSummary":"Tell everyone the new mobile app is here, starting with current customers."},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":4,"o":4,"t":"tblCampaigns"},
+{"id":"recCam5","c":{"fldCamBudget":15000,"fldCamContent":["recC28","recC29","recC30","recC31","recC32"],"fldCamCover":[{"id":"demo-m-spring","name":"spring.jpg","size":74832,"type":"image/jpeg","url":"demo/spring.jpg"}],"fldCamEnd":"2027-04-16","fldCamName":"Spring event","fldCamStart":"2027-02-15","fldCamStatus":"selCamPlan","fldCamSummary":"A half-day online event for customers, with product news and guest speakers."},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":5,"o":5,"t":"tblCampaigns"},
+{"id":"recC01","c":{"fldConCampaign":["recCam1"],"fldConChannel":"selChEmail","fldConDate":"2026-11-24","fldConFiles":[{"id":"demo-c-pick-stories","name":"pick-stories.jpg","size":32574,"type":"image/jpeg","url":"demo/content-pick-stories.jpg"}],"fldConLink":"https://example.com/emails/pick-a-story","fldConName":"Year in review: help us pick the stories","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":1,"o":1,"t":"tblContent"},
+{"id":"recC02","c":{"fldConBrief":"Ten projects from ten customers. Two sentences and a picture for each.","fldConCampaign":["recCam1"],"fldConChannel":"selChBlog","fldConDate":"2026-12-10","fldConFiles":[{"id":"demo-c-teams-built","name":"teams-built.jpg","size":44919,"type":"image/jpeg","url":"demo/content-teams-built.jpg"}],"fldConLink":"https://example.com/blog/what-teams-built","fldConName":"What teams built this year","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":2,"o":2,"t":"tblContent"},
+{"id":"recC03","c":{"fldConCampaign":["recCam1"],"fldConChannel":"selChVideo","fldConDate":"2026-12-10","fldConFiles":[{"id":"demo-c-year-60","name":"year-60.jpg","size":28298,"type":"image/jpeg","url":"demo/content-year-60.jpg"}],"fldConLink":"https://example.com/videos/year-in-60-seconds","fldConName":"Our year in 60 seconds","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":3,"o":3,"t":"tblContent"},
+{"id":"recC04","c":{"fldConBrief":"One post a day for a week. Tag each customer.","fldConCampaign":["recCam1"],"fldConChannel":"selChSocial","fldConDate":"2026-12-15","fldConFiles":[{"id":"demo-c-thank-you","name":"thank-you.jpg","size":25803,"type":"image/jpeg","url":"demo/content-thank-you.jpg"}],"fldConLink":"https://example.com/social/thank-you","fldConName":"Customer thank-you posts","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":4,"o":4,"t":"tblContent"},
+{"id":"recC05","c":{"fldConBrief":"Each person gets their own totals.","fldConCampaign":["recCam1"],"fldConChannel":"selChEmail","fldConDate":"2026-12-15","fldConFiles":[{"id":"demo-c-in-numbers","name":"in-numbers.jpg","size":29737,"type":"image/jpeg","url":"demo/content-in-numbers.jpg"}],"fldConLink":"https://example.com/emails/year-in-numbers","fldConName":"Your year in numbers","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":5,"o":5,"t":"tblContent"},
+{"id":"recC06","c":{"fldConCampaign":["recCam2"],"fldConChannel":"selChBlog","fldConDate":"2026-11-17","fldConFiles":[{"id":"demo-c-bakery","name":"bakery.jpg","size":28230,"type":"image/jpeg","url":"demo/content-bakery.jpg"}],"fldConLink":"https://example.com/blog/bakery-holiday-rush","fldConName":"How a small bakery plans its holiday rush","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":6,"o":6,"t":"tblContent"},
+{"id":"recC07","c":{"fldConCampaign":["recCam2"],"fldConChannel":"selChVideo","fldConDate":"2026-12-03","fldConFiles":[{"id":"demo-c-studio-day","name":"studio-day.jpg","size":20865,"type":"image/jpeg","url":"demo/content-studio-day.jpg"}],"fldConLink":"https://example.com/videos/design-studio","fldConName":"A day with a two-person design studio","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":7,"o":7,"t":"tblContent"},
+{"id":"recC08","c":{"fldConCampaign":["recCam2"],"fldConChannel":"selChBlog","fldConDate":"2026-12-22","fldConFiles":[{"id":"demo-c-science-fair","name":"science-fair.jpg","size":22464,"type":"image/jpeg","url":"demo/content-science-fair.jpg"}],"fldConName":"How a school runs its science fair","fldConStatus":"selCSched"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":8,"o":8,"t":"tblContent"},
+{"id":"recC09","c":{"fldConBrief":"Waiting on photo permission from the school.","fldConCampaign":["recCam2"],"fldConChannel":"selChSocial","fldConDate":"2027-01-06","fldConFiles":[{"id":"demo-c-fair-photos","name":"fair-photos.jpg","size":34091,"type":"image/jpeg","url":"demo/content-fair-photos.jpg"}],"fldConName":"Science fair photo series","fldConStatus":"selCReview"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":9,"o":9,"t":"tblContent"},
+{"id":"recC10","c":{"fldConBrief":"Interview is done. Lead with the Saturday morning story.","fldConCampaign":["recCam2"],"fldConChannel":"selChBlog","fldConDate":"2027-01-19","fldConName":"How a food bank tracks 300 volunteers","fldConStatus":"selCWrite"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":10,"o":10,"t":"tblContent"},
+{"id":"recC11","c":{"fldConCampaign":["recCam2"],"fldConChannel":"selChVideo","fldConName":"A morning at the food bank","fldConStatus":"selCIdea"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":11,"o":11,"t":"tblContent"},
+{"id":"recC12","c":{"fldConBrief":"Pick customers of different sizes.","fldConCampaign":["recCam2"],"fldConChannel":"selChWebinar","fldConName":"Three customers share their setups","fldConStatus":"selCIdea"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":12,"o":12,"t":"tblContent"},
+{"id":"recC13","c":{"fldConBrief":"Ask a question and reply to every answer.","fldConCampaign":["recCam3"],"fldConChannel":"selChSocial","fldConDate":"2026-12-17","fldConFiles":[{"id":"demo-c-january","name":"january.jpg","size":37926,"type":"image/jpeg","url":"demo/content-january.jpg"}],"fldConLink":"https://example.com/social/january","fldConName":"What will you finish in January?","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":13,"o":13,"t":"tblContent"},
+{"id":"recC14","c":{"fldConCampaign":["recCam3"],"fldConChannel":"selChEmail","fldConDate":"2026-12-28","fldConFiles":[{"id":"demo-c-clean-list","name":"clean-list.jpg","size":19507,"type":"image/jpeg","url":"demo/content-clean-list.jpg"}],"fldConName":"Start the year with one clean list","fldConStatus":"selCSched"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":14,"o":14,"t":"tblContent"},
+{"id":"recC15","c":{"fldConCampaign":["recCam3"],"fldConChannel":"selChSocial","fldConDate":"2026-12-23","fldConFiles":[{"id":"demo-c-setup-clip","name":"setup-clip.jpg","size":27316,"type":"image/jpeg","url":"demo/content-setup-clip.jpg"}],"fldConName":"Five-minute setup clip","fldConStatus":"selCSched"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":15,"o":15,"t":"tblContent"},
+{"id":"recC16","c":{"fldConBrief":"Keep it short. One example, start to finish.","fldConCampaign":["recCam3"],"fldConChannel":"selChBlog","fldConDate":"2027-01-04","fldConFiles":[{"id":"demo-c-plan-year","name":"plan-year.jpg","size":40103,"type":"image/jpeg","url":"demo/content-plan-year.jpg"}],"fldConName":"A simple way to plan your year","fldConStatus":"selCSched"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":16,"o":16,"t":"tblContent"},
+{"id":"recC17","c":{"fldConCampaign":["recCam3"],"fldConChannel":"selChEmail","fldConDate":"2027-01-07","fldConFiles":[{"id":"demo-c-ten-minutes","name":"ten-minutes.jpg","size":18320,"type":"image/jpeg","url":"demo/content-ten-minutes.jpg"}],"fldConName":"Your first project in ten minutes","fldConStatus":"selCReview"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":17,"o":17,"t":"tblContent"},
+{"id":"recC18","c":{"fldConCampaign":["recCam3"],"fldConChannel":"selChVideo","fldConDate":"2027-01-12","fldConFiles":[{"id":"demo-c-first-project","name":"first-project.jpg","size":36647,"type":"image/jpeg","url":"demo/content-first-project.jpg"}],"fldConName":"Set up your first project with us","fldConStatus":"selCDesign"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":18,"o":18,"t":"tblContent"},
+{"id":"recC19","c":{"fldConBrief":"45 minutes of building, 15 minutes of questions.","fldConCampaign":["recCam3"],"fldConChannel":"selChWebinar","fldConDate":"2027-01-14","fldConName":"Live: plan your quarter in an hour","fldConStatus":"selCWrite"},"cl":[{"d":true,"id":"chkC191","t":"Pick a date"},{"id":"chkC192","t":"Build the sign-up page"},{"id":"chkC193","t":"Practice run"}],"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":19,"o":19,"t":"tblContent"},
+{"id":"recC20","c":{"fldConCampaign":["recCam3"],"fldConChannel":"selChBlog","fldConDate":"2027-01-20","fldConName":"Seven habits of tidy teams","fldConStatus":"selCWrite"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":20,"o":20,"t":"tblContent"},
+{"id":"recC21","c":{"fldConBrief":"90 seconds. Show it working on a train with no signal.","fldConCampaign":["recCam4"],"fldConChannel":"selChVideo","fldConDate":"2027-01-26","fldConFiles":[{"id":"demo-m-storyboard","name":"storyboard.jpg","size":49410,"type":"image/jpeg","url":"demo/storyboard.jpg"}],"fldConName":"Mobile app 2.0 launch film","fldConStatus":"selCDesign"},"cl":[{"d":true,"id":"chkC211","t":"Write the script"},{"d":true,"id":"chkC212","t":"Film on the train"},{"id":"chkC213","t":"Edit"},{"id":"chkC214","t":"Add captions"}],"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":21,"o":21,"t":"tblContent"},
+{"id":"recC22","c":{"fldConCampaign":["recCam4"],"fldConChannel":"selChSocial","fldConDate":"2027-01-25","fldConFiles":[{"id":"demo-m-mobile-app","name":"mobile-app.jpg","size":62982,"type":"image/jpeg","url":"demo/mobile-app.jpg"}],"fldConName":"Launch week teaser images","fldConStatus":"selCDesign"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":22,"o":22,"t":"tblContent"},
+{"id":"recC23","c":{"fldConCampaign":["recCam4"],"fldConChannel":"selChBlog","fldConDate":"2027-01-13","fldConFiles":[{"id":"demo-c-rebuilt-app","name":"rebuilt-app.jpg","size":30620,"type":"image/jpeg","url":"demo/content-rebuilt-app.jpg"}],"fldConName":"Why we rebuilt our mobile app","fldConStatus":"selCReview"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":23,"o":23,"t":"tblContent"},
+{"id":"recC24","c":{"fldConBrief":"Send to current customers first, then everyone else.","fldConCampaign":["recCam4"],"fldConChannel":"selChEmail","fldConDate":"2027-01-27","fldConName":"The new app is here","fldConStatus":"selCWrite"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":24,"o":24,"t":"tblContent"},
+{"id":"recC25","c":{"fldConCampaign":["recCam4"],"fldConChannel":"selChBlog","fldConDate":"2027-01-27","fldConName":"Meet Mobile app 2.0","fldConStatus":"selCWrite"},"cl":[{"d":true,"id":"chkC251","t":"First draft"},{"id":"chkC252","t":"Screenshots"},{"id":"chkC253","t":"Check with the product team"}],"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":25,"o":25,"t":"tblContent"},
+{"id":"recC26","c":{"fldConBrief":"Ask customers to send photos of where they work.","fldConCampaign":["recCam4"],"fldConChannel":"selChSocial","fldConName":"Offline mode in real places","fldConStatus":"selCIdea"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":26,"o":26,"t":"tblContent"},
+{"id":"recC27","c":{"fldConCampaign":["recCam4"],"fldConChannel":"selChVideo","fldConName":"Tips from the people who built it","fldConStatus":"selCIdea"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":27,"o":27,"t":"tblContent"},
+{"id":"recC28","c":{"fldConCampaign":["recCam5"],"fldConChannel":"selChSocial","fldConDate":"2027-02-16","fldConFiles":[{"id":"demo-m-spring","name":"spring.jpg","size":74832,"type":"image/jpeg","url":"demo/spring.jpg"}],"fldConName":"Save the date","fldConStatus":"selCDesign"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":28,"o":28,"t":"tblContent"},
+{"id":"recC29","c":{"fldConCampaign":["recCam5"],"fldConChannel":"selChEmail","fldConDate":"2027-02-18","fldConName":"You're invited","fldConStatus":"selCWrite"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":29,"o":29,"t":"tblContent"},
+{"id":"recC30","c":{"fldConCampaign":["recCam5"],"fldConChannel":"selChWebinar","fldConName":"Guest talk: running a team across time zones","fldConStatus":"selCIdea"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":30,"o":30,"t":"tblContent"},
+{"id":"recC31","c":{"fldConCampaign":["recCam5"],"fldConChannel":"selChBlog","fldConName":"What to expect at the event","fldConStatus":"selCIdea"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":31,"o":31,"t":"tblContent"},
+{"id":"recC32","c":{"fldConBrief":"Include the recordings.","fldConCampaign":["recCam5"],"fldConChannel":"selChEmail","fldConName":"A recap for people who missed it","fldConStatus":"selCIdea"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":32,"o":32,"t":"tblContent"},
+{"id":"recC33","c":{"fldConCampaign":["recCam2"],"fldConChannel":"selChSocial","fldConDate":"2026-12-03","fldConFiles":[{"id":"demo-c-studio-behind","name":"studio-behind.jpg","size":22927,"type":"image/jpeg","url":"demo/content-studio-behind.jpg"}],"fldConLink":"https://example.com/social/behind-the-scenes","fldConName":"Behind the scenes at the studio","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":33,"o":33,"t":"tblContent"},
+{"id":"recC34","c":{"fldConCampaign":["recCam3"],"fldConChannel":"selChSocial","fldConDate":"2026-12-30","fldConFiles":[{"id":"demo-c-small-goal","name":"small-goal.jpg","size":31279,"type":"image/jpeg","url":"demo/content-small-goal.jpg"}],"fldConName":"One small goal for January","fldConStatus":"selCSched"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":34,"o":34,"t":"tblContent"},
+{"id":"recC35","c":{"fldConBrief":"A short checklist people can follow in one sitting.","fldConCampaign":["recCam3"],"fldConChannel":"selChBlog","fldConDate":"2026-12-17","fldConFiles":[{"id":"demo-c-close-year","name":"close-year.jpg","size":22950,"type":"image/jpeg","url":"demo/content-close-year.jpg"}],"fldConLink":"https://example.com/blog/close-out-the-year","fldConName":"Close out the year in one afternoon","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":35,"o":35,"t":"tblContent"},
+{"id":"recC36","c":{"fldConCampaign":["recCam3"],"fldConChannel":"selChEmail","fldConDate":"2026-12-17","fldConFiles":[{"id":"demo-c-three-questions","name":"three-questions.jpg","size":24707,"type":"image/jpeg","url":"demo/content-three-questions.jpg"}],"fldConLink":"https://example.com/emails/three-questions","fldConName":"Three questions to ask before January","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":36,"o":36,"t":"tblContent"},
+{"id":"recC37","c":{"fldConBrief":"Explain how each total is counted.","fldConCampaign":["recCam1"],"fldConChannel":"selChBlog","fldConDate":"2026-12-15","fldConFiles":[{"id":"demo-c-numbers-behind","name":"numbers-behind.jpg","size":25549,"type":"image/jpeg","url":"demo/content-numbers-behind.jpg"}],"fldConLink":"https://example.com/blog/numbers-behind-your-year","fldConName":"The numbers behind your year","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":37,"o":37,"t":"tblContent"},
+{"id":"recC38","c":{"fldConCampaign":["recCam1"],"fldConChannel":"selChVideo","fldConDate":"2026-12-15","fldConFiles":[{"id":"demo-c-team-thanks","name":"team-thanks.jpg","size":27626,"type":"image/jpeg","url":"demo/content-team-thanks.jpg"}],"fldConLink":"https://example.com/videos/team-thank-you","fldConName":"A thank-you from our team","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":38,"o":38,"t":"tblContent"},
+{"id":"recC39","c":{"fldConBrief":"Cut four short clips from the video.","fldConCampaign":["recCam1"],"fldConChannel":"selChSocial","fldConDate":"2026-12-10","fldConFiles":[{"id":"demo-c-year-clips","name":"year-clips.jpg","size":48634,"type":"image/jpeg","url":"demo/content-year-clips.jpg"}],"fldConLink":"https://example.com/social/year-clips","fldConName":"Year in review clips","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":39,"o":39,"t":"tblContent"},
+{"id":"recC40","c":{"fldConCampaign":["recCam2"],"fldConChannel":"selChEmail","fldConDate":"2026-12-03","fldConFiles":[{"id":"demo-c-meet-studio","name":"meet-studio.jpg","size":20778,"type":"image/jpeg","url":"demo/content-meet-studio.jpg"}],"fldConLink":"https://example.com/emails/meet-the-studio","fldConName":"Meet the studio behind the posters","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":40,"o":40,"t":"tblContent"},
+{"id":"recC41","c":{"fldConCampaign":["recCam1"],"fldConChannel":"selChSocial","fldConDate":"2026-11-24","fldConFiles":[{"id":"demo-c-vote","name":"vote.jpg","size":20364,"type":"image/jpeg","url":"demo/content-vote.jpg"}],"fldConLink":"https://example.com/social/vote","fldConName":"Vote for your favorite story","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":41,"o":41,"t":"tblContent"},
+{"id":"recC42","c":{"fldConCampaign":["recCam1"],"fldConChannel":"selChBlog","fldConDate":"2026-11-24","fldConFiles":[{"id":"demo-c-small-wins","name":"small-wins.jpg","size":21432,"type":"image/jpeg","url":"demo/content-small-wins.jpg"}],"fldConLink":"https://example.com/blog/small-wins","fldConName":"A year of small wins","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":42,"o":42,"t":"tblContent"},
+{"id":"recC43","c":{"fldConBrief":"Three photos, one for each step.","fldConCampaign":["recCam2"],"fldConChannel":"selChSocial","fldConDate":"2026-11-17","fldConFiles":[{"id":"demo-c-bakery-photos","name":"bakery-photos.jpg","size":32273,"type":"image/jpeg","url":"demo/content-bakery-photos.jpg"}],"fldConLink":"https://example.com/social/bakery-photos","fldConName":"From flour to finished loaf","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":43,"o":43,"t":"tblContent"},
+{"id":"recC44","c":{"fldConCampaign":["recCam2"],"fldConChannel":"selChEmail","fldConDate":"2026-11-17","fldConFiles":[{"id":"demo-c-bakery-email","name":"bakery-email.jpg","size":22560,"type":"image/jpeg","url":"demo/content-bakery-email.jpg"}],"fldConLink":"https://example.com/emails/bakery-december","fldConName":"How one bakery gets ready for December","fldConStatus":"selCPub"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":44,"o":44,"t":"tblContent"},
+{"id":"recP01","c":{"fldProjCover":[{"id":"demo-mobile-app","name":"mobile-app.jpg","size":62982,"type":"image/jpeg","url":"demo/mobile-app.jpg"}],"fldProjLaunch":"2027-01-29","fldProjLead":["recM04"],"fldProjName":"Mobile app 2.0","fldProjStart":"2026-11-02","fldProjStatus":"selActive","fldProjSummary":"Rebuild the mobile app around offline-first task lists and a simpler navigation model.","fldProjTasks":["recT19","recT20","recT16","recT17","recT18","recT21","recT28","recT29","recT33","recT40","recT42","recT45","recT48","recT50","recT54","recT55","recT56"]},"ct":"2026-09-02T10:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":1,"o":1,"t":"tblProjects"},
+{"id":"recP02","c":{"fldProjCover":[{"id":"demo-onboarding","name":"onboarding.jpg","size":74930,"type":"image/jpeg","url":"demo/onboarding.jpg"}],"fldProjLaunch":"2026-12-23","fldProjLead":["recM02"],"fldProjName":"Self-serve onboarding","fldProjStart":"2026-11-16","fldProjStatus":"selActive","fldProjSummary":"Get new workspaces to their first shared project in under ten minutes, without a sales call.","fldProjTasks":["recT10","recT14","recT11","recT12","recT13","recT34","recT38","recT39","recT43","recT46","recT49","recT52"]},"ct":"2026-09-02T11:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":2,"o":2,"t":"tblProjects"},
+{"id":"recP03","c":{"fldProjCover":[{"id":"demo-billing","name":"billing.jpg","size":39631,"type":"image/jpeg","url":"demo/billing.jpg"}],"fldProjLaunch":"2026-12-18","fldProjLead":["recM01"],"fldProjName":"Billing migrations","fldProjStart":"2026-10-19","fldProjStatus":"selRisk","fldProjSummary":"Move every account to the new billing provider with zero double charges.","fldProjTasks":["recT05","recT04","recT06","recT07","recT08","recT27","recT30","recT32","recT37","recT41","recT44","recT47","recT51","recT53","recT57"]},"ct":"2026-09-02T12:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":3,"o":3,"t":"tblProjects"},
+{"id":"recP04","c":{"fldProjCover":[{"id":"demo-storyboard-cover","name":"storyboard.jpg","size":49410,"type":"image/jpeg","url":"demo/storyboard.jpg"}],"fldProjLaunch":"2027-03-12","fldProjLead":["recM05"],"fldProjName":"Reporting dashboards","fldProjStart":"2027-01-04","fldProjStatus":"selPlanning","fldProjSummary":"Let teams see how their projects are going at a glance, without building a spreadsheet.","fldProjTasks":["recT25","recT23","recT24","recT22","recT26"]},"ct":"2026-09-02T13:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":4,"o":4,"t":"tblProjects"},
+{"id":"recP05","c":{"fldProjCover":[{"id":"demo-design-system","name":"design-system.jpg","size":78975,"type":"image/jpeg","url":"demo/design-system.jpg"}],"fldProjLaunch":"2026-12-18","fldProjLead":["recM03"],"fldProjName":"Design system v3","fldProjStart":"2026-09-07","fldProjStatus":"selShipped","fldProjSummary":"New tokens, components and documentation shared by web and mobile.","fldProjTasks":["recT01","recT02","recT03"]},"ct":"2026-09-02T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":5,"o":5,"t":"tblProjects"},
+{"id":"recP06","c":{"fldProjCover":[{"id":"demo-wireframes","name":"wireframes.jpg","size":48810,"type":"image/jpeg","url":"demo/wireframes.jpg"}],"fldProjLaunch":"2027-03-26","fldProjLead":["recM06"],"fldProjName":"Web app improvements","fldProjStart":"2027-01-11","fldProjStatus":"selPlanning","fldProjSummary":"Fix the small bugs and slow spots customers run into every day, starting with search.","fldProjTasks":["recT31","recT35","recT36"]},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":6,"o":6,"t":"tblProjects"},
+{"id":"recT04","c":{"fldTaskDue":"2026-12-18","fldTaskEst":5,"fldTaskHorizon":"selNow","fldTaskName":"Map legacy billing data model","fldTaskPriority":"selHigh","fldTaskProject":["recP03"],"fldTaskStart":"2026-11-24","fldTaskStatus":"selDone","fldTaskTags":["selEng"],"fldTaskType":"selTImprove"},"ct":"2026-10-13T14:00:00.000Z","mt":"2026-12-19T07:44:32.393Z","n":4,"o":4,"t":"tblTasks"},
+{"id":"recT05","c":{"fldTaskBlocked":true,"fldTaskDue":"2026-12-23","fldTaskEst":13,"fldTaskHorizon":"selNow","fldTaskName":"Build invoice sync worker","fldTaskNotes":"Waiting on sandbox keys from the payment provider. Diego is chasing their support team.","fldTaskPriority":"selUrgent","fldTaskProject":["recP03"],"fldTaskStart":"2026-11-05","fldTaskStatus":"selInProg","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"cl":[{"d":true,"id":"chkB5a1Keys0Req01","t":"Request sandbox keys"},{"d":true,"id":"chkB5a2Schema0002","t":"Map invoice fields"},{"d":false,"id":"chkB5a3Retry00003","t":"Retry and backoff"},{"d":false,"id":"chkB5a4Alerts0004","t":"Alert on failed syncs"}],"ct":"2026-10-27T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":5,"o":3.5,"t":"tblTasks"},
+{"id":"recT06","c":{"fldTaskDue":"2026-12-23","fldTaskEst":8,"fldTaskHorizon":"selNow","fldTaskName":"Dual-run billing for 10% of accounts","fldTaskPriority":"selHigh","fldTaskProject":["recP03"],"fldTaskStart":"2026-12-07","fldTaskStatus":"selSReady","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-01T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":6,"o":6,"t":"tblTasks"},
+{"id":"recT07","c":{"fldTaskDue":"2026-12-18","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Write migration runbook","fldTaskNotes":"Draft is in review with support and finance.","fldTaskPriority":"selMed","fldTaskProject":["recP03"],"fldTaskStart":"2026-11-23","fldTaskStatus":"selDone","fldTaskTags":["selEng"],"fldTaskType":"selTImprove"},"ct":"2026-11-17T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":7,"o":7,"t":"tblTasks"},
+{"id":"recT08","c":{"fldTaskDue":"2026-12-26","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"In-app notice about the billing change","fldTaskPriority":"selMed","fldTaskProject":["recP03"],"fldTaskStart":"2026-12-08","fldTaskStatus":"selPlanned","fldTaskTags":["selProduct"],"fldTaskType":"selTFeature"},"ct":"2026-12-02T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":8,"o":14.5,"t":"tblTasks"},
+{"id":"recT10","c":{"fldTaskDue":"2026-12-23","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Usability test with 8 new signups","fldTaskNotes":"Five of eight sessions done. Biggest drop-off so far: inviting teammates.","fldTaskPriority":"selHigh","fldTaskProject":["recP02"],"fldTaskStart":"2026-11-30","fldTaskStatus":"selSDesign","fldTaskTags":["selResearch"],"fldTaskType":"selTImprove"},"cl":[{"d":true,"id":"chkspkDGyepcEVxOo","t":"Recruit 8 participants"},{"d":true,"id":"chknb0r6idv3HTw79","t":"Write the test script"},{"d":false,"id":"chkXVkG47ApKkJ7xV","t":"Run the sessions"},{"d":false,"id":"chklfc5NROlWkAYGc","t":"Summarize findings"}],"ct":"2026-11-24T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":10,"o":10,"t":"tblTasks"},
+{"id":"recT11","c":{"fldTaskDue":"2026-12-24","fldTaskEst":8,"fldTaskHorizon":"selNow","fldTaskName":"Build guided setup checklist","fldTaskPriority":"selHigh","fldTaskProject":["recP02"],"fldTaskStart":"2026-11-25","fldTaskStatus":"selInProg","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"cl":[{"d":true,"id":"chkB11Steps000001","t":"Pick the five setup steps"},{"d":false,"id":"chkB11Progress002","t":"Progress bar in the sidebar"},{"d":false,"id":"chkB11Dismiss0003","t":"Let people dismiss it"}],"ct":"2026-11-19T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":11,"o":11,"t":"tblTasks"},
+{"id":"recT12","c":{"fldTaskDue":"2026-12-18","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Sample data for empty workspaces","fldTaskPriority":"selMed","fldTaskProject":["recP02"],"fldTaskStart":"2026-12-09","fldTaskStatus":"selDone","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-03T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":12,"o":12,"t":"tblTasks"},
+{"id":"recT13","c":{"fldTaskDue":"2026-12-17","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Invite teammates during setup","fldTaskPriority":"selMed","fldTaskProject":["recP02"],"fldTaskStart":"2026-11-30","fldTaskStatus":"selDone","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-11-24T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":13,"o":13,"t":"tblTasks"},
+{"id":"recT14","c":{"fldTaskDue":"2026-12-20","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Activation metrics dashboard","fldTaskPriority":"selLow","fldTaskProject":["recP02"],"fldTaskStart":"2026-12-14","fldTaskStatus":"selDone","fldTaskTags":["selProduct"],"fldTaskType":"selTFeature"},"ct":"2026-12-08T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":14,"o":10.5,"t":"tblTasks"},
+{"id":"recT16","c":{"fldTaskBlocked":true,"fldTaskDue":"2026-12-23","fldTaskEst":13,"fldTaskHorizon":"selNow","fldTaskName":"Offline mode for task lists","fldTaskNotes":"Sync conflicts on shared lists need a product decision before we continue.","fldTaskPriority":"selHigh","fldTaskProject":["recP01"],"fldTaskStart":"2026-11-16","fldTaskStatus":"selInProg","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-11-10T14:00:00.000Z","mt":"2026-12-19T07:44:32.393Z","n":16,"o":16,"t":"tblTasks"},
+{"id":"recT17","c":{"fldTaskDue":"2027-01-08","fldTaskEst":8,"fldTaskHorizon":"selNow","fldTaskName":"Push notification settings","fldTaskPriority":"selMed","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-14","fldTaskStatus":"selSDesign","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-08T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":17,"o":17,"t":"tblTasks"},
+{"id":"recT18","c":{"fldTaskDue":"2027-01-15","fldTaskEst":5,"fldTaskHorizon":"selNext","fldTaskName":"Accessibility pass on core screens","fldTaskPriority":"selMed","fldTaskProject":["recP01"],"fldTaskStart":"2027-01-04","fldTaskStatus":"selPlanned","fldTaskTags":["selDesign"],"fldTaskType":"selTImprove"},"ct":"2026-12-19T07:44:32.393Z","mt":"2026-12-19T07:44:32.393Z","n":18,"o":18,"t":"tblTasks"},
+{"id":"recT19","c":{"fldTaskEst":2,"fldTaskHorizon":"selBacklog","fldTaskName":"Beta release to TestFlight","fldTaskPriority":"selHigh","fldTaskProject":["recP01"],"fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-20T23:31:34.632Z","mt":"2026-12-20T23:31:34.632Z","n":19,"o":12,"t":"tblTasks"},
+{"id":"recT20","c":{"fldTaskEst":3,"fldTaskHorizon":"selBacklog","fldTaskName":"Home screen widget for today’s tasks","fldTaskPriority":"selLow","fldTaskProject":["recP01"],"fldTaskStatus":"selPlanned","fldTaskTags":["selDesign"],"fldTaskType":"selTFeature"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":20,"o":13,"t":"tblTasks"},
+{"id":"recT21","c":{"fldTaskDue":"2026-12-25","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Crash reporting and alerts","fldTaskPriority":"selMed","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-01","fldTaskStatus":"selReview","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-11-17T14:00:00.000Z","mt":"2026-12-19T07:44:32.393Z","n":21,"o":21,"t":"tblTasks"},
+{"id":"recT22","c":{"fldTaskDue":"2027-01-15","fldTaskEst":3,"fldTaskHorizon":"selNext","fldTaskName":"Interview customers about reporting","fldTaskPriority":"selHigh","fldTaskProject":["recP04"],"fldTaskStart":"2027-01-04","fldTaskStatus":"selPlanned","fldTaskTags":["selResearch"],"fldTaskType":"selTImprove"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":22,"o":22,"t":"tblTasks"},
+{"id":"recT23","c":{"fldTaskDue":"2027-01-14","fldTaskEst":5,"fldTaskFiles":[{"id":"demo-storyboard","name":"storyboard.jpg","size":49410,"type":"image/jpeg","url":"demo/storyboard.jpg"}],"fldTaskHorizon":"selNext","fldTaskName":"Storyboard the dashboard builder","fldTaskPriority":"selMed","fldTaskProject":["recP04"],"fldTaskStart":"2026-12-27","fldTaskStatus":"selPlanned","fldTaskTags":["selDesign"],"fldTaskType":"selTFeature"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":23,"o":12.5,"t":"tblTasks"},
+{"id":"recT24","c":{"fldTaskEst":8,"fldTaskHorizon":"selBacklog","fldTaskName":"Custom date ranges on charts","fldTaskPriority":"selMed","fldTaskProject":["recP04"],"fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTImprove"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":24,"o":13.5,"t":"tblTasks"},
+{"id":"recT25","c":{"fldTaskEst":2,"fldTaskHorizon":"selBacklog","fldTaskName":"Share a dashboard by link","fldTaskPriority":"selLow","fldTaskProject":["recP04"],"fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":25,"o":11.5,"t":"tblTasks"},
+{"id":"recT26","c":{"fldTaskEst":5,"fldTaskHorizon":"selBacklog","fldTaskName":"Scheduled email reports","fldTaskNotes":"Not scheduled yet. Needs a decision on daily or weekly emails.","fldTaskPriority":"selLow","fldTaskProject":["recP04"],"fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-01T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":26,"o":26,"t":"tblTasks"},
+{"id":"recT27","c":{"fldTaskDue":"2026-12-22","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Duplicate invoices after a payment retry","fldTaskNotes":"Retries after a gateway timeout create a second invoice. 14 accounts affected so far; support is refunding by hand.","fldTaskPriority":"selUrgent","fldTaskProject":["recP03"],"fldTaskStart":"2026-12-14","fldTaskStatus":"selInProg","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"ct":"2026-12-21T00:00:00.000Z","mt":"2026-12-21T00:00:00.000Z","n":28,"o":28,"t":"tblTasks"},
+{"id":"recT28","c":{"fldTaskDue":"2027-01-08","fldTaskEst":2,"fldTaskHorizon":"selNext","fldTaskName":"Login loop on Android 15","fldTaskNotes":"Reported by 6 beta testers. Happens after the OS kills the app in the background.","fldTaskPriority":"selHigh","fldTaskProject":["recP01"],"fldTaskStart":"2027-01-05","fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"ct":"2026-12-21T00:00:00.000Z","mt":"2026-12-21T00:00:00.000Z","n":29,"o":29,"t":"tblTasks"},
+{"id":"recT01","c":{"fldTaskDue":"2026-12-11","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Audit current component library","fldTaskPriority":"selMed","fldTaskProject":["recP05"],"fldTaskStart":"2026-11-23","fldTaskStatus":"selDone","fldTaskTags":["selDesign"],"fldTaskType":"selTImprove"},"ct":"2026-12-21T00:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":30,"o":30,"t":"tblTasks"},
+{"id":"recT02","c":{"fldTaskDue":"2026-12-14","fldTaskEst":5,"fldTaskHorizon":"selNow","fldTaskName":"Ship new color tokens","fldTaskPriority":"selHigh","fldTaskProject":["recP05"],"fldTaskStart":"2026-11-30","fldTaskStatus":"selDone","fldTaskTags":["selDesign"],"fldTaskType":"selTImprove"},"ct":"2026-12-21T00:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":31,"o":31,"t":"tblTasks"},
+{"id":"recT03","c":{"fldTaskDue":"2026-12-18","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Document button and form patterns","fldTaskPriority":"selLow","fldTaskProject":["recP05"],"fldTaskStart":"2026-12-07","fldTaskStatus":"selDone","fldTaskTags":["selDesign"],"fldTaskType":"selTImprove"},"ct":"2026-12-21T00:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":32,"o":32,"t":"tblTasks"},
+{"id":"recT29","c":{"fldTaskDue":"2027-02-19","fldTaskEst":8,"fldTaskHorizon":"selLater","fldTaskName":"Dark mode for the mobile app","fldTaskNotes":"Comes after the 2.0 launch, once the new color tokens are in every screen.","fldTaskPriority":"selMed","fldTaskProject":["recP01"],"fldTaskStart":"2027-02-01","fldTaskStatus":"selPlanned","fldTaskTags":["selDesign"],"fldTaskType":"selTFeature"},"ct":"2026-12-21T00:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":33,"o":33,"t":"tblTasks"},
+{"id":"recT30","c":{"fldTaskDue":"2027-03-05","fldTaskEst":5,"fldTaskHorizon":"selLater","fldTaskName":"Annual plans with a discount","fldTaskNotes":"Waits on the billing migration. Sales asks for this in most larger deals.","fldTaskPriority":"selHigh","fldTaskProject":["recP03"],"fldTaskStart":"2027-02-08","fldTaskStatus":"selPlanned","fldTaskTags":["selProduct"],"fldTaskType":"selTFeature"},"ct":"2026-12-21T00:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":34,"o":34,"t":"tblTasks"},
+{"id":"recT31","c":{"fldTaskDue":"2027-02-26","fldTaskEst":5,"fldTaskHorizon":"selLater","fldTaskName":"Speed up search on large workspaces","fldTaskNotes":"Search takes 3–4 seconds once a workspace has more than 10,000 tasks.","fldTaskPriority":"selMed","fldTaskProject":["recP06"],"fldTaskStart":"2027-02-15","fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTImprove"},"ct":"2026-12-21T00:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":35,"o":35,"t":"tblTasks"},
+{"id":"recT32","c":{"fldTaskEst":2,"fldTaskHorizon":"selBacklog","fldTaskName":"Invoice PDF cuts off long company names","fldTaskNotes":"Names over 40 characters run off the page. Customers have to ask support for a corrected copy.","fldTaskPriority":"selHigh","fldTaskProject":["recP03"],"fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":36,"o":36,"t":"tblTasks"},
+{"id":"recT33","c":{"fldTaskEst":3,"fldTaskHorizon":"selBacklog","fldTaskName":"Push notifications arrive twice on iPad","fldTaskNotes":"Only when the app is open on both an iPhone and an iPad signed in to the same account.","fldTaskPriority":"selMed","fldTaskProject":["recP01"],"fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":37,"o":37,"t":"tblTasks"},
+{"id":"recT34","c":{"fldTaskEst":2,"fldTaskHorizon":"selBacklog","fldTaskName":"Welcome email links open the wrong workspace","fldTaskNotes":"People in more than one workspace land in the last one they used instead of the new one.","fldTaskPriority":"selMed","fldTaskProject":["recP02"],"fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":38,"o":38,"t":"tblTasks"},
+{"id":"recT35","c":{"fldTaskEst":1,"fldTaskHorizon":"selBacklog","fldTaskName":"CSV export drops emoji from task names","fldTaskNotes":"Probably an encoding issue in the export. Spotted by a customer moving data to a spreadsheet.","fldTaskPriority":"selLow","fldTaskProject":["recP06"],"fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":39,"o":39,"t":"tblTasks"},
+{"id":"recT36","c":{"fldTaskEst":1,"fldTaskHorizon":"selBacklog","fldTaskName":"Date picker ignores the week-start setting","fldTaskNotes":"Weeks always start on Sunday, even when the workspace is set to Monday.","fldTaskPriority":"selLow","fldTaskProject":["recP06"],"fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":40,"o":40,"t":"tblTasks"},
+{"id":"recT37","c":{"fldTaskDue":"2026-12-10","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Set up payment provider sandbox","fldTaskPriority":"selHigh","fldTaskProject":["recP03"],"fldTaskStart":"2026-11-24","fldTaskStatus":"selDone","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-11-23T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":41,"o":41,"t":"tblTasks"},
+{"id":"recT38","c":{"fldTaskDue":"2026-12-11","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Interview five recent signups","fldTaskPriority":"selMed","fldTaskProject":["recP02"],"fldTaskStart":"2026-11-30","fldTaskStatus":"selDone","fldTaskTags":["selResearch"],"fldTaskType":"selTImprove"},"ct":"2026-11-23T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":42,"o":42,"t":"tblTasks"},
+{"id":"recT39","c":{"fldTaskDue":"2026-12-14","fldTaskEst":5,"fldTaskHorizon":"selNow","fldTaskName":"Design onboarding checklist screens","fldTaskPriority":"selHigh","fldTaskProject":["recP02"],"fldTaskStart":"2026-12-02","fldTaskStatus":"selDone","fldTaskTags":["selDesign"],"fldTaskType":"selTFeature"},"ct":"2026-11-25T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":43,"o":43,"t":"tblTasks"},
+{"id":"recT40","c":{"fldTaskDue":"2026-12-07","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Crash when opening a shared list","fldTaskPriority":"selUrgent","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-03","fldTaskStatus":"selDone","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"ct":"2026-12-03T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":44,"o":44,"t":"tblTasks"},
+{"id":"recT41","c":{"fldTaskDue":"2026-12-09","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Proration rules for plan changes","fldTaskPriority":"selMed","fldTaskProject":["recP03"],"fldTaskStart":"2026-12-02","fldTaskStatus":"selDone","fldTaskTags":["selEng"],"fldTaskType":"selTImprove"},"ct":"2026-12-02T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":45,"o":45,"t":"tblTasks"},
+{"id":"recT42","c":{"fldTaskDue":"2026-12-10","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Offline sync technical spike","fldTaskPriority":"selMed","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-01","fldTaskStatus":"selDone","fldTaskTags":["selEng"],"fldTaskType":"selTImprove"},"ct":"2026-12-01T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":46,"o":46,"t":"tblTasks"},
+{"id":"recT43","c":{"fldTaskDue":"2026-12-11","fldTaskEst":1,"fldTaskHorizon":"selNow","fldTaskName":"Plain-language pass on setup screens","fldTaskPriority":"selLow","fldTaskProject":["recP02"],"fldTaskStart":"2026-12-08","fldTaskStatus":"selDone","fldTaskTags":["selDesign"],"fldTaskType":"selTImprove"},"ct":"2026-12-08T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":47,"o":47,"t":"tblTasks"},
+{"id":"recT44","c":{"fldTaskDue":"2026-12-15","fldTaskEst":5,"fldTaskHorizon":"selNow","fldTaskName":"Billing settings page redesign","fldTaskPriority":"selMed","fldTaskProject":["recP03"],"fldTaskStart":"2026-12-01","fldTaskStatus":"selDone","fldTaskTags":["selDesign"],"fldTaskType":"selTFeature"},"ct":"2026-12-01T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":48,"o":48,"t":"tblTasks"},
+{"id":"recT45","c":{"fldTaskDue":"2026-12-16","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Notification permission prompt","fldTaskPriority":"selLow","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-10","fldTaskStatus":"selDone","fldTaskTags":["selDesign"],"fldTaskType":"selTImprove"},"ct":"2026-12-10T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":49,"o":49,"t":"tblTasks"},
+{"id":"recT46","c":{"fldTaskDue":"2026-12-17","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Tracking plan for activation events","fldTaskPriority":"selMed","fldTaskProject":["recP02"],"fldTaskStart":"2026-12-09","fldTaskStatus":"selDone","fldTaskTags":["selProduct"],"fldTaskType":"selTFeature"},"ct":"2026-12-09T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":50,"o":50,"t":"tblTasks"},
+{"id":"recT47","c":{"fldTaskDue":"2026-12-30","fldTaskEst":5,"fldTaskHorizon":"selNow","fldTaskName":"Refund flow for failed payments","fldTaskNotes":"Refunds are done by hand today. Start with full refunds only.","fldTaskPriority":"selHigh","fldTaskProject":["recP03"],"fldTaskStart":"2026-12-21","fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":51,"o":51,"t":"tblTasks"},
+{"id":"recT48","c":{"fldTaskDue":"2027-01-08","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Swipe to complete a task","fldTaskPriority":"selMed","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-28","fldTaskStatus":"selPlanned","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":52,"o":52,"t":"tblTasks"},
+{"id":"recT49","c":{"fldTaskDue":"2027-01-06","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Friendlier empty states","fldTaskPriority":"selLow","fldTaskProject":["recP02"],"fldTaskStart":"2026-12-28","fldTaskStatus":"selPlanned","fldTaskTags":["selDesign"],"fldTaskType":"selTImprove"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":53,"o":53,"t":"tblTasks"},
+{"id":"recT50","c":{"fldTaskDue":"2026-12-30","fldTaskEst":5,"fldTaskHorizon":"selNow","fldTaskName":"Redesign the mobile tab bar","fldTaskNotes":"Two options so far. People miss the Inbox tab in the current one.","fldTaskPriority":"selHigh","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-16","fldTaskStatus":"selSDesign","fldTaskTags":["selDesign"],"fldTaskType":"selTImprove"},"cl":[{"d":true,"id":"chkT501","t":"Review the current tab bar"},{"d":true,"id":"chkT502","t":"Sketch two options"},{"id":"chkT503","t":"Pick one with the team"}],"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":54,"o":54,"t":"tblTasks"},
+{"id":"recT51","c":{"fldTaskDue":"2026-12-29","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Invoice email layout","fldTaskPriority":"selLow","fldTaskProject":["recP03"],"fldTaskStart":"2026-12-17","fldTaskStatus":"selSDesign","fldTaskTags":["selDesign"],"fldTaskType":"selTImprove"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":55,"o":55,"t":"tblTasks"},
+{"id":"recT52","c":{"fldTaskDue":"2026-12-28","fldTaskEst":1,"fldTaskHorizon":"selNow","fldTaskName":"Resend an invite","fldTaskPriority":"selLow","fldTaskProject":["recP02"],"fldTaskStart":"2026-12-22","fldTaskStatus":"selSReady","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":56,"o":56,"t":"tblTasks"},
+{"id":"recT53","c":{"fldTaskDue":"2026-12-29","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Show tax IDs on invoices","fldTaskPriority":"selMed","fldTaskProject":["recP03"],"fldTaskStart":"2026-12-22","fldTaskStatus":"selSReady","fldTaskTags":["selEng"],"fldTaskType":"selTImprove"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":57,"o":57,"t":"tblTasks"},
+{"id":"recT54","c":{"fldTaskDue":"2027-01-05","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Drafts disappear when the app closes","fldTaskNotes":"Happens when the app is closed within a few seconds of typing.","fldTaskPriority":"selHigh","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-23","fldTaskStatus":"selSReady","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":58,"o":58,"t":"tblTasks"},
+{"id":"recT55","c":{"fldTaskDue":"2026-12-30","fldTaskEst":5,"fldTaskHorizon":"selNow","fldTaskName":"Faster launch on older phones","fldTaskNotes":"Down from 6 seconds to 3 so far. The goal is under 2.","fldTaskPriority":"selHigh","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-14","fldTaskStatus":"selInProg","fldTaskTags":["selEng"],"fldTaskType":"selTImprove"},"cl":[{"d":true,"id":"chkT551","t":"Measure launch time"},{"d":true,"id":"chkT552","t":"Load images later"},{"id":"chkT553","t":"Trim startup work"},{"id":"chkT554","t":"Test on a five-year-old phone"}],"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":59,"o":59,"t":"tblTasks"},
+{"id":"recT56","c":{"fldTaskDue":"2026-12-23","fldTaskEst":2,"fldTaskHorizon":"selNow","fldTaskName":"Photo uploads fail on slow connections","fldTaskPriority":"selHigh","fldTaskProject":["recP01"],"fldTaskStart":"2026-12-10","fldTaskStatus":"selReview","fldTaskTags":["selEng"],"fldTaskType":"selTBug"},"cl":[{"d":true,"id":"chkT561","t":"Test on 3G"},{"id":"chkT562","t":"Test switching networks mid-upload"}],"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":60,"o":60,"t":"tblTasks"},
+{"id":"recT57","c":{"fldTaskDue":"2026-12-22","fldTaskEst":3,"fldTaskHorizon":"selNow","fldTaskName":"Limit billing access to admins","fldTaskPriority":"selMed","fldTaskProject":["recP03"],"fldTaskStart":"2026-12-08","fldTaskStatus":"selReview","fldTaskTags":["selEng"],"fldTaskType":"selTFeature"},"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":61,"o":61,"t":"tblTasks"},
+{"id":"recM01","c":{"fldTeamEmail":"diego.ramirez@example.com","fldTeamLeads":["recP03"],"fldTeamName":"Diego Ramirez","fldTeamPhoto":[{"id":"demo-diego","name":"diego.jpg","size":23884,"type":"image/jpeg","url":"demo/diego.jpg"}],"fldTeamRole":"selREng"},"ct":"2026-09-01T09:00:00.000Z","mt":"2026-12-04T08:00:00.000Z","n":1,"o":1,"t":"tblTeam"},
+{"id":"recM02","c":{"fldTeamEmail":"maya.chen@example.com","fldTeamLeads":["recP02"],"fldTeamName":"Maya Chen","fldTeamPhoto":[{"id":"demo-maya","name":"maya.jpg","size":23726,"type":"image/jpeg","url":"demo/maya.jpg"}],"fldTeamRole":"selRProduct"},"ct":"2026-09-01T10:00:00.000Z","mt":"2026-12-04T08:00:00.000Z","n":2,"o":2,"t":"tblTeam"},
+{"id":"recM03","c":{"fldTeamEmail":"priya.natarajan@example.com","fldTeamLeads":["recP05"],"fldTeamName":"Priya Natarajan","fldTeamPhoto":[{"id":"demo-priya","name":"priya.jpg","size":31952,"type":"image/jpeg","url":"demo/priya.jpg"}],"fldTeamRole":"selRDesign"},"ct":"2026-09-01T11:00:00.000Z","mt":"2026-12-08T04:50:32.658Z","n":3,"o":3,"t":"tblTeam"},
+{"id":"recM04","c":{"fldTeamEmail":"sam.okafor@example.com","fldTeamLeads":["recP01"],"fldTeamName":"Sam Okafor","fldTeamPhoto":[{"id":"demo-sam","name":"sam.jpg","size":27011,"type":"image/jpeg","url":"demo/sam.jpg"}],"fldTeamRole":"selREng"},"ct":"2026-09-01T12:00:00.000Z","mt":"2026-12-08T04:25:18.723Z","n":4,"o":4,"t":"tblTeam"},
+{"id":"recM05","c":{"fldTeamEmail":"lena.fischer@example.com","fldTeamLeads":["recP04"],"fldTeamName":"Lena Fischer","fldTeamPhoto":[{"id":"demo-lena","name":"lena.jpg","size":26003,"type":"image/jpeg","url":"demo/lena.jpg"}],"fldTeamRole":"selRProduct"},"ct":"2026-09-01T13:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":5,"o":5,"t":"tblTeam"},
+{"id":"recM06","c":{"fldTeamEmail":"jonah.brooks@example.com","fldTeamLeads":["recP06"],"fldTeamName":"Jonah Brooks","fldTeamPhoto":[{"id":"demo-jonah","name":"jonah.jpg","size":18646,"type":"image/jpeg","url":"demo/jonah.jpg"}],"fldTeamRole":"selREng"},"ct":"2026-09-01T14:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","n":6,"o":6,"t":"tblTeam"},
+{"id":"recCo01","t":"tblCompanies","n":1,"o":1,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Corner Loaf Bakery","fldCompIndustry":"selIFood","fldCompSize":18,"fldCompSite":"https://example.com/corner-loaf-bakery","fldCompDeals":["recD24","recD29"],"fldCompNotes":"Featured in a customer story.","fldCompStatus":"selKCust","fldCompPeople":["recPn01"]}},
+{"id":"recCo02","t":"tblCompanies","n":2,"o":2,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Two Dots Studio","fldCompIndustry":"selIDesign","fldCompSize":2,"fldCompSite":"https://example.com/two-dots-studio","fldCompDeals":["recD27"],"fldCompNotes":"Featured in a customer story.","fldCompStatus":"selKCust","fldCompPeople":["recPn02"]}},
+{"id":"recCo03","t":"tblCompanies","n":3,"o":3,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Hillview School","fldCompIndustry":"selIEdu","fldCompSize":85,"fldCompSite":"https://example.com/hillview-school","fldCompDeals":["recD17","recD31","recD53"],"fldCompNotes":"Uses it to run the science fair.","fldCompStatus":"selKCust","fldCompPeople":["recPn03","recPn04","recPn05"]}},
+{"id":"recCo04","t":"tblCompanies","n":4,"o":4,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Open Pantry Food Bank","fldCompIndustry":"selINon","fldCompSize":24,"fldCompSite":"https://example.com/open-pantry-food-bank","fldCompDeals":["recD25","recD33"],"fldCompNotes":"Tracks 300 volunteers.","fldCompStatus":"selKCust","fldCompPeople":["recPn06","recPn07"]}},
+{"id":"recCo05","t":"tblCompanies","n":5,"o":5,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Blue Door Clinic","fldCompIndustry":"selIHealth","fldCompSize":60,"fldCompSite":"https://example.com/blue-door-clinic","fldCompDeals":["recD21","recD26","recD41","recD54"],"fldCompStatus":"selKCust","fldCompPeople":["recPn08","recPn09"]}},
+{"id":"recCo06","t":"tblCompanies","n":6,"o":6,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Fernhouse Plants","fldCompIndustry":"selIRetail","fldCompSize":32,"fldCompSite":"https://example.com/fernhouse-plants","fldCompDeals":["recD23","recD28"],"fldCompStatus":"selKCust","fldCompPeople":["recPn10","recPn11"]}},
+{"id":"recCo07","t":"tblCompanies","n":7,"o":7,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Tall Pine Builders","fldCompIndustry":"selITrade","fldCompSize":45,"fldCompSite":"https://example.com/tall-pine-builders","fldCompDeals":["recD22","recD30"],"fldCompStatus":"selKCust","fldCompPeople":["recPn12","recPn13","recPn14"]}},
+{"id":"recCo08","t":"tblCompanies","n":8,"o":8,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Salt & Stone Tiles","fldCompIndustry":"selITrade","fldCompSize":28,"fldCompSite":"https://example.com/salt-stone-tiles","fldCompDeals":["recD19"],"fldCompStatus":"selKPros","fldCompPeople":["recPn15","recPn16"]}},
+{"id":"recCo09","t":"tblCompanies","n":9,"o":9,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Northfield College","fldCompIndustry":"selIEdu","fldCompSize":140,"fldCompSite":"https://example.com/northfield-college","fldCompDeals":["recD12","recD37"],"fldCompNotes":"Buys once a year, in spring.","fldCompStatus":"selKPros","fldCompPeople":["recPn17","recPn18"]}},
+{"id":"recCo10","t":"tblCompanies","n":10,"o":10,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Paper Kite Toys","fldCompIndustry":"selIRetail","fldCompSize":38,"fldCompSite":"https://example.com/paper-kite-toys","fldCompDeals":["recD20","recD34"],"fldCompStatus":"selKCust","fldCompPeople":["recPn19","recPn20"]}},
+{"id":"recCo11","t":"tblCompanies","n":11,"o":11,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Slow Morning Coffee","fldCompIndustry":"selIFood","fldCompSize":55,"fldCompSite":"https://example.com/slow-morning-coffee","fldCompDeals":["recD18","recD32","recD42"],"fldCompNotes":"Six shops, one manager each.","fldCompStatus":"selKCust","fldCompPeople":["recPn21","recPn22"]}},
+{"id":"recCo12","t":"tblCompanies","n":12,"o":12,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Brightside Dental","fldCompIndustry":"selIHealth","fldCompSize":40,"fldCompSite":"https://example.com/brightside-dental","fldCompDeals":["recD15","recD58"],"fldCompStatus":"selKPros","fldCompPeople":["recPn23","recPn24"]}},
+{"id":"recCo13","t":"tblCompanies","n":13,"o":13,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Loud Color Print Shop","fldCompIndustry":"selIDesign","fldCompSize":16,"fldCompSite":"https://example.com/loud-color-print-shop","fldCompDeals":["recD16","recD44"],"fldCompStatus":"selKPros","fldCompPeople":["recPn25"]}},
+{"id":"recCo14","t":"tblCompanies","n":14,"o":14,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Green Mile Bikes","fldCompIndustry":"selIRetail","fldCompSize":22,"fldCompSite":"https://example.com/green-mile-bikes","fldCompDeals":["recD14","recD55"],"fldCompStatus":"selKPros","fldCompPeople":["recPn26"]}},
+{"id":"recCo15","t":"tblCompanies","n":15,"o":15,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Old Mill Brewery","fldCompIndustry":"selIFood","fldCompSize":30,"fldCompSite":"https://example.com/old-mill-brewery","fldCompDeals":["recD09","recD57"],"fldCompStatus":"selKPros","fldCompPeople":["recPn27"]}},
+{"id":"recCo16","t":"tblCompanies","n":16,"o":16,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Riverbend Library","fldCompIndustry":"selIEdu","fldCompSize":35,"fldCompSite":"https://example.com/riverbend-library","fldCompDeals":["recD06","recD36"],"fldCompStatus":"selKPros","fldCompPeople":["recPn28"]}},
+{"id":"recCo17","t":"tblCompanies","n":17,"o":17,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Warm Hands Shelter","fldCompIndustry":"selINon","fldCompSize":20,"fldCompSite":"https://example.com/warm-hands-shelter","fldCompDeals":["recD11","recD43"],"fldCompNotes":"Asked about nonprofit pricing.","fldCompStatus":"selKPros","fldCompPeople":["recPn29"]}},
+{"id":"recCo18","t":"tblCompanies","n":18,"o":18,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Quick Fix Plumbing","fldCompIndustry":"selITrade","fldCompSize":48,"fldCompSite":"https://example.com/quick-fix-plumbing","fldCompDeals":["recD10","recD35"],"fldCompStatus":"selKPros","fldCompPeople":["recPn30","recPn31"]}},
+{"id":"recCo19","t":"tblCompanies","n":19,"o":19,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Half Moon Yoga","fldCompIndustry":"selIHealth","fldCompSize":14,"fldCompSite":"https://example.com/half-moon-yoga","fldCompDeals":["recD08","recD45"],"fldCompStatus":"selKPros","fldCompPeople":["recPn32"]}},
+{"id":"recCo20","t":"tblCompanies","n":20,"o":20,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Big Table Catering","fldCompIndustry":"selIFood","fldCompSize":65,"fldCompSite":"https://example.com/big-table-catering","fldCompDeals":["recD13","recD56"],"fldCompStatus":"selKPros","fldCompPeople":["recPn33","recPn34"]}},
+{"id":"recCo21","t":"tblCompanies","n":21,"o":21,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Square Peg Furniture","fldCompIndustry":"selIDesign","fldCompSize":26,"fldCompSite":"https://example.com/square-peg-furniture","fldCompDeals":["recD05","recD38"],"fldCompStatus":"selKPros","fldCompPeople":["recPn35"]}},
+{"id":"recCo22","t":"tblCompanies","n":22,"o":22,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Little Oaks Nursery","fldCompIndustry":"selIEdu","fldCompSize":19,"fldCompSite":"https://example.com/little-oaks-nursery","fldCompDeals":["recD03","recD47"],"fldCompStatus":"selKPros","fldCompPeople":["recPn36"]}},
+{"id":"recCo23","t":"tblCompanies","n":23,"o":23,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Far Fields Farm","fldCompIndustry":"selIFood","fldCompSize":42,"fldCompSite":"https://example.com/far-fields-farm","fldCompDeals":["recD02","recD46"],"fldCompStatus":"selKPros","fldCompPeople":["recPn37"]}},
+{"id":"recCo24","t":"tblCompanies","n":24,"o":24,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Good Neighbor Trust","fldCompIndustry":"selINon","fldCompSize":33,"fldCompSite":"https://example.com/good-neighbor-trust","fldCompDeals":["recD04","recD39"],"fldCompStatus":"selKPros","fldCompPeople":["recPn38"]}},
+{"id":"recCo25","t":"tblCompanies","n":25,"o":25,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Cloudberry Outdoor","fldCompIndustry":"selIRetail","fldCompSize":75,"fldCompSite":"https://example.com/cloudberry-outdoor","fldCompDeals":["recD07","recD40"],"fldCompStatus":"selKPros","fldCompPeople":["recPn39","recPn40"]}},
+{"id":"recCo26","t":"tblCompanies","n":26,"o":26,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Steady Hand Electric","fldCompIndustry":"selITrade","fldCompSize":52,"fldCompSite":"https://example.com/steady-hand-electric","fldCompDeals":["recD01","recD48"],"fldCompStatus":"selKPros","fldCompPeople":["recPn41","recPn42"]}},
+{"id":"recCo27","t":"tblCompanies","n":27,"o":27,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Lantern Street School","fldCompIndustry":"selIEdu","fldCompSize":70,"fldCompSite":"https://example.com/lantern-street-school","fldCompDeals":["recD49"],"fldCompStatus":"selKCust","fldCompPeople":["recPn43","recPn44"]}},
+{"id":"recCo28","t":"tblCompanies","n":28,"o":28,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Red Barn Players","fldCompIndustry":"selINon","fldCompSize":15,"fldCompSite":"https://example.com/red-barn-players","fldCompDeals":["recD52"],"fldCompStatus":"selKCust","fldCompPeople":["recPn45"]}},
+{"id":"recCo29","t":"tblCompanies","n":29,"o":29,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Maple Street Vets","fldCompIndustry":"selIHealth","fldCompSize":36,"fldCompSite":"https://example.com/maple-street-vets","fldCompDeals":["recD50"],"fldCompStatus":"selKCust","fldCompPeople":["recPn46","recPn47"]}},
+{"id":"recCo30","t":"tblCompanies","n":30,"o":30,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldCompName":"Tidy Nest Cleaning","fldCompIndustry":"selITrade","fldCompSize":44,"fldCompSite":"https://example.com/tidy-nest-cleaning","fldCompDeals":["recD51"],"fldCompStatus":"selKCust","fldCompPeople":["recPn48"]}},
+{"id":"recD01","t":"tblDeals","n":1,"o":1,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Steady Hand Electric, 50 seats","fldDealStage":"selDLead","fldDealCompany":["recCo26"],"fldDealValue":6000,"fldDealClose":"2027-02-26","fldDealSource":"selSIn","fldDealStep":"Reply to their website question","fldDealStepDate":"2026-12-22","fldDealContacts":["recPn41","recPn42"],"fldDealOpened":"2026-12-10","fldDealLast":"2026-12-15","fldDealGoal":["recG3"]}},
+{"id":"recD02","t":"tblDeals","n":2,"o":2,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Far Fields Farm, 30 seats","fldDealStage":"selDLead","fldDealCompany":["recCo23"],"fldDealValue":3600,"fldDealClose":"2027-03-05","fldDealSource":"selSOut","fldDealStep":"Send a short intro email","fldDealStepDate":"2026-12-29","fldDealContacts":["recPn37"],"fldDealOpened":"2026-12-14","fldDealLast":"2026-12-11","fldDealGoal":["recG3"]}},
+{"id":"recD03","t":"tblDeals","n":3,"o":3,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Little Oaks Nursery, 15 seats","fldDealStage":"selDLead","fldDealCompany":["recCo22"],"fldDealValue":1800,"fldDealClose":"2027-02-19","fldDealSource":"selSRef","fldDealStep":"Book a first call","fldDealStepDate":"2026-12-23","fldDealNotes":"Referred by Hillview School.","fldDealContacts":["recPn36"],"fldDealOpened":"2026-12-09","fldDealLast":"2026-12-17","fldDealGoal":["recG3"]}},
+{"id":"recD04","t":"tblDeals","n":4,"o":4,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Good Neighbor Trust, 25 seats","fldDealStage":"selDLead","fldDealCompany":["recCo24"],"fldDealValue":3000,"fldDealClose":"2027-03-12","fldDealSource":"selSEvent","fldDealStep":"Follow up from the conference","fldDealStepDate":"2026-12-23","fldDealContacts":["recPn38"],"fldDealOpened":"2026-12-11","fldDealLast":"2026-12-14","fldDealGoal":["recG3"]}},
+{"id":"recD05","t":"tblDeals","n":5,"o":5,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Square Peg Furniture, 20 seats","fldDealStage":"selDLead","fldDealCompany":["recCo21"],"fldDealValue":2400,"fldDealClose":"2027-02-12","fldDealSource":"selSIn","fldDealStep":"Find out who decides","fldDealStepDate":"2026-12-30","fldDealContacts":["recPn35"],"fldDealOpened":"2026-12-08","fldDealLast":"2026-12-11","fldDealGoal":["recG3"]}},
+{"id":"recD06","t":"tblDeals","n":6,"o":6,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Riverbend Library, 30 seats","fldDealStage":"selDLead","fldDealCompany":["recCo16"],"fldDealValue":3600,"fldDealClose":"2027-03-26","fldDealSource":"selSOut","fldDealStep":"Try the branch manager again","fldDealStepDate":"2027-01-05","fldDealContacts":["recPn28"],"fldDealOpened":"2026-11-13","fldDealLast":"2026-11-23","fldDealGoal":["recG3"]}},
+{"id":"recD07","t":"tblDeals","n":7,"o":7,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Cloudberry Outdoor, 75 seats","fldDealStage":"selDQual","fldDealCompany":["recCo25"],"fldDealValue":9000,"fldDealClose":"2027-02-26","fldDealSource":"selSEvent","fldDealStep":"Set up a demo with the store leads","fldDealStepDate":"2026-12-22","fldDealNotes":"Wants every store on one plan.","fldDealContacts":["recPn39","recPn40"],"fldDealOpened":"2026-11-24","fldDealLast":"2026-12-11","fldDealGoal":["recG3"]}},
+{"id":"recD08","t":"tblDeals","n":8,"o":8,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Half Moon Yoga, 12 seats","fldDealStage":"selDQual","fldDealCompany":["recCo19"],"fldDealValue":1440,"fldDealClose":"2027-01-29","fldDealSource":"selSIn","fldDealStep":"Send pricing for small teams","fldDealStepDate":"2026-12-28","fldDealContacts":["recPn32"],"fldDealOpened":"2026-11-27","fldDealLast":"2026-12-18","fldDealGoal":["recG3"]}},
+{"id":"recD09","t":"tblDeals","n":9,"o":9,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Old Mill Brewery, 25 seats","fldDealStage":"selDQual","fldDealCompany":["recCo15"],"fldDealValue":3000,"fldDealClose":"2027-02-05","fldDealSource":"selSRef","fldDealContacts":["recPn27"],"fldDealOpened":"2026-12-02","fldDealLast":"2026-12-15","fldDealGoal":["recG3"]}},
+{"id":"recD10","t":"tblDeals","n":10,"o":10,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Quick Fix Plumbing, 40 seats","fldDealStage":"selDQual","fldDealCompany":["recCo18"],"fldDealValue":4800,"fldDealClose":"2027-02-12","fldDealSource":"selSOut","fldDealStep":"Book the demo","fldDealStepDate":"2026-12-29","fldDealContacts":["recPn30"],"fldDealOpened":"2026-11-27","fldDealLast":"2026-12-11","fldDealGoal":["recG3"]}},
+{"id":"recD11","t":"tblDeals","n":11,"o":11,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Warm Hands Shelter, 20 seats","fldDealStage":"selDQual","fldDealCompany":["recCo17"],"fldDealValue":1800,"fldDealClose":"2027-01-22","fldDealSource":"selSIn","fldDealStep":"Confirm the nonprofit discount","fldDealStepDate":"2027-01-04","fldDealContacts":["recPn29"],"fldDealOpened":"2026-12-01","fldDealLast":"2026-12-17","fldDealGoal":["recG3"]}},
+{"id":"recD12","t":"tblDeals","n":12,"o":12,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Northfield College, 120 seats","fldDealStage":"selDQual","fldDealCompany":["recCo09"],"fldDealValue":14400,"fldDealClose":"2027-03-12","fldDealSource":"selSEvent","fldDealStep":"Get the buying steps in writing","fldDealStepDate":"2027-01-06","fldDealNotes":"Needs sign-off from two departments.","fldDealContacts":["recPn17"],"fldDealOpened":"2026-11-11","fldDealLast":"2026-11-20","fldDealGoal":["recG3"]}},
+{"id":"recD13","t":"tblDeals","n":13,"o":13,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Big Table Catering, 60 seats","fldDealStage":"selDDemo","fldDealCompany":["recCo20"],"fldDealValue":7200,"fldDealClose":"2027-02-05","fldDealSource":"selSRef","fldDealStep":"Demo with the events team","fldDealStepDate":"2026-12-29","fldDealContacts":["recPn33","recPn34"],"fldDealOpened":"2026-11-18","fldDealLast":"2026-12-11","fldDealGoal":["recG3"]}},
+{"id":"recD14","t":"tblDeals","n":14,"o":14,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Green Mile Bikes, 20 seats","fldDealStage":"selDDemo","fldDealCompany":["recCo14"],"fldDealValue":2400,"fldDealClose":"2027-01-22","fldDealSource":"selSIn","fldDealContacts":["recPn26"],"fldDealOpened":"2026-11-13","fldDealLast":"2026-12-16","fldDealGoal":["recG3"]}},
+{"id":"recD15","t":"tblDeals","n":15,"o":15,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Brightside Dental, 40 seats","fldDealStage":"selDDemo","fldDealCompany":["recCo12"],"fldDealValue":4800,"fldDealClose":"2026-12-09","fldDealSource":"selSOut","fldDealStep":"Answer their privacy questions","fldDealStepDate":"2026-12-23","fldDealNotes":"Privacy matters most here.","fldDealContacts":["recPn23","recPn24"],"fldDealOpened":"2026-11-17","fldDealLast":"2026-12-11","fldDealGoal":["recG2"]}},
+{"id":"recD16","t":"tblDeals","n":16,"o":16,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Loud Color Print Shop, 15 seats","fldDealStage":"selDDemo","fldDealCompany":["recCo13"],"fldDealValue":1800,"fldDealClose":"2027-01-15","fldDealSource":"selSIn","fldDealStep":"Send the recording and next steps","fldDealStepDate":"2026-12-15","fldDealContacts":["recPn25"],"fldDealOpened":"2026-11-12","fldDealLast":"2026-12-18","fldDealGoal":["recG3"]}},
+{"id":"recD17","t":"tblDeals","n":17,"o":17,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Hillview School, 40 more seats","fldDealStage":"selDDemo","fldDealCompany":["recCo03"],"fldDealValue":4800,"fldDealClose":"2027-01-29","fldDealSource":"selSRef","fldDealStep":"Demo for the math teachers","fldDealStepDate":"2027-01-07","fldDealNotes":"The science team already uses it.","fldDealContacts":["recPn03","recPn04"],"fldDealOpened":"2026-11-16","fldDealLast":"2026-12-15","fldDealGoal":["recG3"]}},
+{"id":"recD18","t":"tblDeals","n":18,"o":18,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Slow Morning Coffee, 55 seats","fldDealStage":"selDProp","fldDealCompany":["recCo11"],"fldDealValue":6600,"fldDealClose":"2027-01-15","fldDealSource":"selSEvent","fldDealStep":"Walk through the proposal","fldDealStepDate":"2026-12-21","fldDealNotes":"They want to start with two shops.","fldDealContacts":["recPn21","recPn22"],"fldDealOpened":"2026-11-11","fldDealLast":"2026-12-11","fldDealGoal":["recG3"]}},
+{"id":"recD19","t":"tblDeals","n":19,"o":19,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Salt & Stone Tiles, 25 seats","fldDealStage":"selDProp","fldDealCompany":["recCo08"],"fldDealValue":3000,"fldDealClose":"2027-01-13","fldDealSource":"selSRef","fldDealStep":"Send the revised quote","fldDealStepDate":"2026-12-28","fldDealContacts":["recPn15","recPn16"],"fldDealOpened":"2026-11-06","fldDealLast":"2026-12-17","fldDealGoal":["recG3"]}},
+{"id":"recD20","t":"tblDeals","n":20,"o":20,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Paper Kite Toys, 35 seats","fldDealStage":"selDProp","fldDealCompany":["recCo10"],"fldDealValue":4200,"fldDealClose":"2026-12-11","fldDealSource":"selSIn","fldDealStep":"Check in after their team meeting","fldDealStepDate":"2026-12-23","fldDealContacts":["recPn19","recPn20"],"fldDealOpened":"2026-11-10","fldDealLast":"2026-12-14","fldDealGoal":["recG2"]}},
+{"id":"recD21","t":"tblDeals","n":21,"o":21,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Blue Door Clinic, 20 more seats","fldDealStage":"selDProp","fldDealCompany":["recCo05"],"fldDealValue":2400,"fldDealClose":"2027-01-08","fldDealSource":"selSIn","fldDealStep":"Send the updated proposal","fldDealStepDate":"2027-01-05","fldDealNotes":"Opening a second clinic.","fldDealContacts":["recPn08","recPn09"],"fldDealOpened":"2026-11-05","fldDealLast":"2026-12-11","fldDealGoal":["recG3"]}},
+{"id":"recD22","t":"tblDeals","n":22,"o":22,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Tall Pine Builders, 45 seats","fldDealStage":"selDNeg","fldDealCompany":["recCo07"],"fldDealValue":5400,"fldDealClose":"2026-12-30","fldDealSource":"selSOut","fldDealStep":"Agree on the start date","fldDealStepDate":"2026-12-21","fldDealContacts":["recPn12","recPn13","recPn14"],"fldDealOpened":"2026-11-02","fldDealLast":"2026-12-16","fldDealGoal":["recG2"]}},
+{"id":"recD23","t":"tblDeals","n":23,"o":23,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Fernhouse Plants, 30 seats","fldDealStage":"selDNeg","fldDealCompany":["recCo06"],"fldDealValue":3600,"fldDealClose":"2026-12-29","fldDealSource":"selSIn","fldDealStep":"Send the final contract","fldDealStepDate":"2026-12-23","fldDealContacts":["recPn10","recPn11"],"fldDealOpened":"2026-10-28","fldDealLast":"2026-12-11","fldDealGoal":["recG2"]}},
+{"id":"recD24","t":"tblDeals","n":24,"o":24,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Corner Loaf Bakery, 10 more seats","fldDealStage":"selDNeg","fldDealCompany":["recCo01"],"fldDealValue":1200,"fldDealClose":"2027-01-06","fldDealSource":"selSRef","fldDealStep":"Confirm the seat count","fldDealStepDate":"2026-12-16","fldDealNotes":"For the new shop.","fldDealContacts":["recPn01"],"fldDealOpened":"2026-10-30","fldDealLast":"2026-12-18","fldDealGoal":["recG3"]}},
+{"id":"recD25","t":"tblDeals","n":25,"o":25,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Open Pantry Food Bank, 20 seats","fldDealStage":"selDWon","fldDealCompany":["recCo04"],"fldDealValue":1800,"fldDealClose":"2026-12-17","fldDealSource":"selSRef","fldDealNotes":"Started with the weekend team.","fldDealContacts":["recPn06","recPn07"],"fldDealOpened":"2026-11-03","fldDealLast":"2026-12-17","fldDealGoal":["recG2"]}},
+{"id":"recD26","t":"tblDeals","n":26,"o":26,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Blue Door Clinic, 60 seats","fldDealStage":"selDWon","fldDealCompany":["recCo05"],"fldDealValue":7200,"fldDealClose":"2026-12-15","fldDealSource":"selSIn","fldDealContacts":["recPn08","recPn09"],"fldDealOpened":"2026-11-09","fldDealLast":"2026-12-15","fldDealGoal":["recG2"]}},
+{"id":"recD27","t":"tblDeals","n":27,"o":27,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Two Dots Studio, 2 seats","fldDealStage":"selDWon","fldDealCompany":["recCo02"],"fldDealValue":240,"fldDealClose":"2026-12-10","fldDealSource":"selSIn","fldDealNotes":"Small, but they tell everyone about it.","fldDealContacts":["recPn02"],"fldDealOpened":"2026-11-13","fldDealLast":"2026-12-10","fldDealGoal":["recG2"]}},
+{"id":"recD28","t":"tblDeals","n":28,"o":28,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Fernhouse Plants, trial for one store","fldDealStage":"selDWon","fldDealCompany":["recCo06"],"fldDealValue":600,"fldDealClose":"2026-12-08","fldDealSource":"selSIn","fldDealContacts":["recPn10","recPn11"],"fldDealOpened":"2026-11-20","fldDealLast":"2026-12-08","fldDealGoal":["recG2"]}},
+{"id":"recD29","t":"tblDeals","n":29,"o":29,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Corner Loaf Bakery, 18 seats","fldDealStage":"selDWon","fldDealCompany":["recCo01"],"fldDealValue":2160,"fldDealClose":"2026-12-03","fldDealSource":"selSEvent","fldDealContacts":["recPn01"],"fldDealOpened":"2026-10-22","fldDealLast":"2026-12-03","fldDealGoal":["recG2"]}},
+{"id":"recD30","t":"tblDeals","n":30,"o":30,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Tall Pine Builders, setup workshop","fldDealStage":"selDWon","fldDealCompany":["recCo07"],"fldDealValue":1500,"fldDealClose":"2026-12-01","fldDealSource":"selSOut","fldDealContacts":["recPn12","recPn13","recPn14"],"fldDealOpened":"2026-11-13","fldDealLast":"2026-12-01","fldDealGoal":["recG2"]}},
+{"id":"recD31","t":"tblDeals","n":31,"o":31,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Hillview School, 45 seats","fldDealStage":"selDWon","fldDealCompany":["recCo03"],"fldDealValue":5400,"fldDealClose":"2026-11-24","fldDealSource":"selSEvent","fldDealContacts":["recPn03","recPn04","recPn05"],"fldDealOpened":"2026-10-14","fldDealLast":"2026-11-24","fldDealGoal":["recG2"]}},
+{"id":"recD32","t":"tblDeals","n":32,"o":32,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Slow Morning Coffee, pilot in one shop","fldDealStage":"selDWon","fldDealCompany":["recCo11"],"fldDealValue":900,"fldDealClose":"2026-11-19","fldDealSource":"selSEvent","fldDealContacts":["recPn21","recPn22"],"fldDealOpened":"2026-10-20","fldDealLast":"2026-11-19","fldDealGoal":["recG2"]}},
+{"id":"recD33","t":"tblDeals","n":33,"o":33,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Open Pantry Food Bank, setup help","fldDealStage":"selDWon","fldDealCompany":["recCo04"],"fldDealValue":500,"fldDealClose":"2026-11-17","fldDealSource":"selSRef","fldDealContacts":["recPn06","recPn07"],"fldDealOpened":"2026-10-26","fldDealLast":"2026-11-17","fldDealGoal":["recG2"]}},
+{"id":"recD34","t":"tblDeals","n":34,"o":34,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Paper Kite Toys, trial for the warehouse","fldDealStage":"selDWon","fldDealCompany":["recCo10"],"fldDealValue":800,"fldDealClose":"2026-11-12","fldDealSource":"selSOut","fldDealContacts":["recPn19","recPn20"],"fldDealOpened":"2026-10-14","fldDealLast":"2026-11-12","fldDealGoal":["recG2"]}},
+{"id":"recD35","t":"tblDeals","n":35,"o":35,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Quick Fix Plumbing, 20 seats","fldDealStage":"selDLost","fldDealCompany":["recCo18"],"fldDealValue":2400,"fldDealClose":"2026-12-11","fldDealSource":"selSOut","fldDealNotes":"Hiring freeze. Asked us to come back in the new quarter.","fldDealReason":"selLTime","fldDealContacts":["recPn30","recPn31"],"fldDealOpened":"2026-11-02","fldDealLast":"2026-12-11","fldDealGoal":["recG2"]}},
+{"id":"recD36","t":"tblDeals","n":36,"o":36,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Riverbend Library, 35 seats","fldDealStage":"selDLost","fldDealCompany":["recCo16"],"fldDealValue":4200,"fldDealClose":"2026-12-04","fldDealSource":"selSIn","fldDealNotes":"No budget left this year.","fldDealReason":"selLPrice","fldDealContacts":["recPn28"],"fldDealOpened":"2026-10-19","fldDealLast":"2026-12-04","fldDealGoal":["recG2"]}},
+{"id":"recD37","t":"tblDeals","n":37,"o":37,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Northfield College, pilot for one department","fldDealStage":"selDLost","fldDealCompany":["recCo09"],"fldDealValue":3000,"fldDealClose":"2026-11-25","fldDealSource":"selSEvent","fldDealNotes":"Too close to exams.","fldDealReason":"selLTime","fldDealContacts":["recPn17","recPn18"],"fldDealOpened":"2026-10-16","fldDealLast":"2026-11-25","fldDealGoal":["recG2"]}},
+{"id":"recD38","t":"tblDeals","n":38,"o":38,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Square Peg Furniture, 25 seats","fldDealStage":"selDLost","fldDealCompany":["recCo21"],"fldDealValue":3000,"fldDealClose":"2026-11-20","fldDealSource":"selSOut","fldDealNotes":"Wanted a parts inventory we don't have.","fldDealReason":"selLOther","fldDealContacts":["recPn35"],"fldDealOpened":"2026-10-06","fldDealLast":"2026-11-20","fldDealGoal":["recG2"]}},
+{"id":"recD39","t":"tblDeals","n":39,"o":39,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Good Neighbor Trust, 30 seats","fldDealStage":"selDLost","fldDealCompany":["recCo24"],"fldDealValue":3600,"fldDealClose":"2026-11-18","fldDealSource":"selSRef","fldDealNotes":"Before we offered a nonprofit discount.","fldDealReason":"selLPrice","fldDealContacts":["recPn38"],"fldDealOpened":"2026-10-12","fldDealLast":"2026-11-18","fldDealGoal":["recG2"]}},
+{"id":"recD40","t":"tblDeals","n":40,"o":40,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Cloudberry Outdoor, 10 seats","fldDealStage":"selDLost","fldDealCompany":["recCo25"],"fldDealValue":1200,"fldDealClose":"2026-11-13","fldDealSource":"selSIn","fldDealNotes":"Went with the tool their sister company uses.","fldDealReason":"selLOther","fldDealContacts":["recPn39"],"fldDealOpened":"2026-10-16","fldDealLast":"2026-11-13","fldDealGoal":["recG2"]}},
+{"id":"recD41","t":"tblDeals","n":41,"o":41,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Blue Door Clinic, setup workshop","fldDealStage":"selDWon","fldDealCompany":["recCo05"],"fldDealValue":1200,"fldDealClose":"2026-12-09","fldDealSource":"selSRef","fldDealContacts":["recPn08","recPn09"],"fldDealOpened":"2026-11-20","fldDealLast":"2026-12-09","fldDealGoal":["recG2"]}},
+{"id":"recD42","t":"tblDeals","n":42,"o":42,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Slow Morning Coffee, training session","fldDealStage":"selDWon","fldDealCompany":["recCo11"],"fldDealValue":600,"fldDealClose":"2026-12-02","fldDealSource":"selSOut","fldDealContacts":["recPn21","recPn22"],"fldDealOpened":"2026-11-06","fldDealLast":"2026-12-02","fldDealGoal":["recG2"]}},
+{"id":"recD43","t":"tblDeals","n":43,"o":43,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Warm Hands Shelter, 10 seats","fldDealStage":"selDLost","fldDealCompany":["recCo17"],"fldDealValue":1200,"fldDealClose":"2026-11-27","fldDealSource":"selSOut","fldDealNotes":"Could only spend half of this.","fldDealReason":"selLPrice","fldDealContacts":["recPn29"],"fldDealOpened":"2026-11-10","fldDealLast":"2026-11-27","fldDealGoal":["recG2"]}},
+{"id":"recD44","t":"tblDeals","n":44,"o":44,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Loud Color Print Shop, 5 seats","fldDealStage":"selDLost","fldDealCompany":["recCo13"],"fldDealValue":600,"fldDealClose":"2026-12-01","fldDealSource":"selSEvent","fldDealNotes":"Moving to a new building first.","fldDealReason":"selLTime","fldDealContacts":["recPn25"],"fldDealOpened":"2026-11-06","fldDealLast":"2026-12-01","fldDealGoal":["recG2"]}},
+{"id":"recD45","t":"tblDeals","n":45,"o":45,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Half Moon Yoga, pilot for one studio","fldDealStage":"selDLost","fldDealCompany":["recCo19"],"fldDealValue":500,"fldDealClose":"2026-12-08","fldDealSource":"selSRef","fldDealNotes":"Picked a tool made for class bookings.","fldDealReason":"selLOther","fldDealContacts":["recPn32"],"fldDealOpened":"2026-11-20","fldDealLast":"2026-12-08","fldDealGoal":["recG2"]}},
+{"id":"recD46","t":"tblDeals","n":46,"o":46,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Far Fields Farm, 20 seats","fldDealStage":"selDLost","fldDealCompany":["recCo23"],"fldDealValue":2400,"fldDealClose":"2026-11-30","fldDealSource":"selSOut","fldDealNotes":"Stopped replying after the demo.","fldDealReason":"selLNone","fldDealContacts":["recPn37"],"fldDealOpened":"2026-10-20","fldDealLast":"2026-11-30","fldDealGoal":["recG2"]}},
+{"id":"recD47","t":"tblDeals","n":47,"o":47,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Little Oaks Nursery, 10 seats","fldDealStage":"selDLost","fldDealCompany":["recCo22"],"fldDealValue":1200,"fldDealClose":"2026-12-07","fldDealSource":"selSIn","fldDealNotes":"Decided to stay with paper for now.","fldDealReason":"selLNone","fldDealContacts":["recPn36"],"fldDealOpened":"2026-11-06","fldDealLast":"2026-12-07","fldDealGoal":["recG2"]}},
+{"id":"recD48","t":"tblDeals","n":48,"o":48,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Steady Hand Electric, 25 seats","fldDealStage":"selDLost","fldDealCompany":["recCo26"],"fldDealValue":3000,"fldDealClose":"2026-12-14","fldDealSource":"selSEvent","fldDealNotes":"Never got the owner on a call.","fldDealReason":"selLNone","fldDealContacts":["recPn41"],"fldDealOpened":"2026-11-04","fldDealLast":"2026-12-14","fldDealGoal":["recG2"]}},
+{"id":"recD49","t":"tblDeals","n":49,"o":49,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Lantern Street School, 70 seats","fldDealStage":"selDWon","fldDealCompany":["recCo27"],"fldDealValue":8400,"fldDealClose":"2026-09-24","fldDealSource":"selSEvent","fldDealContacts":["recPn43","recPn44"],"fldDealOpened":"2026-08-07","fldDealLast":"2026-09-24","fldDealGoal":["recG1"]}},
+{"id":"recD50","t":"tblDeals","n":50,"o":50,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Maple Street Vets, 36 seats","fldDealStage":"selDWon","fldDealCompany":["recCo29"],"fldDealValue":4320,"fldDealClose":"2026-09-15","fldDealSource":"selSRef","fldDealContacts":["recPn46","recPn47"],"fldDealOpened":"2026-08-07","fldDealLast":"2026-09-15","fldDealGoal":["recG1"]}},
+{"id":"recD51","t":"tblDeals","n":51,"o":51,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Tidy Nest Cleaning, 40 seats","fldDealStage":"selDWon","fldDealCompany":["recCo30"],"fldDealValue":4800,"fldDealClose":"2026-09-02","fldDealSource":"selSOut","fldDealContacts":["recPn48"],"fldDealOpened":"2026-07-17","fldDealLast":"2026-09-02","fldDealGoal":["recG1"]}},
+{"id":"recD52","t":"tblDeals","n":52,"o":52,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Red Barn Players, 15 seats","fldDealStage":"selDWon","fldDealCompany":["recCo28"],"fldDealValue":1350,"fldDealClose":"2026-08-19","fldDealSource":"selSRef","fldDealContacts":["recPn45"],"fldDealOpened":"2026-07-30","fldDealLast":"2026-08-19","fldDealGoal":["recG1"]}},
+{"id":"recD53","t":"tblDeals","n":53,"o":53,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Hillview School, pilot for one class","fldDealStage":"selDWon","fldDealCompany":["recCo03"],"fldDealValue":500,"fldDealClose":"2026-08-06","fldDealSource":"selSEvent","fldDealContacts":["recPn03","recPn04","recPn05"],"fldDealOpened":"2026-07-10","fldDealLast":"2026-08-06","fldDealGoal":["recG1"]}},
+{"id":"recD54","t":"tblDeals","n":54,"o":54,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Blue Door Clinic, pilot at the front desk","fldDealStage":"selDWon","fldDealCompany":["recCo05"],"fldDealValue":600,"fldDealClose":"2026-07-22","fldDealSource":"selSIn","fldDealContacts":["recPn08","recPn09"],"fldDealOpened":"2026-07-03","fldDealLast":"2026-07-22","fldDealGoal":["recG1"]}},
+{"id":"recD55","t":"tblDeals","n":55,"o":55,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Green Mile Bikes, 15 seats","fldDealStage":"selDLost","fldDealCompany":["recCo14"],"fldDealValue":1800,"fldDealClose":"2026-09-17","fldDealSource":"selSIn","fldDealNotes":"Busy season. Try again later.","fldDealReason":"selLTime","fldDealContacts":["recPn26"],"fldDealOpened":"2026-08-04","fldDealLast":"2026-09-17","fldDealGoal":["recG1"]}},
+{"id":"recD56","t":"tblDeals","n":56,"o":56,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Big Table Catering, 50 seats","fldDealStage":"selDLost","fldDealCompany":["recCo20"],"fldDealValue":6000,"fldDealClose":"2026-08-27","fldDealSource":"selSEvent","fldDealNotes":"Could not agree on a tool.","fldDealReason":"selLNone","fldDealContacts":["recPn33"],"fldDealOpened":"2026-07-22","fldDealLast":"2026-08-27","fldDealGoal":["recG1"]}},
+{"id":"recD57","t":"tblDeals","n":57,"o":57,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Old Mill Brewery, 20 seats","fldDealStage":"selDLost","fldDealCompany":["recCo15"],"fldDealValue":2400,"fldDealClose":"2026-08-12","fldDealSource":"selSOut","fldDealNotes":"Wanted a lower price per seat.","fldDealReason":"selLPrice","fldDealContacts":["recPn27"],"fldDealOpened":"2026-06-30","fldDealLast":"2026-08-12","fldDealGoal":["recG1"]}},
+{"id":"recD58","t":"tblDeals","n":58,"o":58,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldDealName":"Brightside Dental, 30 seats","fldDealStage":"selDLost","fldDealCompany":["recCo12"],"fldDealValue":3600,"fldDealClose":"2026-07-29","fldDealSource":"selSOut","fldDealNotes":"Picked a tool made for clinics.","fldDealReason":"selLOther","fldDealContacts":["recPn23"],"fldDealOpened":"2026-06-24","fldDealLast":"2026-07-29","fldDealGoal":["recG1"]}},
+{"id":"recPn01","t":"tblContacts","n":1,"o":1,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Owner at Corner Loaf Bakery","fldPersCompany":["recCo01"],"fldPersRole":"selBDecide","fldPersEmail":"owner@corner-loaf-bakery.example.com","fldPersPhone":"5555550101","fldPersDeals":["recD24","recD29"]}},
+{"id":"recPn02","t":"tblContacts","n":2,"o":2,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Co-founder at Two Dots Studio","fldPersCompany":["recCo02"],"fldPersRole":"selBDecide","fldPersEmail":"co-founder@two-dots-studio.example.com","fldPersPhone":"5555550102","fldPersDeals":["recD27"]}},
+{"id":"recPn03","t":"tblContacts","n":3,"o":3,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Science lead at Hillview School","fldPersCompany":["recCo03"],"fldPersRole":"selBChamp","fldPersEmail":"science-lead@hillview-school.example.com","fldPersPhone":"5555550103","fldPersDeals":["recD17","recD31","recD53"]}},
+{"id":"recPn04","t":"tblContacts","n":4,"o":4,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Math lead at Hillview School","fldPersCompany":["recCo03"],"fldPersRole":"selBUser","fldPersEmail":"math-lead@hillview-school.example.com","fldPersPhone":"5555550104","fldPersDeals":["recD17","recD31","recD53"]}},
+{"id":"recPn05","t":"tblContacts","n":5,"o":5,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Principal at Hillview School","fldPersCompany":["recCo03"],"fldPersRole":"selBDecide","fldPersEmail":"principal@hillview-school.example.com","fldPersPhone":"5555550105","fldPersDeals":["recD31","recD53"]}},
+{"id":"recPn06","t":"tblContacts","n":6,"o":6,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Volunteer manager at Open Pantry Food Bank","fldPersCompany":["recCo04"],"fldPersRole":"selBChamp","fldPersEmail":"volunteer-manager@open-pantry-food-bank.example.com","fldPersPhone":"5555550106","fldPersDeals":["recD25","recD33"]}},
+{"id":"recPn07","t":"tblContacts","n":7,"o":7,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Executive director at Open Pantry Food Bank","fldPersCompany":["recCo04"],"fldPersRole":"selBDecide","fldPersEmail":"executive-director@open-pantry-food-bank.example.com","fldPersPhone":"5555550107","fldPersDeals":["recD25","recD33"]}},
+{"id":"recPn08","t":"tblContacts","n":8,"o":8,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Practice manager at Blue Door Clinic","fldPersCompany":["recCo05"],"fldPersRole":"selBChamp","fldPersEmail":"practice-manager@blue-door-clinic.example.com","fldPersPhone":"5555550108","fldPersDeals":["recD21","recD26","recD41","recD54"]}},
+{"id":"recPn09","t":"tblContacts","n":9,"o":9,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Front desk lead at Blue Door Clinic","fldPersCompany":["recCo05"],"fldPersRole":"selBUser","fldPersEmail":"front-desk-lead@blue-door-clinic.example.com","fldPersPhone":"5555550109","fldPersDeals":["recD21","recD26","recD41","recD54"]}},
+{"id":"recPn10","t":"tblContacts","n":10,"o":10,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Store manager at Fernhouse Plants","fldPersCompany":["recCo06"],"fldPersRole":"selBChamp","fldPersEmail":"store-manager@fernhouse-plants.example.com","fldPersPhone":"5555550110","fldPersDeals":["recD23","recD28"]}},
+{"id":"recPn11","t":"tblContacts","n":11,"o":11,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Owner at Fernhouse Plants","fldPersCompany":["recCo06"],"fldPersRole":"selBDecide","fldPersEmail":"owner@fernhouse-plants.example.com","fldPersPhone":"5555550111","fldPersDeals":["recD23","recD28"]}},
+{"id":"recPn12","t":"tblContacts","n":12,"o":12,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Operations manager at Tall Pine Builders","fldPersCompany":["recCo07"],"fldPersRole":"selBChamp","fldPersEmail":"operations-manager@tall-pine-builders.example.com","fldPersPhone":"5555550112","fldPersDeals":["recD22","recD30"]}},
+{"id":"recPn13","t":"tblContacts","n":13,"o":13,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Site supervisor at Tall Pine Builders","fldPersCompany":["recCo07"],"fldPersRole":"selBUser","fldPersEmail":"site-supervisor@tall-pine-builders.example.com","fldPersPhone":"5555550113","fldPersDeals":["recD22","recD30"]}},
+{"id":"recPn14","t":"tblContacts","n":14,"o":14,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Finance manager at Tall Pine Builders","fldPersCompany":["recCo07"],"fldPersRole":"selBDecide","fldPersEmail":"finance-manager@tall-pine-builders.example.com","fldPersPhone":"5555550114","fldPersDeals":["recD22","recD30"]}},
+{"id":"recPn15","t":"tblContacts","n":15,"o":15,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Office manager at Salt & Stone Tiles","fldPersCompany":["recCo08"],"fldPersRole":"selBChamp","fldPersEmail":"office-manager@salt-stone-tiles.example.com","fldPersPhone":"5555550115","fldPersDeals":["recD19"]}},
+{"id":"recPn16","t":"tblContacts","n":16,"o":16,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Owner at Salt & Stone Tiles","fldPersCompany":["recCo08"],"fldPersRole":"selBDecide","fldPersEmail":"owner@salt-stone-tiles.example.com","fldPersPhone":"5555550116","fldPersDeals":["recD19"]}},
+{"id":"recPn17","t":"tblContacts","n":17,"o":17,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Head of student services at Northfield College","fldPersCompany":["recCo09"],"fldPersRole":"selBChamp","fldPersEmail":"head-of-student-services@northfield-college.example.com","fldPersPhone":"5555550117","fldPersDeals":["recD12","recD37"]}},
+{"id":"recPn18","t":"tblContacts","n":18,"o":18,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Finance director at Northfield College","fldPersCompany":["recCo09"],"fldPersRole":"selBDecide","fldPersEmail":"finance-director@northfield-college.example.com","fldPersPhone":"5555550118","fldPersDeals":["recD37"]}},
+{"id":"recPn19","t":"tblContacts","n":19,"o":19,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Head of operations at Paper Kite Toys","fldPersCompany":["recCo10"],"fldPersRole":"selBChamp","fldPersEmail":"head-of-operations@paper-kite-toys.example.com","fldPersPhone":"5555550119","fldPersDeals":["recD20","recD34"]}},
+{"id":"recPn20","t":"tblContacts","n":20,"o":20,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Warehouse lead at Paper Kite Toys","fldPersCompany":["recCo10"],"fldPersRole":"selBUser","fldPersEmail":"warehouse-lead@paper-kite-toys.example.com","fldPersPhone":"5555550120","fldPersDeals":["recD20","recD34"]}},
+{"id":"recPn21","t":"tblContacts","n":21,"o":21,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Regional manager at Slow Morning Coffee","fldPersCompany":["recCo11"],"fldPersRole":"selBChamp","fldPersEmail":"regional-manager@slow-morning-coffee.example.com","fldPersPhone":"5555550121","fldPersDeals":["recD18","recD32","recD42"]}},
+{"id":"recPn22","t":"tblContacts","n":22,"o":22,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Shop manager at Slow Morning Coffee","fldPersCompany":["recCo11"],"fldPersRole":"selBUser","fldPersEmail":"shop-manager@slow-morning-coffee.example.com","fldPersPhone":"5555550122","fldPersDeals":["recD18","recD32","recD42"]}},
+{"id":"recPn23","t":"tblContacts","n":23,"o":23,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Practice manager at Brightside Dental","fldPersCompany":["recCo12"],"fldPersRole":"selBChamp","fldPersEmail":"practice-manager@brightside-dental.example.com","fldPersPhone":"5555550123","fldPersDeals":["recD15","recD58"]}},
+{"id":"recPn24","t":"tblContacts","n":24,"o":24,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Lead dentist at Brightside Dental","fldPersCompany":["recCo12"],"fldPersRole":"selBDecide","fldPersEmail":"lead-dentist@brightside-dental.example.com","fldPersPhone":"5555550124","fldPersDeals":["recD15"]}},
+{"id":"recPn25","t":"tblContacts","n":25,"o":25,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Owner at Loud Color Print Shop","fldPersCompany":["recCo13"],"fldPersRole":"selBDecide","fldPersEmail":"owner@loud-color-print-shop.example.com","fldPersPhone":"5555550125","fldPersDeals":["recD16","recD44"]}},
+{"id":"recPn26","t":"tblContacts","n":26,"o":26,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Owner at Green Mile Bikes","fldPersCompany":["recCo14"],"fldPersRole":"selBDecide","fldPersEmail":"owner@green-mile-bikes.example.com","fldPersPhone":"5555550126","fldPersDeals":["recD14","recD55"]}},
+{"id":"recPn27","t":"tblContacts","n":27,"o":27,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Production manager at Old Mill Brewery","fldPersCompany":["recCo15"],"fldPersRole":"selBChamp","fldPersEmail":"production-manager@old-mill-brewery.example.com","fldPersPhone":"5555550127","fldPersDeals":["recD09","recD57"]}},
+{"id":"recPn28","t":"tblContacts","n":28,"o":28,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Branch manager at Riverbend Library","fldPersCompany":["recCo16"],"fldPersRole":"selBChamp","fldPersEmail":"branch-manager@riverbend-library.example.com","fldPersPhone":"5555550128","fldPersDeals":["recD06","recD36"]}},
+{"id":"recPn29","t":"tblContacts","n":29,"o":29,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Program director at Warm Hands Shelter","fldPersCompany":["recCo17"],"fldPersRole":"selBDecide","fldPersEmail":"program-director@warm-hands-shelter.example.com","fldPersPhone":"5555550129","fldPersDeals":["recD11","recD43"]}},
+{"id":"recPn30","t":"tblContacts","n":30,"o":30,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Dispatch lead at Quick Fix Plumbing","fldPersCompany":["recCo18"],"fldPersRole":"selBChamp","fldPersEmail":"dispatch-lead@quick-fix-plumbing.example.com","fldPersPhone":"5555550130","fldPersDeals":["recD10","recD35"]}},
+{"id":"recPn31","t":"tblContacts","n":31,"o":31,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Owner at Quick Fix Plumbing","fldPersCompany":["recCo18"],"fldPersRole":"selBDecide","fldPersEmail":"owner@quick-fix-plumbing.example.com","fldPersPhone":"5555550131","fldPersDeals":["recD35"]}},
+{"id":"recPn32","t":"tblContacts","n":32,"o":32,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Studio manager at Half Moon Yoga","fldPersCompany":["recCo19"],"fldPersRole":"selBChamp","fldPersEmail":"studio-manager@half-moon-yoga.example.com","fldPersPhone":"5555550132","fldPersDeals":["recD08","recD45"]}},
+{"id":"recPn33","t":"tblContacts","n":33,"o":33,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Head of events at Big Table Catering","fldPersCompany":["recCo20"],"fldPersRole":"selBChamp","fldPersEmail":"head-of-events@big-table-catering.example.com","fldPersPhone":"5555550133","fldPersDeals":["recD13","recD56"]}},
+{"id":"recPn34","t":"tblContacts","n":34,"o":34,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Owner at Big Table Catering","fldPersCompany":["recCo20"],"fldPersRole":"selBDecide","fldPersEmail":"owner@big-table-catering.example.com","fldPersPhone":"5555550134","fldPersDeals":["recD13"]}},
+{"id":"recPn35","t":"tblContacts","n":35,"o":35,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Workshop manager at Square Peg Furniture","fldPersCompany":["recCo21"],"fldPersRole":"selBChamp","fldPersEmail":"workshop-manager@square-peg-furniture.example.com","fldPersPhone":"5555550135","fldPersDeals":["recD05","recD38"]}},
+{"id":"recPn36","t":"tblContacts","n":36,"o":36,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Director at Little Oaks Nursery","fldPersCompany":["recCo22"],"fldPersRole":"selBDecide","fldPersEmail":"director@little-oaks-nursery.example.com","fldPersPhone":"5555550136","fldPersDeals":["recD03","recD47"]}},
+{"id":"recPn37","t":"tblContacts","n":37,"o":37,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Farm manager at Far Fields Farm","fldPersCompany":["recCo23"],"fldPersRole":"selBChamp","fldPersEmail":"farm-manager@far-fields-farm.example.com","fldPersPhone":"5555550137","fldPersDeals":["recD02","recD46"]}},
+{"id":"recPn38","t":"tblContacts","n":38,"o":38,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Grants manager at Good Neighbor Trust","fldPersCompany":["recCo24"],"fldPersRole":"selBChamp","fldPersEmail":"grants-manager@good-neighbor-trust.example.com","fldPersPhone":"5555550138","fldPersDeals":["recD04","recD39"]}},
+{"id":"recPn39","t":"tblContacts","n":39,"o":39,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Head of retail at Cloudberry Outdoor","fldPersCompany":["recCo25"],"fldPersRole":"selBChamp","fldPersEmail":"head-of-retail@cloudberry-outdoor.example.com","fldPersPhone":"5555550139","fldPersDeals":["recD07","recD40"]}},
+{"id":"recPn40","t":"tblContacts","n":40,"o":40,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Store lead at Cloudberry Outdoor","fldPersCompany":["recCo25"],"fldPersRole":"selBUser","fldPersEmail":"store-lead@cloudberry-outdoor.example.com","fldPersPhone":"5555550140","fldPersDeals":["recD07"]}},
+{"id":"recPn41","t":"tblContacts","n":41,"o":41,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Operations manager at Steady Hand Electric","fldPersCompany":["recCo26"],"fldPersRole":"selBChamp","fldPersEmail":"operations-manager@steady-hand-electric.example.com","fldPersPhone":"5555550141","fldPersDeals":["recD01","recD48"]}},
+{"id":"recPn42","t":"tblContacts","n":42,"o":42,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Owner at Steady Hand Electric","fldPersCompany":["recCo26"],"fldPersRole":"selBDecide","fldPersEmail":"owner@steady-hand-electric.example.com","fldPersPhone":"5555550142","fldPersDeals":["recD01"]}},
+{"id":"recPn43","t":"tblContacts","n":43,"o":43,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Vice principal at Lantern Street School","fldPersCompany":["recCo27"],"fldPersRole":"selBChamp","fldPersEmail":"vice-principal@lantern-street-school.example.com","fldPersPhone":"5555550143","fldPersDeals":["recD49"]}},
+{"id":"recPn44","t":"tblContacts","n":44,"o":44,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Principal at Lantern Street School","fldPersCompany":["recCo27"],"fldPersRole":"selBDecide","fldPersEmail":"principal@lantern-street-school.example.com","fldPersPhone":"5555550144","fldPersDeals":["recD49"]}},
+{"id":"recPn45","t":"tblContacts","n":45,"o":45,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Artistic director at Red Barn Players","fldPersCompany":["recCo28"],"fldPersRole":"selBDecide","fldPersEmail":"artistic-director@red-barn-players.example.com","fldPersPhone":"5555550145","fldPersDeals":["recD52"]}},
+{"id":"recPn46","t":"tblContacts","n":46,"o":46,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Practice manager at Maple Street Vets","fldPersCompany":["recCo29"],"fldPersRole":"selBChamp","fldPersEmail":"practice-manager@maple-street-vets.example.com","fldPersPhone":"5555550146","fldPersDeals":["recD50"]}},
+{"id":"recPn47","t":"tblContacts","n":47,"o":47,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Head vet at Maple Street Vets","fldPersCompany":["recCo29"],"fldPersRole":"selBDecide","fldPersEmail":"head-vet@maple-street-vets.example.com","fldPersPhone":"5555550147","fldPersDeals":["recD50"]}},
+{"id":"recPn48","t":"tblContacts","n":48,"o":48,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldPersName":"Owner at Tidy Nest Cleaning","fldPersCompany":["recCo30"],"fldPersRole":"selBDecide","fldPersEmail":"owner@tidy-nest-cleaning.example.com","fldPersPhone":"5555550148","fldPersDeals":["recD51"]}},
+{"id":"recG1","t":"tblGoals","n":1,"o":1,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldGoalName":"Last quarter","fldGoalTarget":18000,"fldGoalDeals":["recD49","recD50","recD51","recD52","recD53","recD54","recD55","recD56","recD57","recD58"]}},
+{"id":"recG2","t":"tblGoals","n":2,"o":2,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldGoalName":"This quarter","fldGoalTarget":30000,"fldGoalDeals":["recD15","recD20","recD22","recD23","recD25","recD26","recD27","recD28","recD29","recD30","recD31","recD32","recD33","recD34","recD35","recD36","recD37","recD38","recD39","recD40","recD41","recD42","recD43","recD44","recD45","recD46","recD47","recD48"]}},
+{"id":"recG3","t":"tblGoals","n":3,"o":3,"ct":"2026-12-21T09:00:00.000Z","mt":"2026-12-21T09:00:00.000Z","c":{"fldGoalName":"Next quarter","fldGoalTarget":36000,"fldGoalDeals":["recD01","recD02","recD03","recD04","recD05","recD06","recD07","recD08","recD09","recD10","recD11","recD12","recD13","recD14","recD16","recD17","recD18","recD19","recD21","recD24"]}}
+]}
