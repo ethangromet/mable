@@ -390,6 +390,10 @@ document.addEventListener('touchmove',e=>{if(DRAG?.on)e.preventDefault();},{pass
 // ----- the record under the pointer -----
 // keys act on the record you point at, or on the keyboard's own pick: whichever you used last
 let LAST_INPUT='key',LAST_XY='';
+// double-click renames things, but only with a mouse: two quick taps on a phone are just taps
+let TOUCH=false;
+addEventListener('pointerdown',e=>{TOUCH=e.pointerType==='touch';},true);
+const dblRename=()=>S.canWrite&&!TOUCH;
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const xy=e.screenX+','+e.screenY;if(xy!==LAST_XY){LAST_XY=xy;LAST_INPUT='pointer';}},{passive:true});
 addEventListener('keydown',e=>{if(/^(Arrow|Page|Tab$|Home$|End$)/.test(e.key)||(/^[jk]$/i.test(e.key)&&!e.metaKey&&!e.ctrlKey))LAST_INPUT='key';},true);
 // the row, card or event under the pointer in the main view, while the pointer is the last thing used

@@ -132,7 +132,9 @@ body.side-open .side{display:flex}
 .side-ren{flex:1;height:26px;margin:0 0 0 -4px;padding:0 6px;border:1px solid var(--line2);border-radius:4px;outline:0;box-shadow:0 0 0 2px var(--acc2);font-weight:600}
 .side-vn{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side-vm{display:none;place-items:center;width:24px;height:24px;border-radius:4px;color:var(--ink2)}
-.side-v:hover .side-vm,.side-v.on .side-vm{display:grid}
+/* controls that appear on hover are for a mouse only: on iPhone and iPad, a tap that reveals something may not count as a tap */
+@media (hover:hover){.side-v:hover .side-vm{display:grid}}
+.side-v.on .side-vm{display:grid}
 .side-vm:hover{background:var(--hover2)}
 .side-drag{display:grid;place-items:center;width:16px;height:24px;margin-right:-4px;color:var(--ink3);cursor:grab;touch-action:none;opacity:0}
 .side-v:hover .side-drag{opacity:1}.side-drag:hover{color:var(--ink)}
@@ -221,12 +223,12 @@ body.g-selecting,body.g-selecting *{cursor:cell!important}
 .g-rn.g-c{justify-content:space-between;padding:0 4px 0 24px;color:var(--ink3);border-right:0}
 .g-num{font-size:12px;min-width:22px;font-variant-numeric:tabular-nums}
 .g-chk{display:none;margin:0 4px 0 0;width:15px;height:15px;accent-color:var(--acc)}
-.g-row:hover .g-num,.g-row.is-sel .g-num{display:none}
-.g-row:hover .g-chk,.g-row.is-sel .g-chk{display:block}
+@media (hover:hover){.g-row:hover .g-num{display:none}.g-row:hover .g-chk{display:block}}
+.g-row.is-sel .g-num{display:none}.g-row.is-sel .g-chk{display:block}
 .g-exp{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--ink);background:var(--bg);box-shadow:0 0 0 1px var(--line2),0 1px 2px rgba(0,0,0,.06);opacity:0}
 .g-row:hover .g-exp{opacity:1}
 .g-exp:hover{background:var(--hover)}.g-exp .ic{font-size:14px}
-.g-exp.has-c{display:none}.g-row:hover .g-exp.has-c{display:grid}.g-row:hover .g-rn .cm-badge{display:none}
+.g-exp.has-c{display:none}@media (hover:hover){.g-row:hover .g-exp.has-c{display:grid}.g-row:hover .g-rn .cm-badge{display:none}}
 .g-color{position:absolute;left:0;top:0;bottom:0;width:4px}
 .g-hrow .g-rn{justify-content:flex-start;padding-left:24px}
 .g-all{width:15px;height:15px;accent-color:var(--acc);margin:0}
