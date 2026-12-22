@@ -201,6 +201,13 @@ async function seedTemplate(){
   try{for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])put(coll,d.id,d);}
   finally{TX_OFF--;HIST_OFF--;}
 }
+// no database: a visitor is told how to get their own copy, the copy's owner how to turn saving on
+async function startPreview(){
+  let own=false;try{own=await USER?.isOwner?.()===true;}catch{}
+  // Claude shows visitors its own sign-in bar at the bottom of the page, so theirs sits above it
+  document.body.classList.toggle('visitor',!own);
+  return startLocal(own?'Your changes aren’t being saved yet. Ask Claude: “Turn on the db, assets, downloads and user capabilities for my Mable artifact.”':'This is a preview, so changes aren’t saved. Sign in and choose Duplicate to make your own.');
+}
 async function startLocal(msg){
   S.mode='local';
   try{const tpl=await loadTemplate();for(const coll of ['meta','tables','views','records'])for(const d of tpl[coll]||[])if(shown(coll,d))S[coll].set(d.id,d);}

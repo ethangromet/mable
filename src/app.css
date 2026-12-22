@@ -142,7 +142,8 @@ body.side-open .side{display:flex}
 .side-new:hover{background:light-dark(rgba(20,20,15,.04),rgba(255,255,255,.05))}
 .view{flex:1;min-width:0;position:relative;overflow:hidden;background:var(--bg)}
 #banner:empty{display:none}
-#banner{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;max-width:min(560px,92vw);padding:9px 14px;border-radius:8px;background:light-dark(#1d1f25,#e8e9ec);color:light-dark(#fff,#1d1f25);font-size:12.5px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center}
+#banner{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;width:max-content;max-width:min(620px,92vw);padding:9px 14px;border-radius:8px;background:light-dark(#1d1f25,#e8e9ec);color:light-dark(#fff,#1d1f25);font-size:12.5px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center}
+body.visitor #banner{bottom:88px}
 #banner button{color:inherit;opacity:.75;display:grid;place-items:center}
 .loading{display:grid;place-items:center;height:100%;color:var(--ink3);gap:10px;align-content:center}
 .spin{width:22px;height:22px;border:2.5px solid var(--line);border-top-color:var(--base);border-radius:50%;animation:spin .8s linear infinite}
