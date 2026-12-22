@@ -206,10 +206,10 @@ test('after a comment from Claude, the page points to the Claude app',()=>{
   say('a','claude','10:00');assert.equal(run("claudeLast('r1')"),true);assert.equal(run("claudeLast('r2')"),false);
   say('b','u1','11:00');assert.equal(run("claudeLast('r1')"),false);
 });
-test('without a database, visitors and the owner each get only their own message',async()=>{
+test('without a database, only the owner gets a message',async()=>{
   const said=async user=>{const r=app({local:false});return r('async u=>{let m="";banner=x=>{m=x;};loadTemplate=async()=>({});USER=u;await startPreview();return m;}')(user);};
-  for(const u of [null,{isOwner:async()=>false},{isOwner:async()=>null},{isOwner:async()=>{throw 1;}}]){const m=await said(u);assert.match(m,/choose Duplicate/);assert.doesNotMatch(m,/Ask Claude/);}
-  const m=await said({isOwner:async()=>true});assert.match(m,/Ask Claude/);assert.doesNotMatch(m,/Duplicate/);
+  for(const u of [null,{isOwner:async()=>false},{isOwner:async()=>null},{isOwner:async()=>{throw 1;}}])assert.equal(await said(u),'');
+  const m=await said({isOwner:async()=>true});assert.match(m,/Ask Claude/);
 });
 test('no two functions share a name',()=>{
   const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/src/js/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}
