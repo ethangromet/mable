@@ -871,7 +871,8 @@ body.at-home #tabs,body.at-home #vbar,body.at-home .main{display:none}
 .cm-send:disabled{background:var(--bg3);color:var(--ink3);cursor:default}
 .cm-send .ic{font-size:15px}
 .cm-editing{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink3);padding:0 6px 6px}
-.cm-editing[hidden]{display:none}
+.cm-editing[hidden],.cm-hint[hidden],.editing .cm-hint{display:none}
+.cm-hint{font-size:12px;color:var(--ink3);padding:0 6px 8px}
 .cm-cancel{color:var(--acc);font-weight:500}
 @media (max-width:760px){.rm-b{flex-direction:column}.rm-cmt:not(.in-side){width:auto;max-height:45%;border-left:0;border-top:1px solid var(--line)}}
 

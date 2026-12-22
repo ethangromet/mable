@@ -200,6 +200,12 @@ test('the Marketing sample reads right in any month',()=>{
   assert.ok(words.length>5000);
   assert.equal(words.match(/\b(20\d\d|january|february|april|june|july|august|september|october|november|december|spring|summer|autumn|winter|christmas|new year|this year|year in review)\b/i),null);
 });
+test('after a comment from Claude, the page points to the Claude app',()=>{
+  const run=app(),say=(id,by,at)=>run(`put('comments','${id}',{rid:'r1',by:'${by}',text:'Hi',mentions:[],ct:'2026-01-01T${at}:00.000Z'})`);
+  assert.equal(run("claudeLast('r1')"),false);
+  say('a','claude','10:00');assert.equal(run("claudeLast('r1')"),true);assert.equal(run("claudeLast('r2')"),false);
+  say('b','u1','11:00');assert.equal(run("claudeLast('r1')"),false);
+});
 test('no two functions share a name',()=>{
   const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/src/js/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}
   assert.deepEqual(twice,[]);

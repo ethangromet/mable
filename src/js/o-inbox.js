@@ -7,7 +7,7 @@
 //   {follow:{rid:1}, unfollow:{rid:1}, read:{rid:iso}, cleared:{rid:iso}, snooze:{rid:{until:iso, at:iso}}}
 // Activity comes from comments (already loaded) and from record history (one live query for the last IB_DAYS days).
 // Opened in the main panel like My tasks (U.mw==='inbox'). On wide screens the selected record reads like a message
-// thread beside the list: its activity, a few fields, and a reply box; Enter (or Open record) opens the whole record.
+// thread beside the list: its activity, a few fields, and a comment box; Enter (or Open record) opens the whole record.
 const IB_DAYS=30;
 const IB={keep:new Set(),sel:null,selRead:'',cm:{},st:null,hist:new Map(),started:false,dirty:false,timer:0,wake:0,list:[],showSnoozed:false,
   unreadOnly:(()=>{try{return localStorage.getItem('tc-inbox-unread')==='1';}catch{return false;}})()};
@@ -256,7 +256,7 @@ function renderConv(det){
     const n=ibUnread();
     setHTML(det,`<div class="ib-none">${ic('inbox')}<span>${n?`${n} unread`:'No update selected'}</span></div>`);return;
   }
-  // the thread is built once and kept, so the reply box holds what's being typed
+  // the thread is built once and kept, so the comment box holds what's being typed
   if(!$('.ibc',det)){det.innerHTML='<div class="ibc"><div class="ibc-h"></div></div>';det._h=null;}
   const wrap=$('.ibc',det),all=ibItems(),it=all.list.concat(all.snoozed).find(i=>i.rid===r.id);
   const acts=it?.z?[['unsnooze','bell-ring','Unsnooze','H']]:[['snooze','clock','Snooze','H']];
@@ -266,7 +266,6 @@ function renderConv(det){
   const box=cmtBox(IB.cm);box.classList.add('ibc-cmt');box.classList.remove('in-side');
   if(box.parentNode!==wrap)wrap.appendChild(box);
   box._show(r.id);
-  $('.cm-in',box).placeholder='Reply';
   histWatch(r.id);
   // the record's full history once it loads; until then the Inbox's own copy of the last 30 days
   const hist=HIST.rid===r.id&&(HIST.doc||!DB)?histOf(r.id):ibHistOf(r.id);
@@ -277,6 +276,7 @@ function renderConv(det){
   if(IB.cm._new){IB.cm._new=false;const nl=$('.ev-new',le);le.scrollTop=nl?Math.max(0,nl.offsetTop-12):le.scrollHeight;}
   else if(box._stick||atEnd)le.scrollTop=le.scrollHeight;
   box._stick=false;
+  $('.cm-hint',box).hidden=!claudeLast(r.id);
   $('.cm-new',box).hidden=!S.canWrite;
   ibOpened(r.id);// what arrives while it's shown is read too
 }
@@ -296,7 +296,7 @@ function renderInbox(){
     ?`<div class="ib-blank">${ic('mail-open')}<b>No unread updates</b><button class="ib-link" data-iact="show-all">Show all updates</button></div>`
     :`<div class="ib-blank">${ic('inbox')}<b>You’re all caught up</b><span>Comments, mentions and changes on records you follow show up here.</span></div>`;
   const sz=all.snoozed.length?`<button class="ib-sz" data-iact="toggle-snoozed">${ic(IB.showSnoozed?'chevron-down':'chevron-right')}${all.snoozed.length} snoozed</button>${IB.showSnoozed?`<div class="ib-list">${all.snoozed.map(ibRow).join('')}</div>`:''}`:'';
-  // the two panes are built once; each is redrawn on its own so the reply box keeps its text
+  // the two panes are built once; each is redrawn on its own so the comment box keeps its text
   if(!$('.ib2',el)){el.innerHTML='<div class="ib2"><div class="ib-pane"></div><div class="ib-detail"></div></div>';el._h=null;}
   setHTML($('.ib-pane',el),`${its.length?`<div class="ib-list">${its.map(ibRow).join('')}</div>`:blank}${sz}`);
   renderConv($('.ib-detail',el));
@@ -351,7 +351,7 @@ function goInbox(){
   view.addEventListener('keydown',e=>{
     if(U.mw!=='inbox')return;
     if(e.key==='Enter'&&e.target.matches('.ib-row')&&!hoverRow()){e.preventDefault();if(ibWide()&&IB.sel!==e.target.dataset.r)ibSelect(e.target.dataset.r);else ibOpenFull(e.target.dataset.r);return;}
-    // Esc leaves the reply box (after it has closed its own mention list or edit)
+    // Esc leaves the comment box (after it has closed its own mention list or edit)
     if(e.key==='Escape'&&e.target.matches('.ibc .cm-in')&&!e.defaultPrevented){e.preventDefault();e.target.blur();$(`.ib-row[data-r="${CSS.escape(IB.sel||'')}"]`)?.focus();}
   });
   // the Inbox's keys work from anywhere on the page, except while typing or with a record or dialog open over it
