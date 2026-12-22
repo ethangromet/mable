@@ -226,7 +226,8 @@ function bindCalendar(root){
 // ===== Timeline (Gantt) =====
 const TL={};
 const TL_SCALES={day:{px:44,label:'Day',pad:21},week:{px:18,label:'Week',pad:42},month:{px:6,label:'Month',pad:120},quarter:{px:2.4,label:'Quarter',pad:240},year:{px:1,label:'Year',pad:420}};
-const LBL_W=260,TROW=40,THEAD=52;
+const TROW=40,THEAD=52;
+let LBL_W=260;// the frozen name column; render sets it
 function unitStart(d,u){const r=sod(d);if(u==='week')return addDays(r,-r.getDay());if(u==='month')return new Date(r.getFullYear(),r.getMonth(),1);if(u==='quarter')return new Date(r.getFullYear(),Math.floor(r.getMonth()/3)*3,1);if(u==='year')return new Date(r.getFullYear(),0,1);return r;}
 function unitNext(d,u){if(u==='week')return addDays(d,7);if(u==='month')return addMonths(d,1);if(u==='quarter')return addMonths(d,3);if(u==='year')return addMonths(d,12);return addDays(d,1);}
 function unitLabel(d,u,top){if(u==='day')return `${DOW3[d.getDay()][0]} ${d.getDate()}`;if(u==='week')return `${MON[d.getMonth()]} ${d.getDate()}`;if(u==='month')return top?`${MONTHS[d.getMonth()]} ${d.getFullYear()}`:MON[d.getMonth()];if(u==='quarter')return `Q${Math.floor(d.getMonth()/3)+1}`;return String(d.getFullYear());}
@@ -244,6 +245,7 @@ VIEWS.timeline={
     const recs=viewRecords(v);
     let min=today(),max=today();const spans=new Map();
     for(const r of recs){const s=parseDate(val(r,sf));if(!s)continue;let e=ef?parseDate(val(r,ef)):null;if(!e||e<s)e=s;spans.set(r.id,[sod(s),sod(e)]);if(s<min)min=sod(s);if(e>max)max=sod(e);}
+    LBL_W=isPhone()?140:260;TL.sc.style.setProperty('--lbl',LBL_W+'px');
     const vw=TL.sc.clientWidth-LBL_W;
     let start=unitStart(addDays(min,-sc.pad),TIERS[scale][0]);let end=addDays(max,sc.pad);
     if(dayDiff(start,end)*px<vw*1.5)end=addDays(start,Math.ceil(vw*1.5/px));

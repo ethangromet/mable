@@ -693,7 +693,7 @@ textarea.rf-in{min-height:80px;resize:vertical;line-height:1.5}
 .g-dropline::before{content:"";position:absolute;left:2px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
 .g-rowghost{position:fixed;z-index:400;pointer-events:none;height:28px;line-height:28px;padding:0 12px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg);border-radius:8px;box-shadow:var(--lift);font-weight:500;transform:rotate(-1deg)}
 .fl-i .tgl{flex:none;width:28px;overflow:visible}
-.tl-t1 .tl-seg>span{position:sticky;left:268px}
+.tl-t1 .tl-seg>span{position:sticky;left:calc(var(--lbl,260px) + 8px)}
 .drag-ghost{position:fixed;z-index:400;pointer-events:none;box-shadow:var(--lift);opacity:1;margin:0;transform:scale(1.02);animation:dg-lift .14s ease-out}
 @keyframes dg-lift{from{transform:none;box-shadow:var(--shadow-s)}}
 .card.drag-ghost{transform:rotate(1.5deg) scale(1.02);animation:dg-tilt .16s ease-out}
@@ -789,6 +789,11 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
   .flt-row .flt-w{display:none}
   .flt-row .flt-v{grid-column:1/3}
   .search.open input{width:110px}
+  /* the grid's row-number column is narrow here (rnW in g-grid.js): tapping a name opens the record instead of the expand button */
+  .g-rn.g-c,.g-hrow .g-rn{padding:0 4px 0 14px}
+  .g-rn .g-exp,.g-rn .g-drag,.g-hc.prim .g-rs{display:none!important}
+  .g-rn:has(.cm-badge){padding-left:6px}
+  .g-rn:has(.cm-badge) .g-num{display:none}
   .fe{width:min(400px,calc(100vw - 32px))}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
