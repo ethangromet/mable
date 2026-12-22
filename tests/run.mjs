@@ -75,18 +75,19 @@ test('a duplicate keeps the checklist, with its own item ids',()=>{
   assert.ok(o.a.length);assert.equal(o.a.length,o.b.length);assert.ok(o.b.every((x,i)=>x.id!==o.a[i].id));
 });
 test('a duplicated base stands on its own, with every link inside it',()=>{
-  const o=js(app()(`(()=>{const P=[...S.records.values()],has=r=>JSON.stringify(r.c).includes('"claude"');patch('meta','base',{template:true});
+  const o=js(app()(`(()=>{const has=r=>JSON.stringify(r.c).includes('"claude"'),x0=S.records.get('recT23');S.records.set('recT23',{...x0,c:{...x0.c,fldTaskAssignee:['claude']}});
+    const inB=t=>baseOf(S.tables.get(t))==='base',P=[...S.records.values()].filter(r=>inB(r.t)),size=S.records.size;patch('meta','base',{template:true});
     const before=JSON.stringify([[...S.tables.values()],P]);const n=duplicateBase('base');
     const ts=[...S.tables.values()].filter(t=>t.b===n),rs=ts.flatMap(t=>recsOf(t.id)),ids=new Set(rs.map(r=>r.id)),bad=[];
     for(const r of rs)for(const f of fieldsOf(S.tables.get(r.t)))if(f.type==='link')for(const x of r.c[f.id]||[])if(!ids.has(x)||!(S.records.get(x).c[f.options.inverseFieldId]||[]).includes(r.id))bad.push(x);
-    const vs=ts.flatMap(t=>viewsOf(t.id)),old=[...S.views.values()].filter(v=>!ts.some(t=>t.id===v.tableId));
+    const vs=ts.flatMap(t=>viewsOf(t.id)),old=[...S.views.values()].filter(v=>inB(v.tableId));
     const leaks=old.flatMap(v=>[v.id,v.tableId,...S.tables.get(v.tableId).fields.map(f=>f.id)]).filter(i=>JSON.stringify([ts,rs,vs]).includes('"'+i+'"'));
     const m=S.meta.get(n);const out={n:rs.length,all:P.length,vs:vs.length,old:old.length,links:rs.filter(r=>JSON.stringify(r.c).includes('"rec')).length,bad,leaks,same:before===JSON.stringify([[...S.tables.values()].filter(t=>t.b!==n),P.map(r=>S.records.get(r.id))]),tpl:!!m.template,had:P.some(has),claude:rs.some(has),jobs:JOBS.size};
-    undo();out.undone=!S.meta.has(n)&&S.records.size===P.length;return out;})()`));
-  assert.equal(o.n,o.all);assert.equal(o.vs,o.old);assert.ok(o.links>5);assert.deepEqual(o.bad,[]);assert.deepEqual(o.leaks,[]);assert.ok(o.same);assert.equal(o.tpl,false);assert.equal(o.claude,false);assert.ok(o.undone);
+    undo();out.undone=!S.meta.has(n)&&S.records.size===size;return out;})()`));
+  assert.ok(o.had);assert.equal(o.n,o.all);assert.equal(o.vs,o.old);assert.ok(o.links>5);assert.deepEqual(o.bad,[]);assert.deepEqual(o.leaks,[]);assert.ok(o.same);assert.equal(o.tpl,false);assert.equal(o.claude,false);assert.ok(o.undone);
 });
 test('Home lists your bases and templates apart',()=>{
-  const o=js(app()(`(()=>{let html='';const was=setHTML;setHTML=(el,h)=>{html=h;};put('meta','mine',{name:'Mine',color:'red'});renderHome();const one=html;patch('meta','base',{template:true});renderHome();setHTML=was;return {one,html};})()`));
+  const o=js(app()(`(()=>{let html='';const was=setHTML;setHTML=(el,h)=>{html=h;};put('meta','mine',{name:'Mine',color:'red'});for(const id of S.meta.keys())patch('meta',id,{template:false});renderHome();const one=html;patch('meta','base',{template:true});renderHome();setHTML=was;return {one,html};})()`));
   assert.ok(!o.one.includes('Templates'));const i=o.html.indexOf('Your bases'),j=o.html.indexOf('Templates');assert.ok(i>0&&j>i);
   assert.ok(o.html.slice(i,j).includes('data-bid="mine"')&&o.html.slice(j).includes('data-bid="base"'));
 });
@@ -125,7 +126,7 @@ test('a load that fails for a moment recovers',async()=>{
   const db=makeDb(seedOf(template));let n=0;db.listenFail=c=>c==='tables'&&n++<2?'unavailable':null;
   const r=app({db});await until(()=>r('S.loaded'));assert.equal(r('S.canWrite'),true);assert.equal(r('S.tables.size'),template.tables.length);
 });
-test('an empty database gets the Template',async()=>{
+test('an empty database gets the template bases',async()=>{
   const db=makeDb();const r=app({db});await until(()=>[...db.D.keys()].filter(k=>k.startsWith('records/')).length===template.records.length);await until(()=>r('PENDING')===0);
 });
 test('writes refused for going too fast all arrive',async()=>{
@@ -148,6 +149,36 @@ test('one rejected record does not lock the base',async()=>{
   db.fail=op=>op==='set'?'invalid_argument':null;const nid=r(`createRecord([...S.tables.keys()][0],{}).id`);await until(()=>r('PENDING')===0);
   assert.equal(r('S.canWrite'),true);assert.equal(r('FAILED.size'),1);
   r(`remove('records','${nid}')`);await until(()=>r('PENDING')===0);assert.equal(r('FAILED.size'),0);
+});
+test('sample dates move with the day a copy is first opened',()=>{
+  const r=app({local:false}),f=r('(t,d)=>freshenTemplate(t,new Date(d))'),day=864e5;
+  const dates=new Set(template.tables.flatMap(t=>t.fields).filter(x=>x.type==='date').map(x=>x.id));assert.ok(dates.size>=6);
+  const pairs=t=>t.records.flatMap(x=>Object.keys(x.c).filter(k=>dates.has(k)).map(k=>x.c[k]));
+  const was=pairs(template);
+  assert.deepEqual(pairs(js(f(clone(template),template.today+'T12:00'))),was);
+  for(const now of ['2027-03-10T12:00','2027-08-01T12:00','2029-02-28T23:30','2026-12-25T00:10']){
+    const t=js(f(clone(template),now)),is=pairs(t),by=(Date.parse(is[0])-Date.parse(was[0]))/day;
+    assert.equal(by%7,0);assert.ok(Math.abs((Date.parse(now.slice(0,10))-Date.parse(template.today))/day-by)<=3);
+    is.forEach((d,i)=>assert.equal((Date.parse(d)-Date.parse(was[i]))/day,by));
+    // published pieces and finished deals never sit in the future, and nothing was made after today
+    for(const x of t.records){if(x.c.fldConStatus==='selCPub')assert.ok(x.c.fldConDate<=now.slice(0,10),x.id);if(['selDWon','selDLost'].includes(x.c.fldDealStage))assert.ok(x.c.fldDealClose<=now.slice(0,10),x.id);assert.ok(Date.parse(x.mt)<=Date.parse(new Date(now)));}
+  }
+});
+test('the template bases are whole: links go both ways, photos exist, nobody real is assigned',()=>{
+  assert.deepEqual(template.meta.map(m=>[m.name,m.template]).sort(),[['Marketing',true],['Product',true],['Sales',true]]);
+  const recs=new Map(template.records.map(x=>[x.id,x])),tabs=new Map(template.tables.map(t=>[t.id,t])),views=template.views;
+  assert.equal(new Set([...template.records,...views,...template.tables].map(d=>d.id)).size,recs.size+views.length+tabs.size);
+  for(const v of views)assert.ok(tabs.has(v.tableId),v.id);
+  for(const x of template.records){
+    const fields=new Map(tabs.get(x.t).fields.map(f=>[f.id,f]));
+    for(const [k,v] of Object.entries(x.c)){
+      const f=fields.get(k);assert.ok(f,x.id+' '+k);
+      if(f.type==='link')for(const id of v)assert.ok(recs.get(id)?.c[f.options.inverseFieldId]?.includes(x.id),x.id+' > '+id);
+      if(f.type==='user')assert.equal(v.length,0,x.id);
+      if(f.type==='attachment')for(const a of v)assert.ok(fs.existsSync(root+'/src/'+a.url),a.url);
+      if(f.type==='singleSelect'&&v)assert.ok(f.options.choices.some(c=>c.id===v),x.id+' '+k);
+    }
+  }
 });
 test('no two functions share a name',()=>{
   const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/src/js/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}

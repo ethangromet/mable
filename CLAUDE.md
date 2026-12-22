@@ -12,7 +12,7 @@ When the user asks to publish, install, deploy or "make my own" Mable (or this a
    `{"db": {}, "assets": {}, "downloads": {}, "user": {"scopes": ["profile"]}}`
    Without this the page opens but can't save anything. Never skip it.
 4. Save the new copy's link in its database with `db_write`: set `agents/home` to `{"url": "<the artifact's claude.ai link>"}`. The Inbox's Work with Claude prompts put this link in the text people paste into Claude, and Claude sessions read it to know this copy's link.
-5. Give the user the link. Tell them the first visit fills their new database with the Template base, which they can rename, change or delete.
+5. Give the user the link. Tell them the first visit fills their new database with three template bases, Product, Marketing and Sales, which they can copy with "Use template", change or delete.
 
 ## Updating an existing copy
 
@@ -26,8 +26,8 @@ Rebuild and run `node tests/run.mjs` (every test must pass), then `publish_files
 
 Claude is a member of every base (id `claude`). Assigning Claude or @mentioning Claude queues a job in `jobs/<recordId>`; Mable runs nothing itself: people ask Claude in the Claude app (or set up their own scheduled task), and that session does the work through the database. The page never promises when. The page writes the rules they follow to `agents/guide` (`src/js/p-agents.js`); bump `AGENT_GUIDE_V` whenever the guide changes. New users learn this from the built-in "Work with Claude" message pinned in everyone's Inbox (`IB_NOTES` in `src/js/o-inbox.js`); its copy-and-paste prompts name this copy's link from `agents/home`, so keep that message's prompts in step with the guide.
 
-## The Template base
+## The template bases
 
-`src/template.json` is the base a new copy starts with (collections `meta`, `tables`, `views`, `records`, each a list of documents with ids). The app writes it into an empty database on first open (`seedTemplate` in `src/js/c-store.js`). Keep link fields two-way: a record listed in a link field must list the other record back in the inverse field.
+`src/template.json` holds the bases a new copy starts with, Product, Marketing and Sales (collections `meta`, `tables`, `views`, `records`, each a list of documents with ids, one per line). `template: true` on a `meta` document lists that base under Templates on Home. The app writes them into an empty database on first open (`seedTemplate` in `src/js/c-store.js`). Its `today` is the day the sample dates are written around; `freshenTemplate` moves every date by whole weeks to match the day a copy is first opened, so if you rewrite the dates, update `today` too. Never leave a real person or Claude assigned in the sample. Keep link fields two-way: a record listed in a link field must list the other record back in the inverse field.
 
-The sample photos in `src/demo/` are free Unsplash photos; template attachments point at them as `demo/<name>.jpg`, which `safeImg` in `src/js/a-core.js` allows.
+The sample photos in `src/demo/` are free Unsplash photos, and the `content-*.jpg` thumbnails are our own drawings; template attachments point at them as `demo/<name>.jpg`, which `safeImg` in `src/js/a-core.js` allows.
