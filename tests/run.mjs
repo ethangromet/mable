@@ -211,6 +211,12 @@ test('without a database, only the owner gets a message',async()=>{
   for(const u of [null,{isOwner:async()=>false},{isOwner:async()=>null},{isOwner:async()=>{throw 1;}}])assert.equal(await said(u),'');
   const m=await said({isOwner:async()=>true});assert.match(m,/Ask Claude/);
 });
+test('on a phone, the frozen grid columns leave half the screen to scroll in',()=>{
+  const r=app(),at=(w,own)=>r('(w,own)=>{innerWidth=w;const v={widths:own?{a:own}:{}},t={primaryFieldId:"a"};return [rnW(),colW(v,{id:"a"},t),colW({widths:{b:300}},{id:"b"},t)];}')(w,own);
+  for(const w of [360,375,430,600])for(const own of [0,280,900]){const [n,c,other]=at(w,own);assert.ok(n+c<=Math.max(188,w/2+1),w+': '+(n+c));assert.equal(other,300);}
+  assert.equal(at(375,100)[1],100);
+  assert.deepEqual(js(at(1200,306)),[88,306,300]);
+});
 test('no two functions share a name',()=>{
   const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/src/js/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}
   assert.deepEqual(twice,[]);

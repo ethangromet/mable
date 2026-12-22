@@ -1,13 +1,17 @@
 // ===== Grid view (virtualized rows, frozen primary column) =====
 const RH={short:32,medium:56,tall:88,extra:128};
 const CHIP_T=new Set(['multipleSelect','link','lookup','user']);
-const RN_W=88,ADD_W=96,HEAD_H=33,FOOT_H=34,ADDROW_H=32;
+const ADD_W=96,HEAD_H=33,FOOT_H=34,ADDROW_H=32;
 const G={};
-function colW(v,f,t){return v.widths?.[f.id]||(f.id===t.primaryFieldId?240:180);}
+// row-number width; gridCompute sets it. On a phone the frozen columns together take half the screen, so the rest can scroll into view
+let RN_W=88;
+const isPhone=()=>innerWidth<=700,rnW=()=>isPhone()?48:88;
+function colW(v,f,t){const prim=f.id===t.primaryFieldId,w=v.widths?.[f.id]||(prim?240:180);return prim&&isPhone()?Math.min(w,Math.max(140,Math.round(innerWidth/2)-rnW())):w;}
+// group headers have nothing beside them, so on a phone they use the whole screen
+const grpW=()=>isPhone()?Math.min(innerWidth,G.dataW):RN_W+colW(G.v,G.cols[0],G.t);
 VIEWS.grid={
   mount(el){
     el.innerHTML=`<div class="grid"><div class="g-sc" tabindex="-1"><div class="g-cv"><div class="g-head"></div><div class="g-spacer"></div><div class="g-foot"></div><div class="g-rows"></div></div></div></div>`;
-    el.style.setProperty('--rn',RN_W+'px');// row-number width lives in one place: RN_W
     G.sc=$('.g-sc',el);G.cv=$('.g-cv',el);G.head=$('.g-head',el);G.rows=$('.g-rows',el);G.foot=$('.g-foot',el);G.spacer=$('.g-spacer',el);G.range=null;G.ed=null;
     bindGrid();
   },
@@ -16,7 +20,7 @@ VIEWS.grid={
 };
 function gridCompute(){
   const v=G.v,t=G.t;
-  G.cols=visibleFields(v,t);
+  G.cols=visibleFields(v,t);RN_W=rnW();G.vw=innerWidth;G.sc.style.setProperty('--rn',RN_W+'px');
   let x=RN_W;G.colX=[];for(const f of G.cols){G.colX.push(x);x+=colW(v,f,t);}G.totalW=x+(S.canWrite?ADD_W:0)+40;G.dataW=x;G.sc.style.setProperty('--fz',(RN_W+(G.cols[0]?colW(v,G.cols[0],t):0))+'px');
   G.recs=viewRecords(v);
   const rh=RH[v.rowHeight||'short'];G.rh=rh;
@@ -103,7 +107,7 @@ function itemHTML(it,idx){
     return h+'</div>';
   }
   if(it.k==='a')return `<div class="g-add" data-act="add-row" data-i="${idx}" style="top:${it.y}px;height:${it.h}px;width:${W}px" title="Add record"><div class="g-add-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px">${ic('plus')}</div><div class="g-add-rest" style="width:${G.dataW-RN_W-colW(v,G.cols[0],t)}px"></div></div>`;
-  return `<div class="g-grp d${it.depth}" data-path="${esc(it.path)}" style="top:${it.y}px;height:${it.h}px;width:${G.dataW}px"><div class="g-grp-in sticky0" style="width:${RN_W+colW(v,G.cols[0],t)}px"><span class="g-grp-t">${ic(it.col?'chevron-right':'chevron-down')}</span><div class="g-grp-lbl"><span class="g-grp-fn">${esc(it.f.name)}</span><span class="g-grp-v">${groupLabel(it.gr.rep,it.f,it.gr.key)}</span></div><span class="g-grp-n" title="${it.count} record${it.count===1?'':'s'}">${it.count}</span></div></div>`;
+  return `<div class="g-grp d${it.depth}" data-path="${esc(it.path)}" style="top:${it.y}px;height:${it.h}px;width:${G.dataW}px"><div class="g-grp-in sticky0" style="width:${grpW()}px"><span class="g-grp-t">${ic(it.col?'chevron-right':'chevron-down')}</span><div class="g-grp-lbl"><span class="g-grp-fn">${esc(it.f.name)}</span><span class="g-grp-v">${groupLabel(it.gr.rep,it.f,it.gr.key)}</span></div><span class="g-grp-n" title="${it.count} record${it.count===1?'':'s'}">${it.count}</span></div></div>`;
 }
 // ----- cell range: U.active is the anchor, U.rangeEnd the far corner (shift-click, shift+arrows, click-drag) -----
 function rangeBounds(){
@@ -316,10 +320,10 @@ function cancelEditor(){const ed=G.ed;if(!ed)return;G.ed=null;ed.el.remove();G.s
 function bindGrid(){
   const sc=G.sc;
   sc.addEventListener('scroll',()=>{if(!G.raf)G.raf=requestAnimationFrame(()=>{G.raf=0;gridPaint(false);if(G.ed)positionEditor();paintMS();});sc.classList.toggle('scrolled-x',sc.scrollLeft>0);},{passive:true});
-  const gridRO=new ResizeObserver(()=>gridPaint(true));gridRO.observe(sc);
+  const gridRO=new ResizeObserver(()=>{if(G.v&&G.vw!==innerWidth&&(isPhone()||RN_W!==rnW())){gridCompute();gridHead();gridFoot();}gridPaint(true);});gridRO.observe(sc);
   sc.addEventListener('pointerdown',gridDown);
   sc.addEventListener('click',gridClick);
-  sc.addEventListener('dblclick',e=>{const c=e.target.closest('.g-c[data-f]');if(c&&!e.target.closest('.chk,[data-star]'))beginEdit(c.parentNode.dataset.r,c.dataset.f);const hc=e.target.closest('.g-hc[data-f]');if(hc&&S.canWrite&&!e.target.closest('button,.g-rs'))openFieldEditor(hc,{tableId:G.t.id,fieldId:hc.dataset.f});});
+  sc.addEventListener('dblclick',e=>{const c=e.target.closest('.g-c[data-f]');if(c&&!e.target.closest('.chk,[data-star]')&&!(isPhone()&&c.dataset.f===G.t.primaryFieldId))beginEdit(c.parentNode.dataset.r,c.dataset.f);const hc=e.target.closest('.g-hc[data-f]');if(hc&&S.canWrite&&!e.target.closest('button,.g-rs'))openFieldEditor(hc,{tableId:G.t.id,fieldId:hc.dataset.f});});
   sc.addEventListener('contextmenu',e=>{
     const row=e.target.closest('.g-row');if(row){e.preventDefault();const c=e.target.closest('.g-c[data-f]');if(c&&!inRng(G.ri.get(row.dataset.r),G.cols.findIndex(f=>f.id===c.dataset.f)))setActive(row.dataset.r,c.dataset.f);rowMenu({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY},row.dataset.r);return;}
     const hc=e.target.closest('.g-hc[data-f]');if(hc){e.preventDefault();fieldMenu(hc,hc.dataset.f);}
@@ -355,6 +359,7 @@ function gridClick(e){
   if(e.shiftKey&&G.rng)return;
   const c=tg.closest('.g-c[data-f]');if(!c)return;
   const rid=c.parentNode.dataset.r,fid=c.dataset.f,f=FIELDS.get(fid);if(!f)return;
+  if(isPhone()&&fid===G.t.primaryFieldId){openRecord(rid,{list:visibleOrder()});return;}// no room for the expand button there
   if(f.type==='checkbox'&&S.canWrite&&tg.closest('.chk')){setCell(rid,fid,!val(S.records.get(rid),f));return;}
   if(f.type==='rating'&&S.canWrite){const st=tg.closest('[data-star]');if(st){const n=+st.dataset.star,cur=val(S.records.get(rid),f)||0;setCell(rid,fid,cur===n?null:n);return;}}
   const chip=tg.closest('.lchip');if(chip&&G.downWasActive){openRecord(chip.dataset.rid);return;}
