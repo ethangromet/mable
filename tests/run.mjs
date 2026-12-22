@@ -206,9 +206,10 @@ test('after a comment from Claude, the page points to the Claude app',()=>{
   say('a','claude','10:00');assert.equal(run("claudeLast('r1')"),true);assert.equal(run("claudeLast('r2')"),false);
   say('b','u1','11:00');assert.equal(run("claudeLast('r1')"),false);
 });
-test('a visitor who is not signed in is told how to make their own copy',()=>{
-  const boot=fs.readFileSync(root+'/src/js/z-boot.js','utf8'),msg=boot.match(/DB_OFF\?'([^']*)'/)[1];
-  assert.match(msg,/^This is a preview/);assert.ok(msg.indexOf('choose Duplicate')<msg.indexOf('Already yours?'));
+test('without a database, visitors and the owner each get only their own message',async()=>{
+  const said=async user=>{const r=app({local:false});return r('async u=>{let m="";banner=x=>{m=x;};loadTemplate=async()=>({});USER=u;await startPreview();return m;}')(user);};
+  for(const u of [null,{isOwner:async()=>false},{isOwner:async()=>null},{isOwner:async()=>{throw 1;}}]){const m=await said(u);assert.match(m,/choose Duplicate/);assert.doesNotMatch(m,/Ask Claude/);}
+  const m=await said({isOwner:async()=>true});assert.match(m,/Ask Claude/);assert.doesNotMatch(m,/Duplicate/);
 });
 test('no two functions share a name',()=>{
   const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/src/js/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}
