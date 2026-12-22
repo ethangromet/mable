@@ -66,6 +66,8 @@ Preview locally with `python3 -m http.server 8765 --directory dist`. Outside Cla
 - `scripts/` – build script
 - `tests/` – automated checks
 
-## Credits
+## License and credits
+
+Mable is free to use, change and share under the [MIT License](LICENSE).
 
 Sample photos in `src/demo/` are from [Unsplash](https://unsplash.com) and used under the [Unsplash License](https://unsplash.com/license).
