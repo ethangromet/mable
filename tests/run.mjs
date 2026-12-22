@@ -74,6 +74,22 @@ test('a duplicate keeps the checklist, with its own item ids',()=>{
   const o=js(app()(`(()=>{const r=[...S.records.values()].find(r=>clOf(r).length);const n=S.records.get(duplicateRecord(r.id).id);return {a:clOf(r),b:clOf(n)};})()`));
   assert.ok(o.a.length);assert.equal(o.a.length,o.b.length);assert.ok(o.b.every((x,i)=>x.id!==o.a[i].id));
 });
+test('a duplicated base stands on its own, with every link inside it',()=>{
+  const o=js(app()(`(()=>{const P=[...S.records.values()],has=r=>JSON.stringify(r.c).includes('"claude"');patch('meta','base',{template:true});
+    const before=JSON.stringify([[...S.tables.values()],P]);const n=duplicateBase('base');
+    const ts=[...S.tables.values()].filter(t=>t.b===n),rs=ts.flatMap(t=>recsOf(t.id)),ids=new Set(rs.map(r=>r.id)),bad=[];
+    for(const r of rs)for(const f of fieldsOf(S.tables.get(r.t)))if(f.type==='link')for(const x of r.c[f.id]||[])if(!ids.has(x)||!(S.records.get(x).c[f.options.inverseFieldId]||[]).includes(r.id))bad.push(x);
+    const vs=ts.flatMap(t=>viewsOf(t.id)),old=[...S.views.values()].filter(v=>!ts.some(t=>t.id===v.tableId));
+    const leaks=old.flatMap(v=>[v.id,v.tableId,...S.tables.get(v.tableId).fields.map(f=>f.id)]).filter(i=>JSON.stringify([ts,rs,vs]).includes('"'+i+'"'));
+    const m=S.meta.get(n);const out={n:rs.length,all:P.length,vs:vs.length,old:old.length,links:rs.filter(r=>JSON.stringify(r.c).includes('"rec')).length,bad,leaks,same:before===JSON.stringify([[...S.tables.values()].filter(t=>t.b!==n),P.map(r=>S.records.get(r.id))]),tpl:!!m.template,had:P.some(has),claude:rs.some(has),jobs:JOBS.size};
+    undo();out.undone=!S.meta.has(n)&&S.records.size===P.length;return out;})()`));
+  assert.equal(o.n,o.all);assert.equal(o.vs,o.old);assert.ok(o.links>5);assert.deepEqual(o.bad,[]);assert.deepEqual(o.leaks,[]);assert.ok(o.same);assert.equal(o.tpl,false);assert.equal(o.claude,false);assert.ok(o.undone);
+});
+test('Home lists your bases and templates apart',()=>{
+  const o=js(app()(`(()=>{let html='';const was=setHTML;setHTML=(el,h)=>{html=h;};put('meta','mine',{name:'Mine',color:'red'});renderHome();const one=html;patch('meta','base',{template:true});renderHome();setHTML=was;return {one,html};})()`));
+  assert.ok(!o.one.includes('Templates'));const i=o.html.indexOf('Your bases'),j=o.html.indexOf('Templates');assert.ok(i>0&&j>i);
+  assert.ok(o.html.slice(i,j).includes('data-bid="mine"')&&o.html.slice(j).includes('data-bid="base"'));
+});
 test('insert above, insert below and duplicate land next to the record',()=>{
   const o=js(app()(`(()=>{const t=[...S.tables.values()].find(t=>recsOf(t.id).length>5);const id=recsOf(t.id)[2].id,at=x=>recsOf(t.id).findIndex(r=>r.id===x)-recsOf(t.id).findIndex(r=>r.id===id);return [at(insertNear(id,1).id),at(insertNear(id,-1).id),at(duplicateRecord(id).id)];})()`));
   assert.deepEqual(o,[1,-1,1]);

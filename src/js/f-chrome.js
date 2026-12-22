@@ -113,15 +113,20 @@ function renderBar(){
   const n=[...U.sel].filter(id=>S.records.has(id)).length;
   setHTML($('#selbar'),n?`<span>${n} selected</span>${S.canWrite?`<button class="danger" data-act="del-sel">Delete</button>`:''}<button data-act="clear-sel">Clear</button>`:'');
 }
-function ago(ts){if(!ts)return 'Not opened yet on this device';const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'Opened just now';if(m<60)return `Opened ${m} minute${m===1?'':'s'} ago`;const h=Math.round(m/60);if(h<24)return `Opened ${h} hour${h===1?'':'s'} ago`;const d=Math.round(h/24);return d<30?`Opened ${d} day${d===1?'':'s'} ago`:`Opened ${new Date(ts).toLocaleDateString()}`;}
+function ago(ts){if(!ts)return 'Not opened yet';const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'Opened just now';if(m<60)return `Opened ${m} minute${m===1?'':'s'} ago`;const h=Math.round(m/60);if(h<24)return `Opened ${h} hour${h===1?'':'s'} ago`;const d=Math.round(h/24);return d<30?`Opened ${d} day${d===1?'':'s'} ago`:`Opened ${new Date(ts).toLocaleDateString()}`;}
 const initials=n=>{const s=(n||'?').trim();return (s[0]||'?').toUpperCase()+(s[1]||'').toLowerCase();};
 function renderHome(){
   const el=$('#home');
   if(S.loadFailed){setHTML(el,loadFailedHTML());return;}
   if(!S.loaded){setHTML(el,`<div class="loading"><div class="spin"></div><div>Opening…</div></div>`);return;}
   const op=recall('tc-opened');const bs=basesSorted().sort((a,b)=>(op[b.id]||0)-(op[a.id]||0)||(a.order??0)-(b.order??0));
-  setHTML(el,`<div class="home-in"><div class="home-h"><h1>Home</h1></div>
-  ${bs.length?`<div class="home-grid">${bs.map(b=>`<div class="bcard" data-bid="${esc(b.id)}" role="button" tabindex="0"><span class="bcard-ic" style="background:${BASE_HEX[b.color]||BASE_HEX.blue}">${esc(initials(b.name))}</span><span class="bcard-t"><span class="bcard-n">${esc(b.name||'Untitled base')}</span><span class="bcard-s">${esc(ago(op[b.id]))}</span></span><button class="bcard-m" data-act="base-card-menu" aria-label="Base options">${ic('ellipsis')}</button></div>`).join('')}</div>`
+  const list=recall('tc-home').layout==='list';
+  const card=b=>`<div class="bcard" data-bid="${esc(b.id)}" role="button" tabindex="0"><span class="bcard-ic" style="background:${BASE_HEX[b.color]||BASE_HEX.blue}">${esc(initials(b.name))}</span><span class="bcard-t"><span class="bcard-n">${esc(b.name||'Untitled base')}</span><span class="bcard-s">${esc(ago(op[b.id]))}</span></span><button class="bcard-m" data-act="base-card-menu" aria-label="Base options">${ic('ellipsis')}</button></div>`;
+  // a base marked template:true is a sample to copy; everything else is the person's own
+  const sec=(title,items)=>items.length?`<section class="home-sec"><h2>${title}</h2><div class="${list?'home-list':'home-grid'}">${items.map(card).join('')}</div></section>`:'';
+  const layBtn=(k,icon,label)=>`<button class="tb tb-ic${list===(k==='list')?' on':''}" data-act="home-layout" data-k="${k}" aria-label="${label}" title="${label}" aria-pressed="${list===(k==='list')}">${ic(icon)}</button>`;
+  setHTML(el,`<div class="home-in"><div class="home-h"><h1>Home</h1>${bs.length?layBtn('list','list','List')+layBtn('grid','layout-grid','Grid'):''}</div>
+  ${bs.length?`${sec('Your bases',bs.filter(b=>!b.template))}${sec('Templates',bs.filter(b=>b.template))}`
   :`<div class="empty">${logoSVG('tm-logo big')}<h2>No bases yet</h2><p>A base holds related tables, like a project tracker or a content calendar.${S.canWrite?' Use the + button to create one.':''}</p></div>`}</div>${S.canWrite?`<button class="home-fab" data-act="new-base" title="Create base" aria-label="Create base">${ic('plus')}</button>`:''}`);
 }
 let VIEW_KEY=null;
@@ -149,6 +154,31 @@ function newBase(){
   put('meta',bid,{name:'Untitled base',color:COLORS.find(c=>!used.has(c)&&c!=='gray')||'blue',order:Math.max(0,...bs.map(b=>b.order||0))+1});
   U.home=false;U.baseId=bid;U.tableId=null;U.viewId=null;addTable('Table 1');
 }
+// copy a whole base: its tables, fields, records, views and the links between them, all with new ids.
+// The copy is always the person's own base, even when it comes from a template. Work given to Claude isn't handed over twice
+function duplicateBase(bid){
+  const b=S.meta.get(bid);if(!b||!guard())return null;
+  const bs=basesSorted(),nid=uid('bas'),idm=new Map(),ts=nowIso();
+  const tabs=[...S.tables.values()].filter(t=>baseOf(t)===bid),recs=tabs.flatMap(t=>recsOf(t.id)),views=tabs.flatMap(t=>viewsOf(t.id).filter(v=>S.views.has(v.id)));
+  for(const t of tabs){idm.set(t.id,uid('tbl'));for(const f of t.fields)idm.set(f.id,uid('fld'));}
+  for(const r of recs)idm.set(r.id,uid('rec'));for(const v of views)idm.set(v.id,uid('viw'));
+  const re=x=>Array.isArray(x)?x.map(re):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[idm.get(k)??k,re(v)])):typeof x==='string'?idm.get(x)??x:x;
+  const own=({id,...d})=>re(clone(d));
+  txLabel('duplicate base');HIST_OFF++;
+  try{
+    put('meta',nid,{name:uniqueName(bs.map(x=>x.name||''),(b.name||'Untitled base')+' copy'),color:b.color||'blue',order:Math.max(0,...bs.map(x=>x.order||0))+1});
+    for(const t of tabs)put('tables',idm.get(t.id),{...own(t),b:nid});
+    for(const v of views)put('views',idm.get(v.id),own(v));
+    for(const r of recs){
+      const c=re(clone(r.c||{}));
+      for(const f of fieldsOf(S.tables.get(r.t)))if(f.type==='user'&&Array.isArray(c[idm.get(f.id)]))c[idm.get(f.id)]=c[idm.get(f.id)].filter(x=>x!==CLAUDE_ID);
+      const cl=clCopy(r);put('records',idm.get(r.id),{t:idm.get(r.t),c,ct:ts,mt:ts,n:r.n,o:r.o,...(ME?{cb:ME}:{}),...(cl.length?{cl}:{})});
+    }
+  }finally{HIST_OFF--;}
+  openBase(nid);
+  toast(b.template?`Created a base from “${b.name}”`:`Duplicated base “${b.name}”`,{action:'Undo',fn:undo});
+  return nid;
+}
 async function deleteBase(bid){
   const b=S.meta.get(bid);if(!b||!guard())return;
   const ts=[...S.tables.values()].filter(t=>baseOf(t)===bid);const n=ts.reduce((a,t)=>a+recsOf(t.id).length,0);
@@ -163,6 +193,7 @@ function baseMenu(anchor,bid=U.baseId,{onHome=false}={}){
     onHome&&{icon:'external-link',label:'Open base',fn:()=>openBase(bid)},
     S.canWrite&&{icon:'pencil',label:'Rename base',fn:()=>renameBase(bid)},
     S.canWrite&&{icon:'palette',label:'Change base color',fn:()=>colorPicker(anchor,bid)},
+    S.canWrite&&{icon:'copy',label:S.meta.get(bid)?.template?'Use template':'Duplicate base',fn:()=>duplicateBase(bid)},
     !onHome&&{icon:'download',label:'Download this view as CSV',fn:()=>exportCSV()},
     !onHome&&{icon:'copy',label:'Copy this view as CSV',fn:()=>exportCSV(true)},
     !onHome&&{sep:true},
@@ -315,8 +346,9 @@ function bindChrome(){
   home.addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');
     if(a?.dataset.act==='new-base'){newBase();return;}
+    if(a?.dataset.act==='home-layout'){remember('tc-home','layout',a.dataset.k);renderHome();return;}
     if(a?.dataset.act==='base-card-menu'){e.stopPropagation();const bid=a.closest('[data-bid]').dataset.bid;togglePop(a,()=>baseMenu(a,bid,{onHome:true}));return;}
     const c=e.target.closest('[data-bid]');if(c)openBase(c.dataset.bid);
   });
-  home.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.bcard'))openBase(e.target.dataset.bid);});
+  home.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-bid]'))openBase(e.target.dataset.bid);});
 }
