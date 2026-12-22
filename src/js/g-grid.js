@@ -356,6 +356,8 @@ function gridClick(e){
   const grp=tg.closest('.g-grp');if(grp){const k=G.v.id+grp.dataset.path;U.collapsed.has(k)?U.collapsed.delete(k):U.collapsed.add(k);gridCompute();gridPaint(true);return;}
   const fc=tg.closest('.g-fc[data-f]');if(fc){togglePop(fc,()=>popSummary(fc,fc.dataset.f));return;}
   if(tg.closest('.g-chk,.g-all'))return;
+  // touch has no hover to show the checkbox, so tapping the row number selects the row
+  const rn=TOUCH&&S.canWrite&&!ab&&tg.closest('.g-c.g-rn');if(rn){const rid=rn.parentNode.dataset.r;U.sel.has(rid)?U.sel.delete(rid):U.sel.add(rid);gridHead();gridPaint(true);renderBar();return;}
   if(e.shiftKey&&G.rng)return;
   const c=tg.closest('.g-c[data-f]');if(!c)return;
   const rid=c.parentNode.dataset.r,fid=c.dataset.f,f=FIELDS.get(fid);if(!f)return;

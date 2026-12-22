@@ -217,6 +217,12 @@ test('on a phone, the frozen grid columns leave half the screen to scroll in',()
   assert.equal(at(375,100)[1],100);
   assert.deepEqual(js(at(1200,306)),[88,306,300]);
 });
+test('quick taps never rename, and touch never needs a hover to reveal a control',()=>{
+  const r=app();r('S.canWrite=true');assert.equal(r('dblRename()'),true);assert.equal(r('TOUCH=true,dblRename()'),false);
+  const css=fs.readFileSync(root+'/src/app.css','utf8').replace(/@media \(hover:hover\)\{(?:[^{}]*\{[^}]*\})*\}/g,'');
+  assert.equal(css.match(/\.(side-v|g-row):hover [^{]*\{[^}]*display:/),null);
+  for(const l of src.split('\n'))if(/addEventListener\('dblclick'.*rename/.test(l))assert.ok(l.includes('dblRename()'),l.slice(0,120));
+});
 test('no two functions share a name',()=>{
   const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/src/js/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}
   assert.deepEqual(twice,[]);

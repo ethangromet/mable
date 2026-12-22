@@ -257,7 +257,7 @@ function showHelp(){
 }
 function bindChrome(){
   const top=$('#top');
-  top.addEventListener('dblclick',e=>{if(e.target.closest('.base-name')&&S.canWrite)renameBase(U.baseId);});
+  top.addEventListener('dblclick',e=>{if(e.target.closest('.base-name')&&dblRename())renameBase(U.baseId);});
   top.addEventListener('keydown',e=>{if(!e.target.matches('.base-ren'))return;e.stopPropagation();if(e.key==='Enter')endBaseRename(e.target,true);else if(e.key==='Escape')endBaseRename(e.target,false);});
   top.addEventListener('input',e=>{if(e.target.matches('.base-ren'))sizeRen(e.target);});
   top.addEventListener('focusout',e=>{if(e.target.matches('.base-ren'))endBaseRename(e.target,true);});
@@ -291,7 +291,7 @@ function bindChrome(){
       renderTabs();
     },true);
   });
-  $('#tabs').addEventListener('dblclick',e=>{if(e.target.closest('.tab-ren,.tab-caret'))return;const tab=e.target.closest('[data-tid]');if(tab&&S.canWrite)renameTable(tab.dataset.tid);});
+  $('#tabs').addEventListener('dblclick',e=>{if(e.target.closest('.tab-ren,.tab-caret'))return;const tab=e.target.closest('[data-tid]');if(tab&&dblRename())renameTable(tab.dataset.tid);});
   $('#tabs').addEventListener('keydown',e=>{if(!e.target.matches('.tab-ren'))return;e.stopPropagation();if(e.key==='Enter')endTableRename(e.target,true);else if(e.key==='Escape')endTableRename(e.target,false);});
   $('#tabs').addEventListener('input',e=>{if(e.target.matches('.tab-ren'))sizeRen(e.target);});
   $('#tabs').addEventListener('focusout',e=>{if(e.target.matches('.tab-ren'))endTableRename(e.target,true);});
@@ -315,7 +315,7 @@ function bindChrome(){
       txLabel('reorder views');ids.forEach((id,k)=>{if(S.views.get(id).order!==k+1)updateView(id,{order:k+1});});
     });
   });
-  side.addEventListener('dblclick',e=>{const row=e.target.closest('[data-vid]');if(row&&S.canWrite&&S.views.has(row.dataset.vid))renameView(row.dataset.vid);});
+  side.addEventListener('dblclick',e=>{const row=e.target.closest('[data-vid]');if(row&&dblRename()&&S.views.has(row.dataset.vid))renameView(row.dataset.vid);});
   const endRename=(inp,save)=>{if(U.renaming!==inp.dataset.vid)return;U.renaming=null;const n=inp.value.trim();if(save&&n&&n!==S.views.get(inp.dataset.vid)?.name)txLabel('rename view'),updateView(inp.dataset.vid,{name:n});renderSide();};
   side.addEventListener('keydown',e=>{
     if(e.target.matches('.side-ren')){e.stopPropagation();if(e.key==='Enter')endRename(e.target,true);else if(e.key==='Escape')endRename(e.target,false);return;}
