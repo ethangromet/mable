@@ -100,6 +100,12 @@ test('a new window opens where this device left off',()=>{
   // a deleted view falls back to a base, and a base remembers its last view in any table
   m['tc-place']='{"at":"viwGone"}';m['tc-opened']='{"base":9}';m['tc-lastview']='{"base":"viwTeamDir"}';assert.equal(open(m).at(),'viwTeamDir');
 });
+test('Work with Claude: prompts carry no link and can be partly selected',()=>{
+  const html=app()('noteHTML(IB_NOTES[0])');assert.ok(!html.includes('http')&&!html.includes('Optional'));assert.match(html,/c-blue">Preferred</);assert.match(html,/my Mable artifact/);
+  const at=x=>html.indexOf(x);assert.ok(at('data-k="auto"')>0&&at('data-k="auto"')<at('assign Claude a task')&&at('assign Claude a task')<at('data-k="ask"'));assert.equal(html.split('ibn-card').length,3);
+  const auto=app()('IB_PROMPTS.auto');assert.ok(auto.includes('every hour')&&auto.indexOf('check jobs')>0&&auto.indexOf('check jobs')<auto.indexOf('agents/guide'));
+  assert.ok(!/\.ibn-code pre\{[^}]*user-select:all/.test(fs.readFileSync(root+'/src/app.css','utf8')));
+});
 test('insert above, insert below and duplicate land next to the record',()=>{
   const o=js(app()(`(()=>{const t=[...S.tables.values()].find(t=>recsOf(t.id).length>5);const id=recsOf(t.id)[2].id,at=x=>recsOf(t.id).findIndex(r=>r.id===x)-recsOf(t.id).findIndex(r=>r.id===id);return [at(insertNear(id,1).id),at(insertNear(id,-1).id),at(duplicateRecord(id).id)];})()`));
   assert.deepEqual(o,[1,-1,1]);
