@@ -59,7 +59,7 @@ async function boot(){
   scheduleRender();
   const api=window.claude;
   if(!api||typeof api.use!=='function'){startLocal('Preview: changes are not saved. Open this page as a Claude artifact to save them.');return;}
-  // use() gives null when the page never declared the capability, and throws when the database can't be reached
+  // use() gives null when a visitor isn't signed in or the page never declared the capability (it can't tell which), and throws when the database can't be reached
   let DB_OFF=false;try{DB=await api.use('db');DB_OFF=!DB;}catch(e){console.warn('db unavailable',e);DB=null;}
   try{USER=await api.use('user');}catch{USER=null;}
   try{ASSETS=await api.use('assets');}catch{ASSETS=null;}
@@ -68,6 +68,6 @@ async function boot(){
   try{ME=USER?(await USER.id())||null:null;}catch{ME=null;}
   try{if(USER&&typeof USER.can==='function'){const ok=await USER.can('data.write');CAN_KNOWN=ok===true||ok===false;if(ok===false)S.canWrite=false;}}catch{}
   if(DB)startDb();
-  else startLocal(DB_OFF?'This copy of Mable doesn’t have its database turned on yet, so changes are not saved. Ask Claude: “Turn on the db, assets, downloads and user capabilities for my Mable artifact.”':'This base can’t reach its database right now, so you’re looking at sample data and changes are not saved.');
+  else startLocal(DB_OFF?'This is a preview, so changes aren’t saved. Sign in and choose Duplicate to make your own. Already yours? Ask Claude: “Turn on the db, assets, downloads and user capabilities for my Mable artifact.”':'This base can’t reach its database right now, so you’re looking at sample data and changes are not saved.');
 }
 boot();
