@@ -22,11 +22,11 @@ The first time you open the link, your copy fills with three templates: **Produc
 
 ## Bring in your team
 
-1. Open your copy on claude.ai and share it with your organization, or with specific people.
-2. Give the people who should make changes **Contributor** access or higher. Viewers and Commenters can look but not edit.
+1. Open your copy on claude.ai and choose **Share**. On a Team or Enterprise plan you can share it with your whole organization; on Pro, Max or Ultra, invite people by email.
+2. Give the people who should make changes the right access. On Team and Enterprise that's **Contributor**, which lets them change the data but not the app. On Pro, Max and Ultra it's **Editor**, which lets them change both. Viewers and Commenters can look but not edit.
 3. Assign work and @mention people by name.
 
-People outside your organization can look at a copy you've made public, but they can't change anything unless you make them Editors. Anything in a public copy can be read by anyone signed in to Claude who has the link, so keep private work in a copy you haven't made public.
+People who open a public link can look but not change anything. Anything in a public copy can be read by anyone signed in to Claude who has the link, so keep private work in a copy you haven't made public.
 
 To give someone a separate Mable of their own, send them this page instead of your link.
 
