@@ -195,6 +195,11 @@ test('the template bases are whole: links go both ways, photos exist, nobody rea
     }
   }
 });
+test('the Marketing sample reads right in any month',()=>{
+  const words=JSON.stringify(template.records.filter(x=>/^tbl(Content|Campaigns)$/.test(x.t)).map(x=>Object.values(x.c))).replace(/\d{4}-\d\d-\d\d/g,'');
+  assert.ok(words.length>5000);
+  assert.equal(words.match(/\b(20\d\d|january|february|april|june|july|august|september|october|november|december|spring|summer|autumn|winter|christmas|new year|this year|year in review)\b/i),null);
+});
 test('no two functions share a name',()=>{
   const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/src/js/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}
   assert.deepEqual(twice,[]);

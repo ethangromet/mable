@@ -9,8 +9,8 @@ When the user asks to publish, install, deploy or "make my own" Mable (or this a
 1. Run `sh scripts/build.sh`, then `node tests/run.mjs`. If a test fails, fix it before publishing.
 2. Publish every file in `dist/` with the artifacts connector's `publish_files`, title "Mable", icon "spreadsheet", each served at its path inside `dist/`: `index.html`, `app.js`, `app.css`, `template.json`, `thumb.jpg` (the cover image), and each photo in `dist/demo/` as `demo/<name>.jpg`.
 3. Right away, call `declare_capabilities` on the new artifact (base_version = the version the publish returned) with exactly:
-   `{"db": {}, "assets": {}, "downloads": {}, "user": {"scopes": ["profile"]}}`
-   Without this the page opens but can't save anything. Never skip it.
+   `{"db": {}, "assets": {}, "downloads": {}, "desktop": {}, "user": {"scopes": ["profile"]}}`
+   Without this the page opens but can't save anything. Never skip it. (`desktop` only gives the installed app Mable's icon.)
 4. Save the new copy's link in its database with `db_write`: set `agents/home` to `{"url": "<the artifact's claude.ai link>"}`. Claude sessions read it to know this copy's link.
 5. Give the user the link. Tell them the first visit fills their new database with three template bases, Product, Marketing and Sales, which they can copy with "Use template", change or delete.
 
