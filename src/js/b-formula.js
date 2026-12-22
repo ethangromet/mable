@@ -115,6 +115,8 @@ function binop(op,a,b){
 }
 const flat=a=>a.flat(Infinity);
 const nums=a=>flat(a).filter(x=>x!=null&&x!=='').map(toNum);
+// the dates in a list that holds nothing else, else null
+const allDates=a=>{const l=flat(a).filter(x=>x!=null&&x!=='');return l.length&&l.every(x=>x instanceof Date)?l:null;};
 const lazy=fn=>(fn.lazy=true,fn);
 function round(x,p){const m=10**p;return Math.round((x+Number.EPSILON*Math.sign(x))*m)/m;}
 const UNIT={ms:'ms',millisecond:'ms',milliseconds:'ms',s:'s',second:'s',seconds:'s',m:'m',minute:'m',minutes:'m',h:'h',hour:'h',hours:'h',d:'d',day:'d',days:'d',w:'w',week:'w',weeks:'w',M:'M',month:'M',months:'M',Q:'Q',quarter:'Q',quarters:'Q',y:'y',year:'y',years:'y'};
@@ -141,7 +143,7 @@ const FN={
   ISERROR:lazy((a,c)=>{try{ev(a[0],c);return false;}catch{return true;}}),
   SUM:a=>nums(a).reduce((s,x)=>s+x,0),
   AVERAGE:a=>{const n=nums(a);return n.length?n.reduce((s,x)=>s+x,0)/n.length:0;},
-  MIN:a=>{const n=nums(a);return n.length?Math.min(...n):0;},MAX:a=>{const n=nums(a);return n.length?Math.max(...n):0;},
+  MIN:a=>{const d=allDates(a);if(d)return new Date(Math.min(...d));const n=nums(a);return n.length?Math.min(...n):0;},MAX:a=>{const d=allDates(a);if(d)return new Date(Math.max(...d));const n=nums(a);return n.length?Math.max(...n):0;},
   COUNT:a=>flat(a).filter(x=>typeof x==='number').length,COUNTA:a=>flat(a).filter(x=>x!=null&&x!=='').length,COUNTALL:a=>flat(a).length,
   ROUND:a=>round(toNum(a[0]),toNum(a[1])),
   ROUNDUP:a=>{const p=10**toNum(a[1]),x=toNum(a[0]);return Math.sign(x)*Math.ceil(Math.abs(x)*p)/p;},
@@ -169,11 +171,15 @@ const FN={
   DATEADD:a=>dateAdd(toDate(a[0]),toNum(a[1]),toStr(a[2]||'days')),
   DATETIME_DIFF:a=>dateDiff(toDate(a[0]),toDate(a[1]),toStr(a[2]||'seconds')),
   DATETIME_FORMAT:a=>fmtTok(toDate(a[0]),a[1]==null?'YYYY-MM-DD':toStr(a[1])),
-  DATESTR:a=>ymd(toDate(a[0])),DATETIME_PARSE:a=>toDate(a[0]),
+  DATESTR:a=>ymd(toDate(a[0])),DATETIME_PARSE:a=>{if(a[0]==null||typeof a[0]!=='string')return toDate(a[0]);const d=parseLooseDate(a[0],/^\W*D/i.test(toStr(a[1])));if(!d)throw new FErr('Not a date');return d;},
   YEAR:a=>toDate(a[0]).getFullYear(),MONTH:a=>toDate(a[0]).getMonth()+1,DAY:a=>toDate(a[0]).getDate(),
   WEEKDAY:a=>toDate(a[0]).getDay(),WEEKNUM:a=>weekNum(toDate(a[0])),HOUR:a=>toDate(a[0]).getHours(),MINUTE:a=>toDate(a[0]).getMinutes(),SECOND:a=>toDate(a[0]).getSeconds(),
   IS_BEFORE:a=>toDate(a[0])<toDate(a[1]),IS_AFTER:a=>toDate(a[0])>toDate(a[1]),
-  IS_SAME:a=>{const x=toDate(a[0]),y=toDate(a[1]);switch(unitOf(a[2]||'ms')){case 'y':return x.getFullYear()===y.getFullYear();case 'M':return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth();case 'd':return ymd(x)===ymd(y);default:return x.getTime()===y.getTime();}},
+  IS_SAME:a=>{const x=toDate(a[0]),y=toDate(a[1]);switch(unitOf(a[2]||'ms')){case 'y':return x.getFullYear()===y.getFullYear();case 'M':return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth();case 'd':return ymd(x)===ymd(y);
+    case 'Q':return x.getFullYear()===y.getFullYear()&&Math.floor(x.getMonth()/3)===Math.floor(y.getMonth()/3);
+    case 'w':return ymd(addDays(x,-x.getDay()))===ymd(addDays(y,-y.getDay()));
+    case 'h':return Math.floor(x/36e5)===Math.floor(y/36e5);case 'm':return Math.floor(x/6e4)===Math.floor(y/6e4);case 's':return Math.floor(x/1e3)===Math.floor(y/1e3);
+    default:return x.getTime()===y.getTime();}},
   WORKDAY:a=>{let d=sod(toDate(a[0]));let n=Math.trunc(toNum(a[1]));const s=Math.sign(n);while(n){d=addDays(d,s);const w=d.getDay();if(w&&w!==6)n-=s;}return d;},
   WORKDAY_DIFF:a=>workdayDiff(toDate(a[0]),toDate(a[1])),
   CREATED_TIME:(a,c)=>parseDate(c.rec.ct),LAST_MODIFIED_TIME:(a,c)=>parseDate(c.rec.mt||c.rec.ct),RECORD_ID:(a,c)=>c.rec.id,

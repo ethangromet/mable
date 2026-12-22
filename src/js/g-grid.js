@@ -452,10 +452,12 @@ function rowMenu(anchor,rid){
     S.canWrite&&{icon:'trash-2',label:delIds.length>1?`Delete ${delIds.length} records`:'Delete record',danger:true,fn:()=>deleteRecords(delIds)},
   ].filter(Boolean));
   const multi=delIds.length>1;
+  // a record inserted in a group belongs to that group
+  const preset=G.recIt?.[G.ri.get(rid)]?.preset||{};
   openMenu(anchor,[
     {icon:'maximize-2',label:'Expand record',fn:()=>openRecord(rid,{list:visibleOrder()})},
-    S.canWrite&&{icon:'arrow-up-to-line',label:'Insert record above',disabled:sorted,fn:()=>insertNear(rid,-1)},
-    S.canWrite&&{icon:'arrow-down-to-line',label:'Insert record below',disabled:sorted,fn:()=>insertNear(rid,1)},
+    S.canWrite&&{icon:'arrow-up-to-line',label:'Insert record above',disabled:sorted,fn:()=>insertNear(rid,-1,preset)},
+    S.canWrite&&{icon:'arrow-down-to-line',label:'Insert record below',disabled:sorted,fn:()=>insertNear(rid,1,preset)},
     S.canWrite&&{icon:'copy',label:'Duplicate record',fn:()=>duplicateRecord(rid)},
     {icon:'clipboard-list',label:'Copy record as text',fn:()=>copyRecordText(rid)},
     S.canWrite&&{sep:true},

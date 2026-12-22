@@ -41,11 +41,11 @@ function undo(){if(!guard())return;txClose();const e=U.undo.pop();if(!e){toast('
 function redo(){if(!guard())return;txClose();const e=U.redo.pop();if(!e){toast('Nothing to redo');return;}applySnapshots(e.docs,'after');U.undo.push(e);toast('Redone: '+e.label);}
 function nextN(tid){let n=0;for(const r of S.records.values())if(r.t===tid&&(r.n||0)>n)n=r.n;return n+1;}
 function nextO(tid){let o=0;for(const r of S.records.values())if(r.t===tid&&(r.o||0)>o)o=r.o;return o+1;}
-function createRecord(tid,cells={},{o,label='Add record',pin=true}={}){
+function createRecord(tid,cells={},{o,label='Add record',pin=true,cl}={}){
   if(!guard())return null;
   const id=uid('rec'),ts=nowIso(),c={};
   for(const [fid,v] of Object.entries(cells||{})){const f=FIELDS.get(fid);if(!f||isComputed(f)||isEmptyV(v)||FTABLE.get(fid)!==tid)continue;c[fid]=f.type==='link'?(f.options?.single?v.slice(-1):v).filter(x=>S.records.has(x)):clone(v);}
-  const rec={id,t:tid,c,ct:ts,mt:ts,n:nextN(tid),o:o??nextO(tid),...(ME?{cb:ME}:{})};
+  const rec={id,t:tid,c,ct:ts,mt:ts,n:nextN(tid),o:o??nextO(tid),...(ME?{cb:ME}:{}),...(cl?.length?{cl}:{})};
   const W=workSet();
   for(const [fid,v] of Object.entries(c)){const f=FIELDS.get(fid);if(f.type==='link')linkInverse(W,id,f,[],v);}
   commit({created:[rec],cells:W.cells()},label);
@@ -62,13 +62,21 @@ function deleteRecords(ids){
   if(U.active&&set.has(U.active.rid))U.active=null;
   toast(recs.length>1?`Deleted ${recs.length} records`:'Deleted 1 record',{action:'Undo',fn:undo});
 }
-function orderBetween(rec,dir){
+// the order value just above (dir<0) or below a record in its table
+function orderBeside(rec,dir){
   const list=recsOf(rec.t);const i=list.indexOf(rec);
   if(dir<0){const p=list[i-1];return p?((p.o??0)+(rec.o??0))/2:(rec.o??1)-1;}
   const n=list[i+1];return n?((rec.o??0)+(n.o??0))/2:(rec.o??0)+1;
 }
-function insertNear(rid,dir,preset={}){const r=S.records.get(rid);if(!r)return null;return createRecord(r.t,preset,{o:orderBetween(r,dir)});}
-function duplicateRecord(rid){const r=S.records.get(rid);if(!r)return;const n=createRecord(r.t,clone(r.c),{o:orderBetween(r,1),label:'duplicate record'});if(n)toast('Duplicated record');return n;}
+function insertNear(rid,dir,preset={}){const r=S.records.get(rid);if(!r)return null;return createRecord(r.t,preset,{o:orderBeside(r,dir)});}
+// a copy keeps the record's links, except where the other side can hold only one: a task belongs to one project,
+// so a copied project starts without tasks instead of taking the original's
+function duplicateRecord(rid){
+  const r=S.records.get(rid);if(!r)return;const c=clone(r.c||{});
+  for(const f of fieldsOf(S.tables.get(r.t)))if(f.type==='link'&&FIELDS.get(f.options?.inverseFieldId)?.options?.single)delete c[f.id];
+  const n=createRecord(r.t,c,{o:orderBeside(r,1),label:'duplicate record',cl:clCopy(r)});if(n)toast('Duplicated record');return n;
+}
+const clCopy=r=>clOf(r).map(x=>({...clone(x),id:uid('chk')}));
 function ensureChoices(fid,names){
   const f=FIELDS.get(fid);if(!f)return [];
   const choices=[...(f.options?.choices||[])];const ids=[];let added=false;
@@ -121,7 +129,7 @@ function duplicateTable(tid){
       const ids=(c[fid]||[]).filter(x=>S.records.has(x));c[fid]=ids;
       for(const x of ids){const m=back.get(x)||{};(m[inv]=m[inv]||[]).push(nid);back.set(x,m);}
     }
-    put('records',nid,{t:ntid,c,ct:ts,mt:ts,n:r.n,o:r.o});
+    const cl=clCopy(r);put('records',nid,{t:ntid,c,ct:ts,mt:ts,n:r.n,o:r.o,...(cl.length?{cl}:{})});
   }
   for(const [rid,cells] of back)patch('records',rid,{c:cells,mt:ts});
   let first=null;
@@ -167,6 +175,8 @@ function convertValue(oldV,oldF,newF,rec){
   const sel=t=>t==='singleSelect'||t==='multipleSelect';
   if(sel(oldF.type)&&sel(newF.type)){const a=Array.isArray(oldV)?oldV:(oldV?[oldV]:[]);return newF.type==='singleSelect'?(a[0]??null):a;}
   if(newF.type==='checkbox'){if(oldF.type==='checkbox')return oldV;const s=dispVal(oldV,oldF).trim();return !!s&&!/^(0|false|no|off|unchecked)$/i.test(s);}
+  // a date stays the same date, whichever way round either field writes it
+  if(newF.type==='date'&&isDateType(oldF)){const d=parseDate(isComputed(oldF)?val(rec,oldF):oldV);return d?(newF.options?.includeTime?ymdhm(d):ymd(d)):null;}
   const text=isComputed(oldF)?disp(rec,oldF):dispVal(oldV,oldF);
   return parseInput(text,newF,{create:newF.type==='link'});
 }
@@ -187,6 +197,8 @@ function saveFieldEdit(tid,fid,def){
       const ov=r.c?.[fid];
       if(!isComputed(old)&&isEmptyV(ov))continue;
       let nv;try{nv=convertValue(ov,old,nf,r);}catch{nv=null;}
+      // what can't be converted is cleared; a computed field leaves the old values alone
+      if(nv===undefined&&!isComputed(nf))nv=null;
       if(nv!==undefined&&!sameVal(nv,ov))pending.push({rid:r.id,value:nv});
     }
   }

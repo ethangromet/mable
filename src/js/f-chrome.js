@@ -65,7 +65,7 @@ applyTheme();
 function sizeRen(inp){inp.style.width=`calc(${Math.max(inp.value.length,4)}ch + 22px)`;}
 function renderTop(){
   setHTML($('#top'),`${U.home?`<span class="lockup">${lockupSVG()}</span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button>${U.renamingBase===U.baseId?`<input class="base-ren" value="${esc(curBase().name||'Untitled base')}" aria-label="Base name" maxlength="80" spellcheck="false">`:`<button class="base-name" data-act="base-menu" title="Double-click to rename"><span>${esc(curBase().name||'Untitled base')}</span>${ic('chevron-down')}</button>`}`}
-  <div class="top-sp"></div>${U.home?'':`<button class="top-find" data-act="cmd" title="Search and commands (${MOD}K)">${ic('search')}<span>Search</span><span class="top-kbd">${MOD}K</span></button>`}<span class="sync" id="sync"></span>
+  <div class="top-sp"></div>${U.home?'':`<button class="top-find" data-act="cmd" title="Search and commands (${MOD}K)">${ic('search')}<span>Search</span><span class="top-kbd">${MOD}K</span></button>`}<button class="sync" id="sync" data-act="sync" disabled></button>
   <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('undo-2')}</button>
   <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('redo-2')}</button>
   <button class="top-btn" data-act="theme" title="Appearance" aria-label="Appearance">${ic(THEME_IC[THEME])}</button>
@@ -117,6 +117,7 @@ function ago(ts){if(!ts)return 'Not opened yet on this device';const m=Math.roun
 const initials=n=>{const s=(n||'?').trim();return (s[0]||'?').toUpperCase()+(s[1]||'').toLowerCase();};
 function renderHome(){
   const el=$('#home');
+  if(S.loadFailed){setHTML(el,loadFailedHTML());return;}
   if(!S.loaded){setHTML(el,`<div class="loading"><div class="spin"></div><div>Opening…</div></div>`);return;}
   const op=recall('tc-opened');const bs=basesSorted().sort((a,b)=>(op[b.id]||0)-(op[a.id]||0)||(a.order??0)-(b.order??0));
   setHTML(el,`<div class="home-in"><div class="home-h"><h1>Home</h1></div>
@@ -124,8 +125,10 @@ function renderHome(){
   :`<div class="empty">${logoSVG('tm-logo big')}<h2>No bases yet</h2><p>A base holds related tables, like a project tracker or a content calendar.${S.canWrite?' Use the + button to create one.':''}</p></div>`}</div>${S.canWrite?`<button class="home-fab" data-act="new-base" title="Create base" aria-label="Create base">${ic('plus')}</button>`:''}`);
 }
 let VIEW_KEY=null;
+const loadFailedHTML=()=>`<div class="empty">${ic('cloud-off','ic-big')}<h2>This base couldn’t load</h2><p>Your data is safe. Reload to try again.</p></div>`;
 function renderView(){
   const el=$('#view');
+  if(S.loadFailed){VIEW_KEY=null;setHTML(el,loadFailedHTML());return;}
   if(!S.loaded&&!S.tables.size){VIEW_KEY=null;setHTML(el,`<div class="loading"><div class="spin"></div><div>Opening base…</div></div>`);return;}
   const t=curTable(),v=curView();
   if(!t||!v){VIEW_KEY=null;setHTML(el,`<div class="empty">${ic('table','ic-big')}<h2>This base has no tables yet</h2><p>Create a table to start adding records. You can also ask Claude to build one for you: it can read and write this base directly.</p>${S.canWrite?'<button class="btn base" data-act="add-table">'+ic('plus')+' Create a table</button>':''}</div>`);return;}
@@ -195,8 +198,9 @@ function viewMenu(anchor,vid){
 }
 function csvOf(v,t){
   const fs=visibleFields(v,t);const q=s=>/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
-  const guard=s=>/^[=+\-@]/.test(s)?"'"+s:s;
-  return [fs.map(f=>q(f.name)),...viewRecords(v).map(r=>fs.map(f=>q(guard(f.type==='checkbox'?(val(r,f)?'checked':''):disp(r,f)))))].map(r=>r.join(',')).join('\r\n');
+  // text that a spreadsheet would run as a formula gets a leading '; numbers (even negative ones) stay numbers
+  const guard=(s,f)=>/^[=+\-@]/.test(s)&&kindOf(f)!=='number'&&!/^[+\-]?[\d.,]+%?$/.test(s)?"'"+s:s;
+  return [fs.map(f=>q(f.name)),...viewRecords(v).map(r=>fs.map(f=>q(guard(f.type==='checkbox'?(val(r,f)?'checked':''):disp(r,f),f))))].map(r=>r.join(',')).join('\r\n');
 }
 async function exportCSV(copy){
   const v=curView(),t=curTable();if(!v||!t)return;
@@ -221,6 +225,7 @@ function bindChrome(){
     if(a==='home')goHome();
     else if(a==='base-menu')togglePop(b,()=>baseMenu(b));
     else if(a==='theme')togglePop(b,()=>themeMenu(b));
+    else if(a==='sync')retryFailed();
     else if(a==='cmd')openPalette();
     else if(a==='undo')undo();else if(a==='redo')redo();else if(a==='help')showHelp();
   });

@@ -216,7 +216,9 @@ function computedHTML(v,o){
   if(typeof v==='number')return `<span class="num">${esc(fmtComputed(v,o))}</span>`;
   return `<span class="tx">${esc(fmtComputed(v,o))}</span>`;
 }
-function cellHTML(rec,f,mode){
+// one value that can't be drawn shows as an error in its own cell instead of stopping the whole view
+function cellHTML(rec,f,mode){try{return cellDraw(rec,f,mode);}catch(e){console.warn('cell',rec?.id,f?.id,e);return '<span class="err">#ERROR!</span>';}}
+function cellDraw(rec,f,mode){
   const v=val(rec,f);const o=f.options||{};
   switch(f.type){
     case 'text':return isEmptyV(v)?'':`<span class="tx">${esc(v)}</span>`;
@@ -226,12 +228,13 @@ function cellHTML(rec,f,mode){
     case 'url':{if(isEmptyV(v))return '';const u=safeUrl(v);return mode==='expanded'&&u?`<a class="lnk" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:`<span class="tx lnk">${esc(v)}</span>`;}
     case 'number':case 'currency':case 'percent':return isEmptyV(v)?'':`<span class="num">${esc(dispVal(v,f))}</span>`;
     case 'checkbox':return `<span class="chk${v?' on':''}" role="checkbox" aria-checked="${!!v}">${v?ic('check','fill'):''}</span>`;
-    case 'singleSelect':{const c=choiceOf(f,v);return c?pill(c):'';}
-    case 'multipleSelect':return (v||[]).map(id=>choiceOf(f,id)).filter(Boolean).map(pill).join('');
+    case 'singleSelect':{const c=choiceOf(f,Array.isArray(v)?v[0]:v);return c?pill(c):'';}
+    // list fields tolerate a lone value (from an older field type, or an agent's write) so one bad cell can't blank a view
+    case 'multipleSelect':return asList(v).map(id=>choiceOf(f,id)).filter(Boolean).map(pill).join('');
     case 'date':case 'createdTime':case 'lastModifiedTime':return isEmptyV(v)?'':`<span class="tx">${esc(fmtDate(v,o))}</span>`;
     case 'rating':return mode==='group'&&!v?'':ratingHTML(v,o.max||5,mode==='grid'||mode==='expanded');
-    case 'link':return (v||[]).map(lchip).join('');
-    case 'user':return (v||[]).map(uchip).join('');
+    case 'link':return asList(v).map(lchip).join('');
+    case 'user':return asList(v).map(uchip).join('');
     case 'attachment':return isEmptyV(v)?'':attHTML(v);
     case 'lookup':{const t=terminal(f);if(!v?.length)return '';if(t.type==='singleSelect'||t.type==='multipleSelect')return v.map(id=>choiceOf(t,id)).filter(Boolean).map(pill).join('');if(t.type==='link')return v.map(lchip).join('');if(t.type==='attachment')return attHTML(v);return v.map(x=>{const s=dispScalar(x,t);return s===''?'':`<span class="lkp">${esc(s)}</span>`;}).join('');}
     case 'count':case 'autoNumber':return v==null?'':`<span class="num">${esc(String(v))}</span>`;
@@ -253,6 +256,14 @@ function editString(rec,f){
     default:return typeof v==='string'?v:dispVal(v,f);
   }
 }
+// "Smith, John, Acme" → the names in it. A name may hold commas itself, so the longest run that is a known name wins
+function splitNames(text,known){
+  const p=text.split(',').map(x=>x.trim()).filter(Boolean),out=[];
+  for(let i=0;i<p.length;){let j=p.length;while(j>i+1&&!known(p.slice(i,j).join(', ').toLowerCase()))j--;out.push(p.slice(i,j).join(', '));i=j;}
+  return out;
+}
+const nameSet=l=>{const s=new Set(l.map(x=>String(x||'').toLowerCase().replace(/\s*,\s*/g,', ')));return n=>s.has(n);};
+const sameName=(a,b)=>String(a||'').toLowerCase().replace(/\s*,\s*/g,', ')===String(b||'').toLowerCase().replace(/\s*,\s*/g,', ');
 // text (typed or pasted) → stored value; undefined means "leave unchanged"
 function parseInput(text,f,{create=false}={}){
   const s=String(text??'');const tr=s.trim();
@@ -270,16 +281,16 @@ function parseInput(text,f,{create=false}={}){
       return n;
     }
     case 'checkbox':return /^(true|yes|y|1|checked|x|✓|✔|on)$/i.test(tr);
-    case 'user':{if(tr==='')return [];const ids=[];for(const n of tr.split(/\s*,\s*/).filter(Boolean)){const p=[...PEOPLE.values()].find(x=>x.name&&x.name.toLowerCase()===n.toLowerCase());if(p)ids.push(p.id);}return ids.length?(f.options?.single?[ids[0]]:[...new Set(ids)]):undefined;}
+    case 'user':{if(tr==='')return [];const ids=[];for(const n of splitNames(tr,nameSet([...PEOPLE.values()].map(p=>p.name)))){const p=[...PEOPLE.values()].find(x=>x.name&&sameName(x.name,n));if(p)ids.push(p.id);}return ids.length?(f.options?.single?[ids[0]]:[...new Set(ids)]):undefined;}
     case 'singleSelect':{if(tr==='')return null;const c=(f.options?.choices||[]).find(x=>x.name.toLowerCase()===tr.toLowerCase());if(c)return c.id;return create?ensureChoices(f.id,[tr])[0]:undefined;}
-    case 'multipleSelect':{if(tr==='')return [];const names=tr.split(/\s*,\s*/).filter(Boolean);const ids=[];const missing=[];for(const n of names){const c=(f.options?.choices||[]).find(x=>x.name.toLowerCase()===n.toLowerCase());if(c)ids.push(c.id);else missing.push(n);}if(missing.length&&create)ids.push(...ensureChoices(f.id,missing));return [...new Set(ids)];}
-    case 'date':{if(tr==='')return null;const d=parseLooseDate(tr);if(!d)return undefined;return f.options?.includeTime?ymdhm(d):ymd(d);}
+    case 'multipleSelect':{if(tr==='')return [];const names=splitNames(tr,nameSet((f.options?.choices||[]).map(c=>c.name)));const ids=[];const missing=[];for(const n of names){const c=(f.options?.choices||[]).find(x=>sameName(x.name,n));if(c)ids.push(c.id);else missing.push(n);}if(missing.length&&create)ids.push(...ensureChoices(f.id,missing));return [...new Set(ids)];}
+    case 'date':{if(tr==='')return null;const d=parseLooseDate(tr,f.options?.dateFormat==='european');if(!d)return undefined;return f.options?.includeTime?ymdhm(d):ymd(d);}
     case 'link':{
       if(tr==='')return [];
       const tt=S.tables.get(f.options?.tableId);if(!tt)return undefined;const pf=primaryField(tt);
       const ids=[];
-      for(const n of tr.split(/\s*,\s*/).filter(Boolean)){
-        const hit=recsOf(tt.id).find(r=>primaryText(r).toLowerCase()===n.toLowerCase());
+      for(const n of splitNames(tr,nameSet(recsOf(tt.id).map(primaryText)))){
+        const hit=recsOf(tt.id).find(r=>sameName(primaryText(r),n));
         if(hit)ids.push(hit.id);
         else if(create&&pf&&!isComputed(pf)){const nr=createRecord(tt.id,{[pf.id]:parseInput(n,pf)},{label:'add linked record',pin:false});if(nr)ids.push(nr.id);}
       }
@@ -395,3 +406,4 @@ function openRow(el){
   else openRecord(rid);
   return true;
 }
+const asList=v=>Array.isArray(v)?v:v==null||v===''?[]:[v];

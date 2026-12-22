@@ -3,6 +3,8 @@
 // A mention is stored in the text as <@personId>, so it always shows the person's current name.
 // Comments stay out of undo (JOURNAL_SKIP), and a deleted record keeps its comments so undoing the delete brings them back.
 let CMT_IDX=null;
+// comments being written, by record: closing the record or moving to another keeps them for when it's opened again
+const CMT_DRAFTS=new Map();
 function cmtIndex(){
   if(CMT_IDX)return CMT_IDX;const m=new Map();
   for(const c of S.comments.values()){if(!c.rid)continue;let a=m.get(c.rid);if(!a)m.set(c.rid,a=[]);a.push(c);}
@@ -62,7 +64,8 @@ function renderComments(m,rec){
   const side=REC_LAYOUT==='side';const host=side?$('.rm-fields',m.el):$('.rm-b',m.el);
   if(host&&box.parentNode!==host)host.appendChild(box);
   box.classList.toggle('in-side',side);
-  if(box._rid!==rec.id){box._rid=rec.id;box._reset();box._stick=true;}
+  if(box._rid!==rec.id)box._stick=true;
+  box._show(rec.id);
   histWatch(rec.id);
   setHTML($('.cm-head',box),'<span>Activity</span>');
   const le=$('.cm-list',box);const atEnd=le.scrollHeight-le.scrollTop-le.clientHeight<24;
@@ -100,7 +103,17 @@ function bindComments(box){
   const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,180)+'px';send.disabled=!ta.value.trim();};
   const setEdit=id=>{edit=id;bar.hidden=!id;box.classList.toggle('editing',!!id);};
   box._reset=()=>{ta.value='';people=new Map();setEdit(null);closeM();grow();};
+  const keep=()=>{if(edit)return;const s=ta.value;if(s.trim())CMT_DRAFTS.set(box._rid,{s,people:new Map(people)});else CMT_DRAFTS.delete(box._rid);};
+  // show a record's box with what was being written there
+  box._show=rid=>{
+    const same=box._rid===rid,d=CMT_DRAFTS.get(rid);
+    if(same&&(edit||document.activeElement===ta||ta.value===(d?.s||'')))return;
+    if(!same)setEdit(null);
+    box._rid=rid;closeM();ta.value=d?.s||'';people=new Map(d?.people);grow();
+  };
   box._edit=c=>{const d=cmtDraft(c.text);ta.value=d.s;people=d.people;setEdit(c.id);grow();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);};
+  // leave an edit (or a sent comment): back to the draft that was there, if any
+  const back=()=>{box._reset();const d=CMT_DRAFTS.get(box._rid);if(d){ta.value=d.s;people=new Map(d.people);grow();}};
   // ----- @mention picker -----
   const mOpen=()=>!!(POP&&POP.el._mention&&POP.anchor===ta);
   function closeM(){if(mOpen())closePop();mq=null;}
@@ -126,7 +139,7 @@ function bindComments(box){
     const t=tokenAt();const p=person(id);if(!t||!p){closeM();return;}
     const ins='@'+p.name+' ';people.set(p.name,id);
     ta.value=ta.value.slice(0,t.start)+ins+ta.value.slice(t.end);
-    const at=t.start+ins.length;ta.setSelectionRange(at,at);closeM();grow();ta.focus();
+    const at=t.start+ins.length;ta.setSelectionRange(at,at);closeM();grow();keep();ta.focus();
   };
   const watchM=()=>{const t=tokenAt();if(!t){closeM();return;}if(mq&&mq.q===t.q&&mOpen())return;mq=t;findM();};
   // ----- send -----
@@ -136,9 +149,10 @@ function bindComments(box){
     for(const [name,id] of [...people].sort((a,b)=>b[0].length-a[0].length)){const tok='@'+name;if(text.includes(tok)){text=text.split(tok).join(`<@${id}>`);ids.add(id);}}
     if(edit){const c=S.comments.get(edit);if(c)patch('comments',c.id,{text,mentions:[...ids],et:nowIso()});}
     else{const cid=uid('cmt');put('comments',cid,{rid:rec.id,t:rec.t,by:ME||null,text,mentions:[...ids],ct:nowIso()});box._stick=true;if(ids.has(CLAUDE_ID))jobQueue(rec,cid);}
-    box._reset();ta.focus();
+    if(!edit)CMT_DRAFTS.delete(box._rid);
+    back();ta.focus();
   };
-  ta.addEventListener('input',()=>{grow();watchM();});
+  ta.addEventListener('input',()=>{grow();keep();watchM();});
   ta.addEventListener('click',watchM);
   ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta)closeM();},120));
   ta.addEventListener('keydown',e=>{
@@ -148,7 +162,7 @@ function bindComments(box){
       if((e.key==='Enter'||e.key==='Tab')&&hits[kb]){e.preventDefault();pickM(hits[kb].id);return;}
       if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeM();return;}
     }
-    if(e.key==='Escape'&&edit){e.preventDefault();e.stopPropagation();box._reset();return;}
+    if(e.key==='Escape'&&edit){e.preventDefault();e.stopPropagation();back();return;}
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit();}
   });
   box.addEventListener('click',async e=>{
@@ -157,13 +171,13 @@ function bindComments(box){
     const b=e.target.closest('[data-cact]');if(!b)return;
     switch(b.dataset.cact){
       case 'send':submit();return;
-      case 'cancel':box._reset();return;
+      case 'cancel':back();return;
       case 'job-retry':{const rec=S.records.get(box._rid);if(rec)jobQueue(rec);return;}
       case 'expand':box._open.add(b.dataset.k);scheduleRender();return;
       case 'more':{const c=S.comments.get(b.closest('[data-cid]')?.dataset.cid);if(!c)return;
         togglePop(b,()=>openMenu(b,[
           {icon:'pencil',label:'Edit comment',fn:()=>box._edit(c)},
-          {icon:'trash-2',label:'Delete comment',danger:true,fn:async()=>{if(await confirmDialog({title:'Delete this comment?',ok:'Delete',danger:true})){remove('comments',c.id);if(edit===c.id)box._reset();}}},
+          {icon:'trash-2',label:'Delete comment',danger:true,fn:async()=>{if(await confirmDialog({title:'Delete this comment?',ok:'Delete',danger:true})){remove('comments',c.id);if(edit===c.id)back();}}},
         ],{align:'right'}));return;}
     }
   });

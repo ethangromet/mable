@@ -274,7 +274,7 @@ function renderConv(det){
 <button class="ibc-name" data-iact="open">${esc(primaryText(r)||'Untitled record')}</button>`);
   const box=cmtBox(IB.cm);box.classList.add('ibc-cmt');box.classList.remove('in-side');
   if(box.parentNode!==wrap)wrap.appendChild(box);
-  if(box._rid!==r.id){box._rid=r.id;box._reset();}
+  box._show(r.id);
   $('.cm-in',box).placeholder='Reply';
   histWatch(r.id);
   // the record's full history once it loads; until then the Inbox's own copy of the last 30 days

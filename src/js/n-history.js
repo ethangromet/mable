@@ -11,6 +11,7 @@ let HIST_OFF=0;
 const HIST={pending:new Map(),timer:0,local:new Map(),rid:null,doc:null,unsub:null};
 // what we keep of a value: structured values as they are, text cut short, files by name
 function histVal(f,v){
+  if(f.type!=='link')v=normVal(v,f);// just after a field changes type, the old value is still in the old shape
   if(isEmptyV(v))return null;
   switch(f.type){
     case 'text':case 'url':case 'email':case 'phone':{const s=String(v);return s.length>140?s.slice(0,140)+'…':s;}

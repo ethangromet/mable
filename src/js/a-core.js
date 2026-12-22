@@ -28,13 +28,19 @@ function parseDate(v){
   if(m)return new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));
   return null;
 }
-function parseLooseDate(s){
+// dayFirst: 5/12 is the 5th of December. Without it 5/12 is May 12, but 31/12 can only be a day first, so it's read that way
+function parseLooseDate(s,dayFirst=false){
   s=String(s??'').trim();if(!s)return null;
   const l=s.toLowerCase(),t=today();
   if(l==='today')return t;if(l==='tomorrow')return addDays(t,1);if(l==='yesterday')return addDays(t,-1);
   const d=parseDate(s);if(d)return d;
-  const m=/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?(?:\s+(\d{1,2}):(\d{2})\s*([ap]m?)?)?$/i.exec(s);
-  if(m){let y=m[3]?+m[3]:t.getFullYear();if(y<100)y+=2000;let h=+(m[4]||0);if(m[6]&&/p/i.test(m[6])&&h<12)h+=12;if(m[6]&&/a/i.test(m[6])&&h===12)h=0;const r=new Date(y,+m[1]-1,+m[2],h,+(m[5]||0));return isNaN(r)?null:r;}
+  const m=/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?(?:,?\s+(\d{1,2}):(\d{2})\s*([ap]m?)?)?$/i.exec(s);
+  if(m){
+    let y=m[3]?+m[3]:t.getFullYear();if(y<100)y+=2000;let h=+(m[4]||0);if(m[6]&&/p/i.test(m[6])&&h<12)h+=12;if(m[6]&&/a/i.test(m[6])&&h===12)h=0;
+    let mo=+m[1],day=+m[2];if(dayFirst)[mo,day]=[day,mo];if(mo>12&&day<=12)[mo,day]=[day,mo];
+    const r=new Date(y,mo-1,day,h,+(m[5]||0));
+    return r.getMonth()===mo-1&&r.getDate()===day?r:null;// no such day (31/31, 2/30): not a date, rather than some later one
+  }
   const n=Date.parse(s);return isNaN(n)?null:new Date(n);
 }
 function today(){const d=new Date();d.setHours(0,0,0,0);return d;}
@@ -58,6 +64,7 @@ function fmtDate(v,o={}){
   return s;
 }
 function fmtNum(n,p){if(typeof n!=='number'||!isFinite(n))return '';return n.toLocaleString('en-US',p==null?{maximumFractionDigits:4}:{minimumFractionDigits:p,maximumFractionDigits:p});}
+const fmtMoney=(n,sym,p)=>{const s=fmtNum(Math.abs(n),p);return s===''?'':(n<0&&/[1-9]/.test(s)?'-':'')+sym+s;};
 function relTime(iso){const d=parseDate(iso);if(!d)return '';const s=(Date.now()-d)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';if(s<604800)return Math.floor(s/86400)+'d ago';return fmtDate(d,{dateFormat:'friendly'});}
 const cmpText=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
 function debounce(fn,ms){let t,args;const f=(...a)=>{args=a;clearTimeout(t);t=setTimeout(()=>{t=null;fn(...args);},ms);};f.flush=()=>{if(t){clearTimeout(t);t=null;fn(...args);}};return f;}
@@ -162,10 +169,24 @@ const isDateType=f=>!!f&&['date','createdTime','lastModifiedTime'].includes(f.ty
 
 // ===== Values =====
 const raw=(rec,f)=>rec?.c?.[f.id];
+// a stored value in the shape its field type expects. Older field types and agents' writes can leave another shape behind,
+// and everything that reads values (cells, sorts, filters, formulas) counts on this one
+function normVal(v,f){
+  if(v==null)return null;
+  switch(f.type){
+    case 'multipleSelect':case 'user':return Array.isArray(v)?v:v===''?null:[v];
+    case 'attachment':{const a=Array.isArray(v)?v:[v];return a.every(x=>x&&typeof x==='object')?a:a.filter(x=>x&&typeof x==='object');}
+    case 'singleSelect':return Array.isArray(v)?v[0]??null:v;
+    case 'number':case 'currency':case 'percent':case 'rating':{if(typeof v==='number')return v;const n=typeof v==='string'&&v.trim()!==''?+v:NaN;return isNaN(n)?null:n;}
+    case 'date':return typeof v==='string'||typeof v==='number'?v:null;
+    case 'text':case 'longText':case 'email':case 'url':case 'phone':return typeof v==='object'?(Array.isArray(v)?v.filter(x=>typeof x!=='object').join(', '):''):v;
+  }
+  return v;
+}
 function val(rec,f){
   if(!rec||!f)return null;
   const tp=f.type;
-  if(!FT[tp]?.computed&&tp!=='link'){const v=rec.c?.[f.id];return v===undefined?null:v;}
+  if(!FT[tp]?.computed&&tp!=='link')return normVal(rec.c?.[f.id],f);
   const key=rec.id+'|'+f.id;
   if(CACHE.has(key))return CACHE.get(key);
   CACHE.set(key,tp==='formula'?ERR:null);
@@ -222,7 +243,7 @@ function dispVal(v,f){
   switch(f.type){
     case 'phone':return fmtPhone(v);
     case 'number':return fmtNum(+v,o.precision??0);
-    case 'currency':return (o.symbol??'$')+fmtNum(+v,o.precision??2);
+    case 'currency':return fmtMoney(+v,o.symbol??'$',o.precision??2);
     case 'percent':return fmtNum(+v*100,o.precision??0)+'%';
     case 'rating':return String(v);
     case 'checkbox':return v?'checked':'';
@@ -253,7 +274,7 @@ function fmtComputed(v,o={}){
   if(typeof v==='number'){
     if(!isFinite(v))return '#ERROR!';
     switch(o.format){
-      case 'currency':return (o.symbol??'$')+fmtNum(v,o.precision??2);
+      case 'currency':return fmtMoney(v,o.symbol??'$',o.precision??2);
       case 'percent':return fmtNum(v*100,o.precision??0)+'%';
       case 'number':return fmtNum(v,o.precision??0);
       default:return o.precision!=null?fmtNum(v,o.precision):fmtNum(v,null);
@@ -302,12 +323,12 @@ function cmpRecs(a,b,f,dir){
   const c=(typeof x==='number'&&typeof y==='number')?x-y:cmpText(x,y);
   return dir==='desc'?-c:c;
 }
-function sortLabels(f){const k=kindOf(f);if(k==='number'||k==='date')return ['1 → 9','9 → 1'];if(k==='bool')return ['☐ → ☑','☑ → ☐'];if(k==='select'||k==='multi')return ['first → last','last → first'];return ['A → Z','Z → A'];}
+function sortLabels(f){const k=kindOf(f);if(k==='date')return ['Old → new','New → old'];if(k==='number')return ['1 → 9','9 → 1'];if(k==='bool')return ['☐ → ☑','☑ → ☐'];if(k==='select'||k==='multi')return ['first → last','last → first'];return ['A → Z','Z → A'];}
 function groupKey(rec,f){
   const v=val(rec,f);if(isEmptyV(v)||isErr(v))return '';
   switch(f.type){
     case 'singleSelect':return String(v);
-    case 'multipleSelect':case 'link':case 'user':return v.join(',');
+    case 'multipleSelect':case 'link':case 'user':return [].concat(v).join(',');
     case 'checkbox':return v?'1':'';
     case 'date':{const d=parseDate(v);return d?ymd(d):'';}
     default:return disp(rec,f);
@@ -387,9 +408,20 @@ function orderedFields(view,t){
   return [pf,...out];
 }
 function visibleFields(view,t){const hid=new Set(view?.hidden||[]);const pf=primaryField(t);return orderedFields(view,t).filter(f=>f===pf||!hid.has(f.id));}
+// A record just added to a filtered view stays there while what the filter asks for is still blank, so a new row doesn't vanish
+// before it's filled in. Once it has matched, or is given a value the filter leaves out, it's filtered like any other.
+function inView(r,view){
+  if(passFilter(r,view.filters)){if(view.id===U.viewId)U.pinned.delete(r.id);return true;}
+  return U.pinned.has(r.id)&&awaitsFilter(r,view.filters);
+}
+function awaitsFilter(r,flt){
+  const blank=it=>{const f=FIELDS.get(it.fieldId);return isComputed(f)||isEmptyV(r.c?.[f.id]);};
+  const failed=flt.items.filter(it=>testCond(r,it)===false);
+  return flt.conj==='or'?failed.some(blank):failed.every(blank);
+}
 function viewRecords(view){
   const t=S.tables.get(view.tableId);
-  let out=recsOf(view.tableId).filter(r=>U.pinned.has(r.id)||passFilter(r,view.filters));
+  let out=recsOf(view.tableId).filter(r=>inView(r,view));
   const q=U.search.trim().toLowerCase();
   if(q&&t){const fs=visibleFields(view,t);out=out.filter(r=>fs.some(f=>disp(r,f).toLowerCase().includes(q)));}
   const sorts=(view.sorts||[]).filter(s=>FIELDS.get(s.fieldId));
