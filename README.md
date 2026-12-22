@@ -32,6 +32,10 @@ To update your copy later, pull the latest code, run the build again, and ask Cl
 sh scripts/build.sh   # concatenates src/js/*.js into dist/app.js, copies CSS, HTML and template.json
 ```
 
+```sh
+node tests/run.mjs     # checks dates, links, duplicating, converting and saving against a pretend database
+```
+
 Preview locally with `python3 -m http.server 8765 --directory dist`. Outside Claude the page runs on the Template base and does not save changes.
 
 ## The Template base
@@ -46,6 +50,7 @@ Preview locally with `python3 -m http.server 8765 --directory dist`. Outside Cla
 - `src/template.json` – the starting base for new copies
 - `src/demo/` – sample photos used by the Template base
 - `scripts/` – build script
+- `tests/` – automated checks
 
 ## Credits
 

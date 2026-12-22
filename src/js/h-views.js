@@ -142,7 +142,7 @@ VIEWS.calendar={
     const bar=$('.cal-bar',CA.root),grid=$('.cal-grid',CA.root),dow=$('.cal-dow',CA.root),body=$('.cal-body',CA.root);
     if(!f||FTABLE.get(f.id)!==t.id){
       const opts=fieldsOf(t).filter(isDateType);bar.innerHTML='';dow.innerHTML='';
-      grid.style.display='block';grid.innerHTML=setupHTML('calendar-blank','Pick a date field','The calendar places each record on the date in this field.',opts.length?`<select class="sel" data-calpick><option value="">Choose a field…</option>${opts.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>`:(S.canWrite?`<button class="btn base" data-act="cal-newfield">${ic('plus')} Create a date field</button>`:''));
+      grid.style.display='block';grid.innerHTML=setupHTML('calendar','Pick a date field','The calendar places each record on the date in this field.',opts.length?`<select class="sel" data-calpick><option value="">Choose a field…</option>${opts.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>`:(S.canWrite?`<button class="btn base" data-act="cal-newfield">${ic('plus')} Create a date field</button>`:''));
       $('.cal-side',body)?.remove();return;
     }
     grid.style.display='';
@@ -237,7 +237,7 @@ VIEWS.timeline={
     const sf=FIELDS.get(v.startField);
     if(!sf||FTABLE.get(sf.id)!==t.id){
       const opts=fieldsOf(t).filter(isDateType);TL.bar.innerHTML='';
-      TL.cv.innerHTML=setupHTML('chart-bar-horizontal','Pick the dates for your timeline','Each record becomes a bar from its start date to its end date.',opts.length?`<select class="sel" data-tlpick><option value="">Start date field…</option>${opts.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>`:(S.canWrite?`<button class="btn base" data-act="tl-newfield">${ic('plus')} Create date fields</button>`:''));
+      TL.cv.innerHTML=setupHTML('chart-gantt','Pick the dates for your timeline','Each record becomes a bar from its start date to its end date.',opts.length?`<select class="sel" data-tlpick><option value="">Start date field…</option>${opts.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select>`:(S.canWrite?`<button class="btn base" data-act="tl-newfield">${ic('plus')} Create date fields</button>`:''));
       TL.cv.style.width='';TL.cv.style.height='100%';return;
     }
     const ef=FIELDS.get(v.endField);const scale=TL_SCALES[v.scale]?v.scale:'week';const sc=TL_SCALES[scale];const px=sc.px;

@@ -54,7 +54,7 @@ async function boot(){
   try{ASSETS=await api.use('assets');}catch{ASSETS=null;}
   try{DL=await api.use('downloads');}catch{DL=null;}
   try{ME=USER?(await USER.id())||null:null;}catch{ME=null;}
-  try{if(USER&&typeof USER.can==='function'){const ok=await USER.can('data.write');if(ok===false)S.canWrite=false;}}catch{}
+  try{if(USER&&typeof USER.can==='function'){const ok=await USER.can('data.write');CAN_KNOWN=ok===true||ok===false;if(ok===false)S.canWrite=false;}}catch{}
   if(DB)startDb();
   else startLocal(DB_OFF?'This copy of Mable doesn’t have its database turned on yet, so changes are not saved. Ask Claude: “Turn on the db, assets, downloads and user capabilities for my Mable artifact.”':'This base can’t reach its database right now, so you’re looking at sample data and changes are not saved.');
 }

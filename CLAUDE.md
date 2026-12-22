@@ -6,7 +6,7 @@ A relational database app that runs as a Claude artifact. Source is in `src/`; `
 
 When the user asks to publish, install, deploy or "make my own" Mable (or this app), do all of these steps without asking them to turn anything on:
 
-1. Run `sh scripts/build.sh`.
+1. Run `sh scripts/build.sh`, then `node tests/run.mjs`. If a test fails, fix it before publishing.
 2. Publish every file in `dist/` with the artifacts connector's `publish_files`, title "Mable", icon "spreadsheet", each served at its path inside `dist/`: `index.html`, `app.js`, `app.css`, `template.json`, `thumb.jpg` (the cover image), and each photo in `dist/demo/` as `demo/<name>.jpg`.
 3. Right away, call `declare_capabilities` on the new artifact (base_version = the version the publish returned) with exactly:
    `{"db": {}, "assets": {}, "downloads": {}, "user": {"scopes": ["profile"]}}`
@@ -16,7 +16,11 @@ When the user asks to publish, install, deploy or "make my own" Mable (or this a
 
 ## Updating an existing copy
 
-Rebuild, then `publish_files` the same files with the artifact's slug and its current version as base_version. Republishing changes the app, never the data. If `read_declaration` shows any of the capabilities above missing, declare them first.
+Rebuild and run `node tests/run.mjs` (every test must pass), then `publish_files` the same files with the artifact's slug and its current version as base_version. Republishing changes the app, never the data. If `read_declaration` shows any of the capabilities above missing, declare them first.
+
+## Tests
+
+`tests/run.mjs` runs the app's source against a pretend database and page; it needs only Node. GitHub runs it on every push to main and on pull requests (`.github/workflows/test.yml`). When you fix a bug, add a test that fails without the fix.
 
 ## Claude in Mable
 
