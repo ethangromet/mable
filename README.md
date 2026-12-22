@@ -1,30 +1,44 @@
 # Mable
 
-A relational database app that runs as a Claude artifact: grid, kanban, calendar, timeline and gallery views over linked tables, with data stored in the artifact's built-in database.
+![Mable: Project & Task Manager](brand/mable-cover.jpg)
+
+A project and task manager that runs as a Claude artifact. Plan projects, track tasks, run a content calendar or manage sales deals, and see the same work as a grid, kanban, calendar, timeline or gallery.
+
+Because it's an artifact, there's no server to set up and no separate accounts to make:
+
+- **Shared data.** Your copy has its own built-in database, so everyone you share it with works on the same data.
+- **Your team is already there.** Colleagues in your Claude organization show up by name when you assign work or @mention someone.
+- **Claude can help.** Assign Claude a task, then ask for it to be done from the Claude app or on a schedule.
 
 ## Make your own Mable
 
-Each published copy of Mable is its own artifact with its own database, so your copy's data is yours alone. Sharing your artifact link later lets people work in *your* base; to give someone their own, have them follow these steps.
+You need [Claude Code](https://claude.com/claude-code) with the Claude artifacts connector turned on. Paste this into it:
 
-You need [Claude Code](https://claude.com/claude-code) with the Claude artifacts connector turned on.
+> Download https://github.com/ethangromet/mable, follow the steps in its CLAUDE.md, and publish my own copy of Mable.
 
-1. Clone this repository and build it:
+Claude builds it, publishes it to your account, turns on the database and gives you a link. Your copy is private until you share it, and its data is separate from every other copy.
 
-   ```sh
-   git clone https://github.com/ethangromet/mable.git
-   cd mable
-   sh scripts/build.sh
-   ```
+The first time you open the link, your copy fills with three templates: **Product**, **Marketing** and **Sales**. On Home, choose **Use template** from a template's menu to start your own base from it, or create an empty one. You can change or delete the templates.
 
-2. In Claude Code, from the `mable` folder, ask:
+## Bring in your team
 
-   > Publish my own copy of Mable.
+1. Open your copy on claude.ai and share it with your organization, or with specific people.
+2. Give the people who should make changes **Contributor** access or higher. Viewers and Commenters can look but not edit.
+3. Assign work and @mention people by name.
 
-   The repo's `CLAUDE.md` tells Claude the exact steps, including turning on the database and attachments for the new artifact, so there's nothing else to ask for.
+People outside your organization can look at a copy you've made public, but they can't change anything unless you make them Editors. Anything in a public copy can be read by anyone signed in to Claude who has the link, so keep private work in a copy you haven't made public.
 
-3. Open the link Claude gives you. On the first visit, the empty database is filled with three template bases, **Product** (tasks, projects and team), **Marketing** (content and campaigns) and **Sales** (deals, companies, contacts and goals), so you can see how everything works. Choose **Use template** from a template's menu on Home to get your own copy, change or delete them, or create an empty base.
+To give someone a separate Mable of their own, send them this page instead of your link.
 
-To update your copy later, pull the latest code, run the build again, and ask Claude to republish dist/ to your artifact. Republishing changes the app, never your data.
+## Update your copy
+
+In Claude Code, paste:
+
+> Get the latest version of https://github.com/ethangromet/mable, follow its CLAUDE.md, and update my existing Mable artifact.
+
+Updating changes the app, never your data.
+
+# For developers
 
 ## Build
 

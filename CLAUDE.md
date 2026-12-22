@@ -1,6 +1,6 @@
 # Mable
 
-A relational database app that runs as a Claude artifact. Source is in `src/`; `sh scripts/build.sh` writes the publishable page to `dist/`. Never edit `dist/` by hand.
+A project and task manager that runs as a Claude artifact. Source is in `src/`; `sh scripts/build.sh` writes the publishable page to `dist/`. Never edit `dist/` by hand.
 
 ## Publishing a copy of Mable
 
@@ -12,7 +12,7 @@ When the user asks to publish, install, deploy or "make my own" Mable (or this a
    `{"db": {}, "assets": {}, "downloads": {}, "desktop": {}, "user": {"scopes": ["profile"]}}`
    Without this the page opens but can't save anything. Never skip it. (`desktop` only gives the installed app Mable's icon.)
 4. Save the new copy's link in its database with `db_write`: set `agents/home` to `{"url": "<the artifact's claude.ai link>"}`. Claude sessions read it to know this copy's link.
-5. Give the user the link. Tell them the first visit fills their new database with three template bases, Product, Marketing and Sales, which they can copy with "Use template", change or delete.
+5. Give the user the link. Tell them the first visit fills their new database with three template bases, Product, Marketing and Sales, which they can copy with "Use template", change or delete. Also tell them how to bring in their team: share the artifact from its page on claude.ai, and give people who should edit Contributor access or higher.
 
 ## Updating an existing copy
 
