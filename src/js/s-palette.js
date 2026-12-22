@@ -124,7 +124,7 @@ function cmdGeneral(q){
     if($(`#vbar-l [data-act=${act}]`))view.push({icon,label:`${l} this view`,kw:'view',fn:cmdLater(()=>$(`#vbar-l [data-act=${act}]`)?.click())});
   if(v)view.push({icon:'search',label:'Search this view',kw:'find',hint:MOD+'F',fn:cmdLater(()=>{$('.search')?.classList.add('open');$('#search-in')?.focus();})});
   for(const [k,l] of [['light','Light mode'],['dark','Dark mode'],['system','Match system appearance']])if(THEME!==k)app.push({icon:THEME_IC[k],label:l,kw:'theme appearance',fn:()=>setTheme(k)});
-  app.push({icon:'keyboard',label:'Keyboard shortcuts',kw:'help keys',hint:'?',fn:showHelp});
+  app.push({icon:'book-open',label:'Help',kw:'guide docs documentation readme markdown how share duplicate',fn:showHelp},{icon:'keyboard',label:'Keyboard shortcuts',kw:'help keys',hint:'?',fn:showKeys});
   const sec=(head,list,n)=>{if(list.length)out.push({head},...list.slice(0,n));};
   if(!q){
     // nothing typed: recent records, the main places, and the commonest things to create; the rest appear as you type

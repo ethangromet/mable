@@ -223,6 +223,20 @@ test('quick taps never rename, and touch never needs a hover to reveal a control
   assert.equal(css.match(/\.(side-v|g-row):hover [^{]*\{[^}]*display:/),null);
   for(const l of src.split('\n'))if(/addEventListener\('dblclick'.*rename/.test(l))assert.ok(l.includes('dblRename()'),l.slice(0,120));
 });
+test('Help: the page and the Markdown copy say the same things',()=>{
+  const run=app();let html='';
+  run('f=>{const o=openModal;openModal=(h,x)=>{f(h);return o(h,x);};}')(h=>{html=h;});run('innerWidth=1200;showHelp()');
+  const md=run('helpMd()'),heads=[...md.matchAll(/^## (.+)$/gm)].map(m=>m[1]),got=re=>[...html.matchAll(re)].map(m=>m[1]);
+  assert.ok(heads.length>=8);assert.deepEqual(got(/<h2>(.+?)<\/h2>/g),heads);assert.deepEqual(got(/<button data-go="\w+">(.+?)<\/button>/g),heads);
+  assert.deepEqual(got(/<h3>(.+?)<\/h3>/g),[...md.matchAll(/^### (.+)$/gm)].map(m=>m[1]));
+  for(const p of ['auto','ask'])assert.ok(md.includes(run('k=>IB_PROMPTS[k]')(p)));
+  assert.ok(!/undefined|github|airtable|\*\*/i.test(html));assert.ok(!/undefined|github|airtable/i.test(md));
+  run('showKeys()');assert.match(html,/Keyboard shortcuts/);assert.ok(!html.includes('m-doc')&&!md.includes('shortcuts'));
+});
+test('on a phone, the message from Mable opens in a window',()=>{
+  const run=app();const n=run('w=>{let c=0;const o=openModal;openModal=(h,x)=>{c+=h.includes("Work with Claude")?1:0;return o(h,x);};innerWidth=w;ibSelect("note:claude-setup");openModal=o;return c;}');
+  assert.equal(n(375),1);assert.equal(n(1200),0);
+});
 test('no two functions share a name',()=>{
   const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/src/js/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}
   assert.deepEqual(twice,[]);

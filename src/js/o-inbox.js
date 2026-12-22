@@ -119,14 +119,20 @@ function noteRow(it){
 <div class="ib-l">${esc(it.n.line)}</div></div>
 <span class="ib-acts"><button class="ibtn" data-iact="clear" aria-label="Clear  E" data-tip="Clear  E">${ic('check')}</button></span></div>`;
 }
-function noteHTML(n){
+function noteHTML(n,inWin){
   const p=IB_PROMPTS;
   const code=(k,t)=>`<div class="ibn-code"><pre>${esc(t)}</pre><button class="btn" data-iact="copy" data-k="${k}">${ic('copy')}<span>Copy</span></button></div>`;
-  return `<div class="ibn"><div class="ibc-top"><span class="mt-where">From Mable</span><span class="mt-sp"></span><button class="ibtn" data-iact="clear" aria-label="Clear" data-tip="Clear  E">${ic('check')}</button></div>
+  return `<div class="ibn"><div class="ibc-top"><span class="mt-where">From Mable</span><span class="mt-sp"></span>${inWin?`<button class="ibtn" data-a="x" aria-label="Close">${ic('x')}</button>`:`<button class="ibtn" data-iact="clear" aria-label="Clear" data-tip="Clear  E">${ic('check')}</button>`}</div>
 <div class="ibn-in"><div class="ibn-hero">${avatar(CLAUDE_ID,44)}<h2>${esc(n.title)}</h2><p>Claude is a member of every base. Hand it tasks here, and it does them from the Claude app.</p></div>
 <div class="ibn-card"><div class="ibn-h"><span class="ibn-n">1</span><b>Set scheduled tasks</b><span class="ibn-chip c-blue">Preferred</span></div><p>Paste this into the Claude app once. Change “every hour” to suit you.</p>${code('auto',p.auto)}<p>Then assign Claude a task or @mention it. Claude does it on the next run.</p></div>
 <div class="ibn-card"><div class="ibn-h"><span class="ibn-n">2</span><b>Just ask Claude</b></div><p>Paste this into the Claude app whenever you want your assigned tasks done.</p>${code('ask',p.ask)}</div>
 </div></div>`;
+}
+// the message in its own window: from Help, and from the Inbox on a phone, where there's no pane beside the list
+function openNote(id){
+  const n=IB_NOTES.find(x=>x.id===id);if(!n)return;ibOpened('note:'+id);
+  const m=openModal(noteHTML(n,true),{cls:'m-help'});
+  m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=x]'))closeModal(m);const c=e.target.closest('[data-iact=copy]');if(c)ibCopy(c,IB_PROMPTS[c.dataset.k]);});
 }
 function ibCopy(btn,text){
   const done=()=>toast('Copied');
@@ -241,7 +247,7 @@ function ibSelect(rid){
   ibOpened(rid);scheduleRender();
   requestAnimationFrame(()=>$(`.ib-row[data-r="${CSS.escape(rid)}"]`)?.scrollIntoView({block:'nearest'}));
 }
-function ibOpenFull(rid){if(rid&&!isNote(rid)&&S.records.has(rid)){if(IB.unreadOnly)IB.keep.add(rid);openRecord(rid,{list:IB.list});}}
+function ibOpenFull(rid){if(isNote(rid)&&!ibWide()){openNote(rid.slice(5));return;}if(rid&&!isNote(rid)&&S.records.has(rid)){if(IB.unreadOnly)IB.keep.add(rid);openRecord(rid,{list:IB.list});}}
 function ibStep(d){
   const L=IB.list;if(!L.length)return;const cur=ibCurrent(),i=cur?L.indexOf(cur):-1;
   const n=L[i<0?(d>0?0:L.length-1):Math.min(L.length-1,Math.max(0,i+d))];
