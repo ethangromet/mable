@@ -9,9 +9,18 @@ function remember(key,id,v){const m=recall(key);m[id]=v;try{localStorage.setItem
 // open a record from a #view/record link, with the view's records for the up/down arrows
 function openLinkedRecord(rid){let list=null;try{const v=S.views.get(U.viewId);if(v&&S.records.get(rid)?.t===v.tableId)list=visibleOrder();}catch(e){console.warn(e);}openRecord(rid,{list:list&&list.includes(rid)?list:null});}
 function setHash(h){try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h);}catch{}}
-let LAST_BASE=null;
+let LAST_BASE=null,LAST_PLACE=null;
+// where this device left off: 'home', 'inbox', 'mywork' or a view id. A new window with no address opens there,
+// and someone new to this copy starts on Home
+const placeNow=()=>U.home?'home':U.mw?(U.mw==='tasks'?'mywork':U.mw):U.viewId;
 function ensureRoute(){
-  const [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');
+  routeTo();
+  const p=S.loaded&&S.meta.size?placeNow():null;
+  if(p&&p!==LAST_PLACE){LAST_PLACE=p;remember('tc-place','at',p);}
+}
+function routeTo(){
+  let [h,hr]=decodeURIComponent(location.hash.slice(1)).split('/');
+  if(!h&&!LAST_PLACE&&!U.home&&!U.mw&&!U.viewId&&!U.baseId)h=recall('tc-place').at||(Object.keys(recall('tc-opened')).length?'':'home');
   if(!U.home&&!U.viewId&&h==='home')U.home=true;
   if(!U.home&&!U.viewId&&(h==='mywork'||h==='inbox'))U.mw=h==='mywork'?'tasks':h;
   // a record in the address on first load opens once; later the hash only follows records opened in the app
@@ -27,9 +36,10 @@ function ensureRoute(){
       U.baseId=(bs.slice().sort((a,b)=>(op[b.id]||0)-(op[a.id]||0))[0]||bs[0])?.id||null;
       if(!U.baseId){U.home=true;return;}
     }
-    const t=(U.tableId&&S.tables.get(U.tableId)&&baseOf(S.tables.get(U.tableId))===U.baseId&&S.tables.get(U.tableId))||tablesSorted()[0];
+    const lv=S.views.get(recall('tc-lastview')[U.baseId]),here=id=>{const t=S.tables.get(id);return t&&baseOf(t)===U.baseId?t:null;};
+    const t=here(U.tableId)||here(lv?.tableId)||tablesSorted()[0];
     if(!t){U.tableId=null;U.viewId=null;}
-    else{U.tableId=t.id;const last=recall('tc-lastview')[U.baseId];U.viewId=(last&&S.views.get(last)?.tableId===t.id?last:null)||viewsOf(t.id)[0]?.id||('_tmp'+t.id);}
+    else{U.tableId=t.id;U.viewId=(lv?.tableId===t.id?lv.id:null)||viewsOf(t.id)[0]?.id||('_tmp'+t.id);}
     if(U.mw)U.viewId=null;
   }
   if(U.baseId!==LAST_BASE){LAST_BASE=U.baseId;if(U.baseId)remember('tc-opened',U.baseId,Date.now());}
