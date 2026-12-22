@@ -79,7 +79,8 @@ function renderTop(){
   <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('undo-2')}</button>
   <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('redo-2')}</button>
   <button class="top-btn" data-act="theme" title="Appearance" aria-label="Appearance">${ic(THEME_IC[THEME])}</button>
-  <button class="top-btn" data-act="help" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">${ic('keyboard')}</button>`);
+  <button class="top-btn top-keys" data-act="keys" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">${ic('keyboard')}</button>
+  <button class="top-btn" data-act="help" title="Help" aria-label="Help">${ic('book-open')}</button>`);
   setSync();
   const ren=$('#top .base-ren');if(ren&&!ren._f){ren._f=true;sizeRen(ren);ren.focus();ren.select();}
 }
@@ -208,7 +209,7 @@ function baseMenu(anchor,bid=U.baseId,{onHome=false}={}){
     !onHome&&{icon:'copy',label:'Copy this view as CSV',fn:()=>exportCSV(true)},
     !onHome&&{sep:true},
     !onHome&&{icon:'house',label:'All bases',fn:goHome},
-    !onHome&&{icon:'keyboard',label:'Keyboard shortcuts',fn:showHelp},
+    !onHome&&{icon:'keyboard',label:'Keyboard shortcuts',fn:showKeys},
     onHome&&S.canWrite&&{sep:true},
     onHome&&S.canWrite&&{icon:'trash-2',label:'Delete base',danger:true,fn:()=>deleteBase(bid)},
   ].filter(Boolean));
@@ -250,7 +251,7 @@ async function exportCSV(copy){
   try{await navigator.clipboard.writeText(csv);toast(copy?'Copied CSV to the clipboard':'Downloads aren’t available here, so the CSV was copied to the clipboard');}
   catch{toast('Couldn’t copy the CSV in this browser');}
 }
-function showHelp(){
+function showKeys(){
   const rows=U.mw==='inbox'?[['Next / previous update','J / K or ↓ / ↑'],['Show the update, then the whole record','Enter or Space'],['Add a comment','R'],['Leave the comment box','Esc'],['Clear','E or Delete'],['Snooze','H'],['Mark as read / unread','U'],['Search and commands',MOD+'K'],['Show shortcuts','?']]:[['Search and commands',MOD+'K'],['Open the record you point at','Space or Enter'],['Act on the record you point at',MOD+'K'],['Move between cells','← → ↑ ↓'],['Select a range of cells','⇧+Click or ⇧+Arrows'],['Edit the selected cell','Enter or start typing'],['Save and stop editing','Enter'],['Cancel editing','Esc'],['Next / previous cell','Tab / ⇧Tab'],['Open the selected row’s record','Space'],['Clear cell','Delete'],['Copy / paste cells',MOD+'C / '+MOD+'V'],['Undo / redo',MOD+'Z / '+MOD+'⇧Z'],['Search this view',MOD+'F'],['Close a dialog','Esc']];
   const m=openModal(`<div class="help"><h3>Keyboard shortcuts</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1].split(' ').map(k=>/^(or|\/)$/.test(k)?` ${k} `:`<span class="kbd">${esc(k)}</span>`).join('')}</td></tr>`).join('')}</table><div class="dlg-f"><button class="btn" data-a="x">Close</button></div></div>`,{cls:'m-md'});
   m.el.addEventListener('click',e=>{if(e.target.closest('[data-a=x]'))closeModal(m);});
@@ -268,7 +269,7 @@ function bindChrome(){
     else if(a==='theme')togglePop(b,()=>themeMenu(b));
     else if(a==='sync')retryFailed();
     else if(a==='cmd')openPalette();
-    else if(a==='undo')undo();else if(a==='redo')redo();else if(a==='help')showHelp();
+    else if(a==='undo')undo();else if(a==='redo')redo();else if(a==='keys')showKeys();else if(a==='help')showHelp();
   });
   $('#tabs').addEventListener('click',e=>{
     const a=e.target.closest('[data-act]');

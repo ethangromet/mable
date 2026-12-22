@@ -26,6 +26,10 @@ Rebuild and run `node tests/run.mjs` (every test must pass), then `publish_files
 
 Claude is a member of every base (id `claude`). Assigning Claude or @mentioning Claude queues a job in `jobs/<recordId>`; Mable runs nothing itself: people ask Claude in the Claude app (or set up their own scheduled task), and that session does the work through the database. The page never promises when. The page writes the rules they follow to `agents/guide` (`src/js/p-agents.js`); bump `AGENT_GUIDE_V` whenever the guide changes. New users learn this from the built-in "Work with Claude" message pinned in everyone's Inbox (`IB_NOTES` in `src/js/o-inbox.js`); its copy-and-paste prompts name no link, since Claude finds the copy by its title "Mable", so keep that message's prompts in step with the guide.
 
+## The Help page
+
+The book icon opens Help, written in Markdown in `HELP` (`src/js/t-help.js`). The page and its "Copy as Markdown" button both use that text. When a change alters something Help describes, such as a button's name or place, update Help too.
+
 ## The template bases
 
 `src/template.json` holds the bases a new copy starts with, Product, Marketing and Sales (collections `meta`, `tables`, `views`, `records`, each a list of documents with ids, one per line). `template: true` on a `meta` document lists that base under Templates on Home. The app writes them into an empty database on first open (`seedTemplate` in `src/js/c-store.js`). Its `today` is the day the sample dates are written around; `freshenTemplate` moves every date by whole weeks to match the day a copy is first opened, so if you rewrite the dates, update `today` too. Never leave a real person or Claude assigned in the sample. Keep link fields two-way: a record listed in a link field must list the other record back in the inverse field.
