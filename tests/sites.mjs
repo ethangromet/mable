@@ -86,6 +86,13 @@ try{
     await owner.getByText('Untitled base',{exact:true}).first().waitFor();
     await owner.getByLabel('Role for guest User').selectOption('viewer');
     await guest.locator('#sync').filter({hasText:'Read only'}).waitFor({state:'attached'});
+    await owner.goto(origin+'/?test=avatar#viwCamTime/recCam1');
+    const mark=owner.locator('.cm .uav-ai svg').first();
+    await mark.waitFor();
+    assert.equal(await mark.getAttribute('viewBox'),'0 0 716 716');
+    assert.equal(await mark.locator('path').getAttribute('fill'),'white');
+    await owner.locator('.cm-in:visible').first().fill('@Chat');
+    await owner.locator('.cm-ml [data-uid="chatgpt"] .uav-ai svg').waitFor();
     assert.deepEqual(errors,[]);
     console.log('ok   Chrome owner controls, live contributor grant, cross-browser sync and revocation');
   }
