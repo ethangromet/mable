@@ -2,7 +2,7 @@
 
 Read `AGENTS.md` first. This file is the Claude artifact path.
 
-Mable runs on Claude Artifacts, ChatGPT Sites, and Grok Bot Apps. The shared source is in `src/` and the Claude host files are in `hosts/claude/`. `npm run build:claude` writes the publishable page to `dist/`. Never edit `dist/` by hand.
+Mable runs on Claude Artifacts, Grok Bot Apps, and ChatGPT Sites. The shared source is in `src/` and the Claude host files are in `hosts/claude/`. `npm run build:claude` writes the publishable page to `dist/`. Never edit `dist/` by hand.
 
 ## Publishing a copy of Mable
 
