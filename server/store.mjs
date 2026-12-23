@@ -69,7 +69,7 @@ export function write(pool,user,{path,op,body,ifVersion}){
   check(['set','update','delete'].includes(op));
   check(op==='delete'||(object(body)&&!Object.hasOwn(body,'id')));
   if(user.role==='bot'){
-    check(/^(jobs|comments|records|history)\//.test(path)&&op!=='delete',403);
+    check(/^(meta|tables|views|jobs|comments|records|history)\//.test(path)&&op!=='delete',403);
     check(typeof ifVersion==='string',400,'Provide ifVersion');
   }
   return transaction(pool,async db=>{

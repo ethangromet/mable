@@ -247,6 +247,22 @@ test('the workspace opens without a personal key screen',()=>{
   assert.ok(!html.includes('id="access"')&&!html.includes('Access key')&&!html.includes('Sign in to Mable'));
   assert.ok(!/\blogin\b/.test(src)&&!fs.readFileSync(root+'/hosts/grok/js/z-boot.js','utf8').includes('#access'));
 });
+test('Grok bot may create and update bases, tables and views, and still cannot delete',async()=>{
+  const {write}=await import('../server/store.mjs');
+  const bot={id:'grok',role:'bot'};
+  const pool={connect:async()=>{throw Object.assign(new Error('reached database'),{reached:true});}};
+  for(const path of ['meta/basBot','tables/tblBot','views/viwBot']){
+    await assert.rejects(async()=>write(pool,bot,{path,op:'delete',ifVersion:'1'}),e=>e.status===403);
+    await assert.rejects(async()=>write(pool,bot,{path,op:'set',ifVersion:'0',body:{name:'Bot'}}),e=>e.reached);
+    await assert.rejects(async()=>write(pool,bot,{path,op:'update',ifVersion:'1',body:{name:'Bot updated'}}),e=>e.reached);
+  }
+  const guide=fs.readFileSync(root+'/server/guide.mjs','utf8');
+  assert.match(guide,/You may create and update bases/);
+  assert.match(guide,/You may create and update tables/);
+  assert.match(guide,/You may create and update views/);
+  assert.match(guide,/does not grant the bot deletion/);
+  assert.doesNotMatch(guide,/schema or view editing/);
+});
 test('the Grok avatar uses the geometric mark',()=>{
   const mark=fs.readFileSync(root+'/hosts/grok/js/0-host.js','utf8');
   assert.match(mark,/const AGENT_MARK='<svg viewBox="0 0 1024 1024"/);
