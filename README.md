@@ -18,7 +18,7 @@ Grok Bot builds a private Grok Bot App, provisions PostgreSQL, identifies signed
 
 After a private Grok Bot App is live, Grok Bot needs **two keys** to work in it. Save both as environment secrets in Vault so bots can use them in Shell. Do not paste the values into chat.
 
-1. **`MABLE_BOT_KEY`** — generated during publish on the app's Secrets card. Send it in the `x-mable-key` request header. It authenticates the caller to Mable as the `Grok` bot, with scoped bot permissions: create and update bases, tables, views, records, comments, and history. Deletes are blocked.
+1. **`MABLE_BOT_KEY`** — generated during publish on the app's Secrets card. Send it in the `x-mable-key` request header. It authenticates the caller to Mable as the `Grok` bot with full access: read, create, update, and delete across Mable.
 2. **`GROK_BUILD_API_KEY`** — a Grok Build API key with the **Open apps** permission. Create it from the app's page at [https://grok.com/dashboard/shared-resources/apps](https://grok.com/dashboard/shared-resources/apps) or [https://grok.com/dashboard/shared-resources/apps/security/api-keys](https://grok.com/dashboard/shared-resources/apps/security/api-keys). Send it in the `x-cursor-app-token` request header to get past Grok Build's private-app sign-in gate. `CURSOR_*` environment secret names are reserved in Vault, so save this key as `GROK_BUILD_API_KEY`, not `CURSOR_API_KEY`.
 
 A public app only needs `MABLE_BOT_KEY`.
@@ -32,7 +32,7 @@ curl --max-redirs 0 -sS \
   "https://<your-app>.apps.grok.bot/api/agents/guide"
 ```
 
-Use **Inbox → Work with Grok** for on-demand and hourly prompts. The bot reads `GET /api/jobs` and `GET /api/agents/guide` and must include the current document version on writes. The bot can read shared data and create or update bases, tables, views, jobs, records, comments, and history.
+Use **Inbox → Work with Grok** for on-demand and hourly prompts. The bot reads `GET /api/jobs` and `GET /api/agents/guide` and must include the current document version on writes. The bot can read, create, update, and delete bases, tables, views, jobs, records, comments, and history.
 
 ## Use on Claude
 
