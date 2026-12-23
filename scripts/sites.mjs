@@ -13,7 +13,7 @@ for(const file of ['index.html','app.css','app.js','thumb.jpg',...fs.readdirSync
 const worker=[
   'const assets='+JSON.stringify(assets)+';',
   'const template='+fs.readFileSync('src/template.json','utf8')+';',
-  ...['server/template.mjs','hosts/chatgpt/store.mjs','hosts/chatgpt/tools.mjs','hosts/chatgpt/worker.mjs'].map(f=>fs.readFileSync(f,'utf8'))
+  ...['server/template.mjs','hosts/chatgpt/store.mjs','hosts/chatgpt/workspace.mjs','hosts/chatgpt/tools.mjs','hosts/chatgpt/worker.mjs'].map(f=>fs.readFileSync(f,'utf8'))
 ].join('\n');
 // The Grok build also writes dist. Never include its static output in a Site.
 fs.rmSync('dist',{recursive:true,force:true});

@@ -70,7 +70,17 @@ Everyone admitted to the Site can read **all bases and attachments**. Each perso
 
 ### Work with ChatGPT
 
-Assign a task to ChatGPT or mention **@ChatGPT** in a comment. This queues the task. With the Mable Site plugin connected, ask ChatGPT to list the queue, read a task, and post its answer as a comment. Only the owner and contributors can post answers. Answering a task clears it from the queue and leaves its record status unchanged.
+Connect the Mable Site plugin in ChatGPT. You can work directly with any base, even when the task queue is empty. Here’s a prompt to try.
+
+> Create a launch tracker with a table for milestones, an owner field, a due date, and a kanban view grouped by status.
+
+ChatGPT uses the permissions of the signed-in person.
+
+- **Viewers** can search shared work, read attachments, and manage their own inbox.
+- **Contributors** can also create, edit, and delete bases, tables, fields, views, records, checklists, comments, history, jobs, and files. They can edit their own comments and ChatGPT replies requested from their account.
+- **The owner** can also moderate comments and change existing members’ Mable roles. Invitations, Site access, and code editing stay in ChatGPT Sites.
+
+To queue work for later, assign a task to ChatGPT or mention **@ChatGPT** in a comment. Ask ChatGPT to check the queue and post a result. Posting an answer clears the queue item and leaves the record status unchanged.
 
 ## Development
 
@@ -102,3 +112,5 @@ Use Node.js 24 and run `npm ci` once. Build the target you want to publish last 
 Mable is free to use, change, and share under the [MIT License](LICENSE).
 
 Sample photos in `src/demo/` are from [Unsplash](https://unsplash.com) and used under the [Unsplash License](https://unsplash.com/license).
+
+The [Blossom logo](https://openai.com/brand/) identifies ChatGPT in the Sites version. ChatGPT and the Blossom logo are trademarks of OpenAI.

@@ -78,15 +78,7 @@ async function write(db,user,{path,op,body,ifVersion}){
     if(ifVersion!==undefined)check(ifVersion===old.version,409,'Document changed');
     if(op==='update')check(old.body,404,'Document was removed');
     const value=op==='delete'?null:op==='set'?body:merge(old.body,body);
-    if(path.startsWith('comments/')){
-      check(!old.body||old.body.by===user.id,403,'Cannot change another author’s comment');
-      if(value)value.by=user.id;
-    }
-    if(value&&path.startsWith('records/'))value.cb=old.body?.cb??user.id;
-    if(value&&path.startsWith('jobs/')){
-      check(value.state==='queued'&&object(value.ask));
-      value.ask.by=user.id;
-    }
+    attribute(user,path,value,old.body,false);
     const text=value?JSON.stringify(value):null;
     check(!text||new TextEncoder().encode(text).length<=262144,413,'Document exceeds 256 KiB');
     const row=await first(db,`INSERT OR REPLACE INTO documents(path,body)
@@ -95,4 +87,48 @@ async function write(db,user,{path,op,body,ifVersion}){
     if(row)return unpack(row);
   }
   check(false,409,'Document changed');
+}
+
+async function changeRole(db,user,{id,role}){
+  check(user.role==='owner',403,'Owner access required');
+  check(typeof id==='string'&&id!==user.id&&['viewer','contributor'].includes(role));
+  check(await first(db,'UPDATE members SET role=? WHERE id=? RETURNING id',role,id),404,'Member not found');
+  return {id,role};
+}
+async function saveFile(env,user,bytes,mime){
+  check(user.role!=='viewer',403,'Read only');
+  check(bytes.byteLength<=10485760,413,'Upload limit is 10 MiB');
+  const id=crypto.randomUUID(),contentType=mime||'application/octet-stream';
+  check(typeof contentType==='string'&&!/[\r\n]/.test(contentType)&&contentType.length<=255);
+  await env.BUCKET.put(id,bytes,{httpMetadata:{contentType}});
+  return {id,url:'/_blob/'+id,contentType,sizeBytes:bytes.byteLength};
+}
+// Preserve human authorship on edits. Plugin posts and new records identify both
+// ChatGPT and the account that authorized the action.
+function attribute(user,path,value,previous,agent){
+  if(path.startsWith('comments/')){
+    const mine=previous?.by===user.id||agent&&previous?.by==='chatgpt'&&previous.requestedBy===user.id;
+    check(!previous||mine||agent&&user.role==='owner',403,'Cannot change another author’s comment');
+    if(value){
+      value.by=previous?.by??(agent?'chatgpt':user.id);
+      if(agent){
+        value.requestedBy=previous?.requestedBy??user.id;
+        value.ct=previous?.ct??new Date().toISOString();
+        if(previous)value.et=new Date().toISOString();
+      }
+    }
+  }
+  if(value&&path.startsWith('records/')){
+    value.cb=previous?.cb??(agent?'chatgpt':user.id);
+    if(agent){
+      value.requestedBy=previous?.requestedBy??user.id;
+      value.mt=new Date().toISOString();
+      value.ct=previous?.ct??value.mt;
+    }
+  }
+  if(value&&path.startsWith('jobs/')){
+    check(object(value.ask)&&(agent?['queued','working','done','failed']:['queued']).includes(value.state));
+    const sameRequest=agent&&previous?.ask?.at===value.ask.at;
+    value.ask.by=sameRequest?(previous?.ask?.by??user.id):user.id;
+  }
 }
