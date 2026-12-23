@@ -20,7 +20,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "miniflare": "^4.20260730.0",
+    "miniflare": "^5.20261217.1",
     "playwright-core": "^1.66.1"
   }
 }
