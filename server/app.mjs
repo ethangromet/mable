@@ -96,7 +96,7 @@ export async function handleRequest(request,{pool,botKey,identify=getIdentity}={
     }
     if(p==='/api/doc')return send(post?await write(db,user,await json(request)):await get(db,user,url.searchParams.get('path')));
     if(post&&p==='/api/files'){
-      check(user.role==='contributor',403);
+      check(user.role==='contributor'||user.role==='bot',403);
       const data=await readBody(request,10*1024*1024),id=randomUUID();
       const mime=request.headers.get('content-type')||'application/octet-stream';
       await db.query('INSERT INTO mable_files(id,mime,content) VALUES ($1,$2,$3)',[id,mime,data]);

@@ -15,7 +15,7 @@ When the user asks to set up, install, deploy, publish, or “make my own” Mab
 1. Use Node 24. Run `npm ci`, `npm run build`, and `npm test`.
 2. Provision PostgreSQL and map its connection string to `DATABASE_URL`. The apps-database skill covers this.
 3. Identify signed-in viewers with native Grok Build app identity. Call `add-app-identity` if `cursor/identity.js` is missing. Do **not** use `MABLE_MEMBERS` or personal access keys.
-4. Generate `MABLE_BOT_KEY` with Secrets (`bind-app-secrets` / the Secrets card) so Grok Bot can call the Mable API. Bot access is optional for opening the app. The bot role may create and update bases (`meta/`), tables, views, jobs, records, comments, and history. Deletes stay blocked.
+4. Generate `MABLE_BOT_KEY` with Secrets (`bind-app-secrets` / the Secrets card) so Grok Bot can call the Mable API. Bot access is optional for opening the app. `MABLE_BOT_KEY` grants the `Grok` bot full access (read, create, update, and delete) across Mable.
 5. If a database is available, run `npm run test:db` with `TEST_DATABASE_URL`.
 6. Keep the app private. Propose a private publish. Do not make it public unless the user asks.
 7. After publish, tell the user to invite teammates through Access, and that signed-in people are identified automatically. Then connect Grok Bot as described below.
@@ -24,7 +24,7 @@ When the user asks to set up, install, deploy, publish, or “make my own” Mab
 
 A private app needs **two keys**. Save both as environment secrets in the user's Vault so bots can use them in Shell. Never print the values.
 
-1. **`MABLE_BOT_KEY`** — generated during publish on the app's Secrets card. Send it in the `x-mable-key` request header. It authenticates the caller to Mable as the `Grok` bot with scoped bot permissions (create and update bases, tables, views, records, comments, and history; deletes blocked).
+1. **`MABLE_BOT_KEY`** — generated during publish on the app's Secrets card. Send it in the `x-mable-key` request header. It authenticates the caller to Mable as the `Grok` bot with full access (read, create, update, and delete) across Mable.
 2. **`GROK_BUILD_API_KEY`** — a Grok Build API key with the **Open apps** permission, created from the app's page at `https://grok.com/dashboard/shared-resources/apps` or `https://grok.com/dashboard/shared-resources/apps/security/api-keys`. Send it in the `x-cursor-app-token` request header to get past Grok Build's private-app sign-in gate. `CURSOR_*` environment secret names are reserved in Vault, so use `GROK_BUILD_API_KEY`, not `CURSOR_API_KEY`.
 
 A public app only needs `MABLE_BOT_KEY`.
@@ -38,7 +38,7 @@ curl --max-redirs 0 -sS \
   "https://<your-app>.apps.grok.bot/api/agents/guide"
 ```
 
-The bot reads `GET /api/jobs` and `GET /api/agents/guide` and must include the current document version on writes. Follow the guide: it may create and update bases, tables, and views, and it must not delete.
+The bot reads `GET /api/jobs` and `GET /api/agents/guide` and must include the current document version on writes. Follow the guide: it has full access to read, create, update, and delete across Mable.
 
 Default scripts: `npm run build`, `npm start`, `npm test`, `npm run test:db`. Published hosting serves `public/` and runs the API from `api/`. Local `npm start` needs `DATABASE_URL`. Set `MABLE_LOCAL=1` to bind to loopback.
 
