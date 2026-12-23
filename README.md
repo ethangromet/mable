@@ -2,7 +2,7 @@
 
 ![Mable: Project & Task Manager](brand/mable-cover.jpg)
 
-Mable is an open-source project and task manager for **Claude Artifacts, Grok Bot Apps, and ChatGPT Sites**. Plan projects, run a content calendar, or track deals. Switch between grid, kanban, calendar, timeline, and gallery views of the same records.
+Mable is an open-source project and task manager for **Claude Artifacts, Grok Bot Apps, and ChatGPT Sites**. Each copy runs on the platform's native database, sign-in, and team permissions, so your team and AI assistant can work on the same records across grid, kanban, calendar, timeline, and gallery views with nothing to self-host.
 
 ## Choose a platform
 
