@@ -65,6 +65,71 @@ try{
   assert.deepEqual(await tool('owner','list_tasks'),[]);
   assert.match(await tool('owner','answer_task',answer),/No queued/);
   console.log('ok   Site plugin task queue, role enforcement and replies');
+  const toolsResponse=await dispatch('/mcp',null,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list'})});
+  const tools=(await toolsResponse.json()).result.tools;
+  assert.equal(tools.length,11);
+  assert.ok(tools.find(t=>t.name==='edit_documents').annotations.destructiveHint);
+  assert.equal(await tool(null,'get_workspace'),'Sign in with ChatGPT');
+  const workspace=await tool('owner','get_workspace');
+  assert.equal(workspace.me.role,'owner');
+  assert.equal(workspace.bases.length,3);
+  assert.ok(workspace.tables.length>0);
+  const read=(path,who='owner')=>tool(who,'read_document',{path});
+  const edit=(edits,who='owner')=>tool(who,'edit_documents',{edits});
+  const role=(role,who='owner')=>tool(who,'set_member_role',{id:v.id,role});
+  assert.equal(await role('contributor','guest'),'Owner access required');
+  assert.equal(await read('data/users/'+o.id+'/inbox','guest'),'Access denied');
+  assert.equal(await read('data/users/'+v.id+'/inbox'),'Access denied');
+  const inbox=await read('inbox','guest');
+  assert.equal((await edit([{path:'inbox',op:'update',version:inbox.version,body:{read:{abc:'now'}}}],'guest')).length,1);
+  const docs={
+    'meta/basDemo':{name:'Planning',color:'blue'},
+    'tables/tblDemo':{b:'basDemo',name:'Campaign',primaryFieldId:'fldTitle',fields:[{id:'fldTitle',name:'Title',type:'text',options:{}}]},
+    'views/viwDemo':{tableId:'tblDemo',name:'Grid',type:'grid'},
+    'records/recDemo':{t:'tblDemo',n:1,o:1,c:{fldTitle:'Unassigned item'},cl:[{id:'chk1',t:'Proofread',d:false}]},
+    'comments/cmtDemo':{t:'tblDemo',rid:'recDemo',text:'Draft',by:'fake',mentions:[]},
+    'jobs/recDemo':{rid:'recDemo',t:'tblDemo',state:'working',ask:{at:workspace.now}},
+    'history/recDemo':{rid:'recDemo',t:'tblDemo',at:workspace.now,ev:[]}
+  };
+  const create=Object.entries(docs).map(([path,body])=>({path,body,op:'set',version:'0'}));
+  assert.equal(await edit(create,'guest'),'Read only');
+  assert.equal((await role('contributor')).role,'contributor');
+  assert.equal(await role('viewer','guest'),'Owner access required');
+  const created=await edit(create,'guest');
+  assert.equal(created.length,7,JSON.stringify(created));
+  assert.equal((await read('comments/cmtDemo')).body.by,'chatgpt');
+  assert.equal((await read('comments/cmtDemo')).body.requestedBy,v.id);
+  assert.equal((await read('records/recDemo')).body.cb,'chatgpt');
+  const search=await tool('guest','list_documents',{collection:'records',tableId:'tblDemo',query:'unassigned'});
+  assert.equal(search.rows[0].path,'records/recDemo');
+  const page=await tool('guest','list_documents',{collection:'meta',limit:1});
+  assert.ok(page.nextAfter);
+  assert.notEqual((await tool('guest','list_documents',{collection:'meta',after:page.nextAfter})).rows[0].path,page.rows[0].path);
+  const patch=(path,body)=>({path,body,op:'update',version:created.find(r=>r.path===path).version});
+  const rename=patch('meta/basDemo',{name:'Renamed'});
+  const competing=await Promise.all([edit([rename]),edit([rename])]);
+  assert.equal(competing.filter(Array.isArray).length,1);
+  assert.match(competing.find(r=>typeof r==='string'),/changed/);
+  const record=patch('records/recDemo',{c:{fldTitle:'Approved'}});
+  assert.match(await edit([record,rename]),/changed/);
+  assert.equal((await read(record.path)).body.c.fldTitle,'Unassigned item');
+  const uploaded=await tool('guest','upload_file',{name:'memo.txt',type:'text/plain',encoding:'text',data:'Draft notes'});
+  assert.equal(atob((await tool('owner','read_file',{id:uploaded.id})).base64),'Draft notes');
+  record.body.c.fldFile=[uploaded];
+  const fields=[...docs['tables/tblDemo'].fields,{id:'fldFile',name:'Attachment',type:'attachment',options:{}}];
+  const updates=await edit([record,patch('tables/tblDemo',{fields}),patch('views/viwDemo',{name:'Final'}),patch('jobs/recDemo',{state:'done'}),patch('comments/cmtDemo',{text:'Complete'}),patch('history/recDemo',{ev:[{by:'chatgpt',at:workspace.now,f:'fldTitle',to:'Approved'}]})]);
+  assert.equal(updates.length,6,JSON.stringify(updates));
+  assert.equal((await read(record.path)).body.cl[0].t,'Proofread');
+  assert.match(await tool('guest','delete_file',{id:uploaded.id}),/Detach/);
+  const remove=await Promise.all(create.map(async({path})=>({path,op:'delete',version:(await read(path)).version})));
+  assert.equal((await role('viewer')).role,'viewer');
+  assert.equal(await edit(remove,'guest'),'Read only');
+  assert.equal((await edit(remove)).length,7);
+  for(const {path} of remove)assert.equal((await read(path)).body,null);
+  assert.equal(await tool('guest','delete_file',{id:uploaded.id}),'Read only');
+  assert.equal((await tool('owner','delete_file',{id:uploaded.id})).deleted,uploaded.id);
+  assert.equal(await tool('owner','read_file',{id:uploaded.id}),'File not found');
+  console.log('ok   full workspace tool discovery, search, shared CRUD, stale writes, attachments, inbox and role changes');
   if(process.env.BROWSER_TEST){
     const {chromium}=await import('playwright-core');
     browser=await chromium.launch({channel:'chrome'});

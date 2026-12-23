@@ -14,10 +14,9 @@ async function limited(request,limit){
   }
   return new Blob(parts);
 }
-async function json(request){
+async function json(request,limit=300000){
   check(request.headers.get('content-type')?.split(';')[0]==='application/json',415);
-  const raw=await (await limited(request,300000)).text();
-  check(raw.length<=300000,413);
+  const raw=await (await limited(request,limit)).text();
   try{
     const data=JSON.parse(raw,(key,value)=>{
       check(!['__proto__','prototype','constructor'].includes(key));
@@ -43,10 +42,7 @@ async function route(request,env){
   }
   if(!post&&p==='/api/directory')return send(await members(db,user));
   if(post&&p==='/api/role'){
-    check(user.role==='owner',403,'Owner access required');
-    const {id,role}=await json(request);
-    check(typeof id==='string'&&id!==user.id&&['viewer','contributor'].includes(role));
-    check(await first(db,'UPDATE members SET role=? WHERE id=? RETURNING id',role,id),404);
+    await changeRole(db,user,await json(request));
     return send({ok:true});
   }
   if(!post&&p==='/api/sync')return send(await changes(db,user,url.searchParams.get('after')||'0'));
@@ -54,9 +50,7 @@ async function route(request,env){
   if(post&&p==='/api/files'){
     check(user.role!=='viewer'&&request.headers.get('x-mable-upload')==='1',403);
     const file=await limited(request,10485760);
-    const id=crypto.randomUUID(),contentType=request.headers.get('content-type')||'application/octet-stream';
-    await env.BUCKET.put(id,await file.arrayBuffer(),{httpMetadata:{contentType}});
-    return send({id,url:'/_blob/'+id,contentType,sizeBytes:file.size});
+    return send(await saveFile(env,user,await file.arrayBuffer(),request.headers.get('content-type')));
   }
   if(!post&&/^\/_blob\/[a-f0-9-]{36}$/.test(p)){
     const file=await env.BUCKET.get(p.slice(7));
