@@ -21,7 +21,7 @@ const HOST_HELP=[
   {g:'Share',id:'copy',t:'Make your own Mable',md:'Ask Grok Bot to set up Mable for you from this repository. Follow the repository setup instructions.'},
   {g:'Share',id:'team',t:'Bring in your team',md:'Invite teammates through Access in the Grok Build Apps dashboard. Signed-in Grok Build users are identified automatically and can change shared data. Inbox state stays private to each account. Only give app Editor access to trusted developers.'},
   {g:'Share',id:'privacy',t:'Privacy',md:'Every signed-in Mable user can read every base in this copy. Keep the app private. Inbox state is private to each account.'},
-  {g:'Grok',id:'grok',t:'Work with Grok',md:()=>`Assign Grok a task, or @mention it in a comment. Signed-in Grok Build users are identified automatically. Grok Bot uses the app bot key to read and write queued work. The work happens in Grok Bot, so Mable doesn’t start Grok by itself. There are two ways to have it done.
+  {g:'Grok',id:'grok',t:'Work with Grok',md:()=>`Assign Grok a task, or @mention it in a comment. Signed-in Grok Build users are identified automatically. Grok Bot uses the app bot key with full access to read, create, update, and delete workspace data. The work happens in Grok Bot, so Mable doesn’t start Grok by itself. There are two ways to have it done.
 
 ### Set a scheduled task
 
