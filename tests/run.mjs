@@ -3,6 +3,7 @@ import {freshenTemplate} from '../server/template.mjs';
 import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';import assert from 'node:assert/strict';import {fileURLToPath} from 'node:url';
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
 const files=[
+  'hosts/web/y-store.js',
   ...fs.readdirSync(root+'/hosts/grok/js').filter(f=>f.endsWith('.js')&&f!=='z-boot.js').map(f=>'hosts/grok/js/'+f),
   ...fs.readdirSync(root+'/src/js').filter(f=>f.endsWith('.js')).map(f=>'src/js/'+f),
 ].sort((a,b)=>path.basename(a)==='0-host.js'?-1:path.basename(b)==='0-host.js'?1:a.localeCompare(b));

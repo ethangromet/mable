@@ -45,3 +45,16 @@ jobs:
           node-version: 24
       - run: npm run build:claude
       - run: npm run test:claude
+  chatgpt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:sites
+        env:
+          BROWSER_TEST: '1'

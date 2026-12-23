@@ -12,12 +12,15 @@
     "test": "node tests/run.mjs && node tests/claude.mjs",
     "test:grok": "node tests/run.mjs",
     "test:claude": "node tests/claude.mjs",
-    "test:db": "node tests/grok.mjs"
+    "test:db": "node tests/grok.mjs",
+    "build:sites": "node scripts/build.mjs chatgpt && node scripts/sites.mjs",
+    "test:sites": "npm run build:sites && node tests/sites.mjs"
   },
   "dependencies": {
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "miniflare": "^4.20260730.0",
     "playwright-core": "^1.66.1"
   }
 }

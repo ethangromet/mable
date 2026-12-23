@@ -1,4 +1,4 @@
-// Grok Build hosts the page and API together. Keep Mable credentials out of browser storage.
+// The web host serves the page and API together. Keep Mable credentials out of browser storage.
 async function request(path,body,file){
   const options=file?{method:'POST',headers:{'x-mable-upload':'1'},body:file}:
     body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
@@ -15,7 +15,7 @@ async function request(path,body,file){
 
 // One incremental stream feeds all collection and individual document listeners.
 // A write response can arrive before an older poll. Retain the newer revision.
-function grokStore(){
+function webStore(onSync){
   const rows=new Map(),listeners=new Set(),pending=new Map();
   let cursor='0',ready=false,offline=false;
   const snapshot=({path,body,version})=>({id:path.split('/').pop(),exists:body!=null,data:()=>clone(body),version});
@@ -43,6 +43,7 @@ function grokStore(){
   async function poll(){
     try{
       const batch=await request('sync?after='+cursor);
+      onSync(batch);
       for(const row of batch.rows)remember(row);
       cursor=batch.cursor;
       const delta=[];
@@ -84,11 +85,11 @@ function grokStore(){
   return {doc,collection};
 }
 
-function connectGrok(session){
+function connectWeb(session,onSync=()=>{}){
   ME=session.id;
-  BOT_READY=session.bot;
+  if(HOST==='grok')BOT_READY=session.bot;
   CAN_KNOWN=true;
-  S.canWrite=session.role==='contributor';
+  S.canWrite=['owner','contributor'].includes(session.role);
   const people=session.people.sort((a,b)=>Number(b.isMe)-Number(a.isMe));
   people.forEach(keepPerson);
   USER={
@@ -102,6 +103,6 @@ function connectGrok(session){
     a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/csv;charset=utf-8'}));
     a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }};
-  DB=grokStore();
+  DB=webStore(batch=>onSync(batch,people));
   startDb();
 }

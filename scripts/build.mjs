@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-// Build the Grok Bot App (default) or the Claude artifact from the shared UI plus a host adapter.
+// Build the Grok Bot App (default), ChatGPT Site or Claude artifact from the shared UI plus a host adapter.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
-const target=process.argv[2]==='claude'?'claude':'grok';
+const target=process.argv[2]||'grok';
+if(!['grok','claude','chatgpt'].includes(target))throw Error('Unknown host');
 const hostDir=path.join(root,'hosts',target);
-const out=target==='claude'?path.join(root,'dist'):path.join(root,'public');
+const out=path.join(root,{claude:'dist',grok:'public',chatgpt:'.sites-client'}[target]);
 
 function listJs(dir){
   if(!fs.existsSync(dir))return [];
@@ -19,8 +20,13 @@ const hostJs=listJs(path.join(hostDir,'js'));
 const sharedJs=listJs(path.join(root,'src/js'));
 const first=hostJs.filter(f=>path.basename(f)==='0-host.js');
 const restHost=hostJs.filter(f=>path.basename(f)!=='0-host.js');
-const files=[...first,...sharedJs,...restHost];
+const web=target==='claude'?[]:listJs(path.join(root,'hosts/web'));
+const files=[...first,...sharedJs,...web,...restHost];
 
+// A previous Sites build leaves server code and its project manifest in dist.
+if(target==='claude'){
+  for(const file of ['server/index.js','.openai/hosting.json'])fs.rmSync(path.join(out,file),{force:true});
+}
 fs.mkdirSync(out,{recursive:true});
 const parts=["(function(){'use strict';\n"];
 for(const f of files){

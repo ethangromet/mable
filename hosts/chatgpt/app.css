@@ -1,0 +1,7 @@
+.uav-ai svg{width:80%;height:80%;display:block}
+.site-members p{line-height:1.55;color:var(--ink2);margin:10px 0 16px}
+.site-people{max-height:45vh;overflow:auto}
+.site-people>div{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 0}
+.site-people strong{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+.site-people select{font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line2);border-radius:6px;padding:6px}
+.site-people>div>span:last-child{text-transform:capitalize;color:var(--ink2)}
