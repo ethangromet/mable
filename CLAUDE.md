@@ -2,7 +2,7 @@
 
 Read `AGENTS.md` first. This file is the Claude artifact path.
 
-A project and task manager that runs as a Claude artifact. Shared source is in `src/`; Claude host files are in `hosts/claude/`. `npm run build:claude` writes the publishable page to `dist/`. Never edit `dist/` by hand.
+Mable runs on Claude Artifacts, ChatGPT Sites, and Grok Bot Apps. The shared source is in `src/` and the Claude host files are in `hosts/claude/`. `npm run build:claude` writes the publishable page to `dist/`. Never edit `dist/` by hand.
 
 ## Publishing a copy of Mable
 
@@ -22,7 +22,7 @@ Rebuild and run `npm run test:claude` (every test must pass), then `publish_file
 
 ## Tests
 
-`npm run test:claude` runs the shared UI plus the Claude host against a pretend database and page; it needs only Node. GitHub runs Claude and Grok checks on every push to main and on pull requests (`.github/workflows/test.yml`). When you fix a bug, add a test that fails without the fix.
+`npm run test:claude` runs the shared UI plus the Claude host against a pretend database and page; it needs only Node. GitHub runs checks for all three platforms on every push to main and on pull requests (`.github/workflows/test.yml`). When you fix a bug, add a test that fails without the fix.
 
 ## Claude in Mable
 

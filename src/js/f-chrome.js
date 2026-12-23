@@ -76,6 +76,7 @@ function sizeRen(inp){inp.style.width=`calc(${Math.max(inp.value.length,4)}ch + 
 function renderTop(){
   setHTML($('#top'),`${U.home?`<span class="lockup">${lockupSVG()}</span>`:`<button class="base-ic" data-act="home" aria-label="All bases" title="All bases">${logoSVG()}</button>${U.renamingBase===U.baseId?`<input class="base-ren" value="${esc(curBase().name||'Untitled base')}" aria-label="Base name" maxlength="80" spellcheck="false">`:`<button class="base-name" data-act="base-menu" title="Double-click to rename"><span>${esc(curBase().name||'Untitled base')}</span>${ic('chevron-down')}</button>`}`}
   <div class="top-sp"></div>${U.home?'':`<button class="top-find" data-act="cmd" title="Search and commands (${MOD}K)">${ic('search')}<span>Search</span><span class="top-kbd">${MOD}K</span></button>`}<button class="sync" id="sync" data-act="sync" disabled></button>
+  ${HOST==='chatgpt'?memberButton():''}
   <button class="top-btn" data-act="undo" title="Undo (${MOD}Z)" aria-label="Undo">${ic('undo-2')}</button>
   <button class="top-btn" data-act="redo" title="Redo (${MOD}⇧Z)" aria-label="Redo">${ic('redo-2')}</button>
   <button class="top-btn" data-act="theme" title="Appearance" aria-label="Appearance">${ic(THEME_IC[THEME])}</button>
@@ -268,6 +269,7 @@ function bindChrome(){
     else if(a==='base-menu')togglePop(b,()=>baseMenu(b));
     else if(a==='theme')togglePop(b,()=>themeMenu(b));
     else if(a==='sync')retryFailed();
+    else if(a==='members'&&HOST==='chatgpt')showMembers();
     else if(a==='cmd')openPalette();
     else if(a==='undo')undo();else if(a==='redo')redo();else if(a==='keys')showKeys();else if(a==='help')showHelp();
   });
