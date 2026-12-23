@@ -1,4 +1,4 @@
-.uav-ai svg{width:80%;height:80%;display:block}
+.uav-ai svg{width:100%;height:100%;display:block;flex:none}
 .site-members p{line-height:1.55;color:var(--ink2);margin:10px 0 16px}
 .site-people{max-height:45vh;overflow:auto}
 .site-people>div{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 0}
