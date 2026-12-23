@@ -2,72 +2,68 @@
 
 ![Mable: Project & Task Manager](brand/mable-cover.jpg)
 
-A project and task manager that runs as a Claude artifact. Plan projects, track tasks, run a content calendar or manage sales deals, and see the same work as a grid, kanban, calendar, timeline or gallery.
+A project and task manager for planning work, tracking tasks, running a content calendar, or managing sales deals. See the same work as a grid, kanban, calendar, timeline, or gallery.
 
-Because it's an artifact, there's no server to set up and no separate accounts to make:
+One shared app, two ways to use it.
 
-- **Shared data.** Your copy has its own built-in database, so everyone you share it with works on the same data.
-- **Your team is already there.** Colleagues in your Claude organization show up by name when you assign work or @mention someone.
-- **Claude can help.** Assign Claude a task, then ask for it to be done from the Claude app or on a schedule.
+## Use on Grok Bot
 
-## Make your own Mable
+Paste this repository URL into Grok Bot and say:
 
-You need [Claude Code](https://claude.com/claude-code) with the Claude artifacts connector turned on. Paste this into it:
+> Set up Mable for me
 
-> Download https://github.com/ethangromet/mable, follow the steps in its CLAUDE.md, and publish my own copy of Mable.
+Grok Bot builds a private Grok Bot App, provisions PostgreSQL, identifies signed-in teammates automatically, and gives you a link. Invite people through Access. Each deployment has its own database.
 
-Claude builds it, publishes it to your account, turns on the database and gives you a link. Your copy is private until you share it, and its data is separate from every other copy.
+## Use on Claude
 
-The first time you open the link, your copy fills with three templates: **Product**, **Marketing** and **Sales**. On Home, choose **Use template** from a template's menu to start your own base from it, or create an empty one. You can change or delete the templates.
+Open a published Mable artifact, or ask Claude to build one from this repository:
 
-## Bring in your team
+> Download https://github.com/ethangromet/mable, follow CLAUDE.md, and publish my own copy of Mable.
 
-1. Open your copy on claude.ai and choose **Share**. On a Team or Enterprise plan you can share it with your whole organization; on Pro, Max or Ultra, invite people by email.
-2. Give the people who should make changes the right access. On Team and Enterprise that's **Contributor**, which lets them change the data but not the app. On Pro, Max and Ultra it's **Editor**, which lets them change both. Viewers and Commenters can look but not edit.
-3. Assign work and @mention people by name.
+Claude publishes a private copy with its own built-in database. Share that artifact to bring in your team. You can also run `npm run build:claude` and upload the files in `dist/`.
 
-People who open a public link can look but not change anything. Anything in a public copy can be read by anyone signed in to Claude who has the link, so keep private work in a copy you haven't made public.
+The first visit fills a new copy with **Product**, **Marketing**, and **Sales** templates. Use **Use template** on Home to start your own base, or create an empty one.
 
-To give someone a separate Mable of their own, send them this page instead of your link.
+## Local development
 
-## Update your copy
-
-In Claude Code, paste:
-
-> Get the latest version of https://github.com/ethangromet/mable, follow its CLAUDE.md, and update my existing Mable artifact.
-
-Updating changes the app, never your data.
-
-# For developers
-
-## Build
+Grok Bot App (Node 24 and PostgreSQL):
 
 ```sh
-sh scripts/build.sh   # concatenates src/js/*.js into dist/app.js, copies CSS, HTML and template.json
+npm ci
+npm run build
+export DATABASE_URL="postgresql://localhost/mable_grok"
+export MABLE_LOCAL=1
+npm start
 ```
+
+Open [localhost:3000](http://127.0.0.1:3000). While the app is unpublished, local identity simulates a viewer so the workspace opens without a key.
+
+Claude artifact:
 
 ```sh
-node tests/run.mjs     # checks dates, links, duplicating, converting and saving against a pretend database
+npm run build:claude
+python3 -m http.server 8765 --directory dist
 ```
 
-Preview locally with `python3 -m http.server 8765 --directory dist`. Outside Claude the page runs on the template bases and does not save changes.
+Outside Claude the page runs on the template bases and does not save changes.
 
-## The template bases
+## Tests
 
-`src/template.json` holds the bases a new copy starts with, Product, Marketing and Sales: `meta`, `tables`, `views` and `records`, each a list of database documents with their ids. The app writes them into the database the first time a copy with an empty database is opened by someone who can edit it. To change what new copies start with, edit that file (or export a base you've built into it) and rebuild. The sample dates move by whole weeks to match the day a copy is first opened, so the work always looks current. Its photos (team headshots, project covers, content thumbnails) are files in `src/demo/` that ship with the app, so every copy can show them; a photo someone uploads instead is stored in their own artifact.
+```sh
+npm test                 # Grok and Claude unit tests
+npm run test:claude      # Claude artifact unit tests
+TEST_DATABASE_URL=postgresql://localhost/mable_test npm run test:db
+```
 
 ## Layout
 
-- `src/index.html` – page shell (`__V__` is replaced with a cache-busting build stamp)
-- `src/app.css` – all styles
-- `src/js/` – app modules, concatenated in filename order into one IIFE
-- `src/template.json` – the starting bases for new copies
-- `src/demo/` – sample photos and drawings used by the template bases
-- `scripts/` – build script
-- `tests/` – automated checks
+- `src/` – shared UI, styles, templates, and demo photos
+- `hosts/grok/`, `hosts/claude/` – host adapters
+- `server/`, `api/` – Grok Bot App server and hosted functions
+- `scripts/build.mjs` – `npm run build` (Grok) and `npm run build:claude`
 
 ## License and credits
 
-Mable is free to use, change and share under the [MIT License](LICENSE).
+Mable is free to use, change, and share under the [MIT License](LICENSE).
 
 Sample photos in `src/demo/` are from [Unsplash](https://unsplash.com) and used under the [Unsplash License](https://unsplash.com/license).

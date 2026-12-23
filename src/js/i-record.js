@@ -86,7 +86,7 @@ function openUserPicker(anchor,get,set,single=false){
     const sel=cur();kb=clamp(kb,0,Math.max(0,hits.length-1));
     selEl.innerHTML=sel.map(id=>`<span class="uchip">${avatar(id)}<span class="uchip-n">${esc(personName(id))}</span><button class="pill-x" data-rm="${esc(id)}" aria-label="Remove ${esc(personName(id))}">${ic('x')}</button></span>`).join('');
     list.innerHTML=hits.length?hits.map((p,i)=>`<button class="se-opt up-opt${i===kb?' hl':''}" data-uid="${esc(p.id)}">${avatar(p.id,24)}<span class="up-n">${esc(p.name)}${p.isMe?' <span class="muted">(you)</span>':''}${aiTag(p.id)}</span>${sel.includes(p.id)?ic('check','se-ck'):''}</button>`).join('')
-      :`<div class="se-empty">${q.trim()?'No one matches':USER?'No people yet':'People show up when this base is opened in Claude.'}</div>`;
+      :`<div class="se-empty">${q.trim()?'No one matches':USER?'No people yet':'People show up when this base is opened in ${AGENT_PLACE}.'}</div>`;
     repositionPop();$('.se-opt.hl',list)?.scrollIntoView({block:'nearest'});
   };
   const find=async()=>{
@@ -96,8 +96,8 @@ function openUserPicker(anchor,get,set,single=false){
       if(!q.trim()){try{const me=await USER.me();if(me?.id&&!r.some(p=>p.id===me.id))r=[{...me,isMe:true},...r];}catch{}}
       for(const p of r)keepPerson(p);
     }
-    // Claude sits right after you
-    const people=r.filter(p=>p.id&&p.name&&p.id!==CLAUDE_ID),cl=claudeHit(q),at=people[0]?.isMe?1:0;
+    // The host agent sits right after you
+    const people=r.filter(p=>p.id&&p.name&&p.id!==AGENT_ID),cl=agentHit(q),at=people[0]?.isMe?1:0;
     hits=[...people.slice(0,at),...cl,...people.slice(at)];paint();
   };
   POP.refresh=paint;
@@ -287,7 +287,7 @@ function renderRecord(full){
 }
 // a link that opens this record: the page URL with #view/record
 function copyRecordLink(rid){
-  const ref=document.referrer&&/\/artifact\//.test(document.referrer)?document.referrer:location.href;
+  const ref=recordLinkRef();
   const url=ref.split('#')[0]+'#'+encodeURIComponent(U.viewId||'')+'/'+encodeURIComponent(rid);
   navigator.clipboard?.writeText(url).then(()=>toast('Copied record link'),()=>toast('Couldn’t copy in this browser'));
 }
