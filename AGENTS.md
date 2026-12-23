@@ -1,22 +1,20 @@
 # Mable
 
-Mable is a project and task manager with one shared UI in `src/` for ChatGPT Sites, Claude Artifacts, and Grok Bot Apps.
+Mable is a project and task manager with one shared UI in `src/` for Claude Artifacts, Grok Bot Apps, and ChatGPT Sites.
 
 ## Detect the target
 
-- **If the user wants ChatGPT Sites or asks ChatGPT to set up Mable with Sites enabled:** follow **ChatGPT Sites** below.
-- **If you are Grok Bot / Grok Build:** deploy the Grok Bot App from the repo root. Follow **Grok Bot App** below.
 - **If you are Claude:** use the Claude artifact target. Follow **Claude artifact** below, and `CLAUDE.md`.
-- **If the target platform is unclear:** ask the user whether they want to install Mable on ChatGPT Sites, Grok Bot or Claude.
+- **If you are Grok Bot / Grok Build:** deploy the Grok Bot App from the repo root. Follow **Grok Bot App** below.
+- **If the user wants ChatGPT Sites or asks ChatGPT to set up Mable with Sites enabled:** follow **ChatGPT Sites** below.
+- **If the target platform is unclear:** ask the user whether they want to install Mable on Claude, Grok Bot, or ChatGPT Sites.
 
-## ChatGPT Sites
+## Claude artifact
 
-Use the Sites workflow with a separate checkout for Site source. Preserve the project ID, audience, D1 and R2 on updates. Never push the GitHub checkout to the Site remote directly.
+When the user asks to publish or update Mable on Claude:
 
-1. For a new private Site register it and set the returned project ID in .openai/hosting.json. Include `"d1":"DB","r2":"BUCKET","capabilities":["mcp"]` with no static entry.
-2. On creation, get the owner email from the Site access policy entry whose role is owner. Store it in the private runtime secret MABLE_OWNER_EMAIL before deployment. Never hardcode it or log its value. If unavailable, ask for the owner's ChatGPT email. The first matching authenticated sign-in binds the owner by the stable Site-scoped user ID. Other visitors start as viewers. Do not pick the first visitor as owner.
-3. Use Node 24. Copy `src/`, `hosts/chatgpt/`, `hosts/web/`, `server/template.mjs`, `drizzle/`, `scripts/build.mjs`, `scripts/sites.mjs`, `tests/sites.mjs`, `package.json`, `package-lock.json`, `.gitignore`, and `LICENSE` into the separate Site source checkout. Keep its own `.openai/hosting.json` and include all migrations. Run `npm ci` and `npm run test:sites`. Package the output of `npm run build:sites`. The default build targets Grok.
-4. After publishing, verify People and permissions, then offer the Site plugin connection. Use native Share for invitations. Do not change audience without the owner's request.
+1. Run `npm run build:claude` and `npm run test:claude`.
+2. Follow `CLAUDE.md` to publish `dist/` with the artifacts connector, declare capabilities, and save the artifact URL.
 
 ## Grok Bot App
 
@@ -54,18 +52,20 @@ Default scripts: `npm run build`, `npm start`, `npm test`, `npm run test:db`. Pu
 
 Health check: `GET /health`.
 
-## Claude artifact
+## ChatGPT Sites
 
-When the user asks to publish or update Mable on Claude:
+Use the Sites workflow with a separate checkout for Site source. Preserve the project ID, audience, D1 and R2 on updates. Never push the GitHub checkout to the Site remote directly.
 
-1. Run `npm run build:claude` and `npm run test:claude`.
-2. Follow `CLAUDE.md` to publish `dist/` with the artifacts connector, declare capabilities, and save the artifact URL.
+1. For a new private Site register it and set the returned project ID in .openai/hosting.json. Include `"d1":"DB","r2":"BUCKET","capabilities":["mcp"]` with no static entry.
+2. On creation, get the owner email from the Site access policy entry whose role is owner. Store it in the private runtime secret MABLE_OWNER_EMAIL before deployment. Never hardcode it or log its value. If unavailable, ask for the owner's ChatGPT email. The first matching authenticated sign-in binds the owner by the stable Site-scoped user ID. Other visitors start as viewers. Do not pick the first visitor as owner.
+3. Use Node 24. Copy `src/`, `hosts/chatgpt/`, `hosts/web/`, `server/template.mjs`, `drizzle/`, `scripts/build.mjs`, `scripts/sites.mjs`, `tests/sites.mjs`, `package.json`, `package-lock.json`, `.gitignore`, and `LICENSE` into the separate Site source checkout. Keep its own `.openai/hosting.json` and include all migrations. Run `npm ci` and `npm run test:sites`. Package the output of `npm run build:sites`. The default build targets Grok.
+4. After publishing, verify People and permissions, then offer the Site plugin connection. Use native Share for invitations. Do not change audience without the owner's request.
 
 ## Layout
 
 - `src/` — shared UI, CSS, templates, demo photos
-- `hosts/chatgpt/`, `hosts/grok/` and `hosts/claude/` — host adapters (boot, agent copy, emblems)
+- `hosts/claude/`, `hosts/grok/`, and `hosts/chatgpt/` — host adapters (boot, agent copy, emblems)
 - `server/`, `api/`, `cursor/` — Grok Bot App server, hosted functions, identity
-- `npm run build:sites` packages the ChatGPT Site Worker in `dist/server/index.js` with migrations from `drizzle/` included by the Sites packaging workflow.
-- `npm run build` writes the Grok app to `public/`
 - `npm run build:claude` writes the Claude artifact to `dist/`
+- `npm run build` writes the Grok app to `public/`
+- `npm run build:sites` packages the ChatGPT Site Worker in `dist/server/index.js` with migrations from `drizzle/` included by the Sites packaging workflow.
