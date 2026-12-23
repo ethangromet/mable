@@ -56,7 +56,7 @@ function renderAll(){
   ensureRoute();
   const home=U.home;document.body.classList.toggle('at-home',home);document.body.classList.toggle('at-mw',!home&&!!U.mw);
   document.documentElement.style.setProperty('--base',home?BASE_HEX.blue:(BASE_HEX[curBase().color]||BASE_HEX.blue));
-  document.title=home?'Home · '+BRAND:U.mw?({inbox:'Inbox',agents:'Claude'}[U.mw]||'My tasks')+' · '+BRAND:(curBase().name||BRAND)+(curTable()?' · '+curTable().name:'');
+  document.title=home?'Home · '+BRAND:U.mw?({inbox:'Inbox',agents:AGENT_NAME}[U.mw]||'My tasks')+' · '+BRAND:(curBase().name||BRAND)+(curTable()?' · '+curTable().name:'');
   renderTop();
   if(home)renderHome();else{renderTabs();renderSide();renderBar();if(U.mw==='inbox')renderInbox();else if(U.mw)renderMyTasks();else renderView();}
   for(const m of MODALS)m.refresh?.();
@@ -147,7 +147,7 @@ function renderView(){
   if(S.loadFailed){VIEW_KEY=null;setHTML(el,loadFailedHTML());return;}
   if(!S.loaded&&!S.tables.size){VIEW_KEY=null;setHTML(el,`<div class="loading"><div class="spin"></div><div>Opening base…</div></div>`);return;}
   const t=curTable(),v=curView();
-  if(!t||!v){VIEW_KEY=null;setHTML(el,`<div class="empty">${ic('table','ic-big')}<h2>This base has no tables yet</h2><p>Create a table to start adding records. You can also ask Claude to build one for you: it can read and write this base directly.</p>${S.canWrite?'<button class="btn base" data-act="add-table">'+ic('plus')+' Create a table</button>':''}</div>`);return;}
+  if(!t||!v){VIEW_KEY=null;setHTML(el,`<div class="empty">${ic('table','ic-big')}<h2>This base has no tables yet</h2><p>Create a table to start adding records. You can also ask ${AGENT_NAME} to build one for you: it can read and write this base directly.</p>${S.canWrite?'<button class="btn base" data-act="add-table">'+ic('plus')+' Create a table</button>':''}</div>`);return;}
   const key=v.id+':'+v.type;
   if(key!==VIEW_KEY){VIEW_KEY=key;el._h=null;el.innerHTML='';el.className='view v-'+v.type;(VIEWS[v.type]||VIEWS.grid).mount(el,v,t);}
   (VIEWS[v.type]||VIEWS.grid).render(el,v,t);
@@ -166,7 +166,7 @@ function newBase(){
   U.home=false;U.baseId=bid;U.tableId=null;U.viewId=null;addTable('Table 1');
 }
 // copy a whole base: its tables, fields, records, views and the links between them, all with new ids.
-// The copy is always the person's own base, even when it comes from a template. Work given to Claude isn't handed over twice
+// The copy is always the person's own base, even when it comes from a template. Work given to the host agent isn't handed over twice
 function duplicateBase(bid){
   const b=S.meta.get(bid);if(!b||!guard())return null;
   const bs=basesSorted(),nid=uid('bas'),idm=new Map(),ts=nowIso();
@@ -182,7 +182,7 @@ function duplicateBase(bid){
     for(const v of views)put('views',idm.get(v.id),own(v));
     for(const r of recs){
       const c=re(clone(r.c||{}));
-      for(const f of fieldsOf(S.tables.get(r.t)))if(f.type==='user'&&Array.isArray(c[idm.get(f.id)]))c[idm.get(f.id)]=c[idm.get(f.id)].filter(x=>x!==CLAUDE_ID);
+      for(const f of fieldsOf(S.tables.get(r.t)))if(f.type==='user'&&Array.isArray(c[idm.get(f.id)]))c[idm.get(f.id)]=c[idm.get(f.id)].filter(x=>x!==AGENT_ID);
       const cl=clCopy(r);put('records',idm.get(r.id),{t:idm.get(r.t),c,ct:ts,mt:ts,n:r.n,o:r.o,...(ME?{cb:ME}:{}),...(cl.length?{cl}:{})});
     }
   }finally{HIST_OFF--;}

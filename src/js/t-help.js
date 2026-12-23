@@ -34,37 +34,11 @@ Once tables are linked, a **Lookup** shows a field from the linked records, a **
   {g:'Basics',id:'data',t:'Import and export',md:`**Bring data in:** copy rows from a spreadsheet, select a cell in a grid and paste. It fills down and to the right from that cell, replacing what’s there, and extra rows become new records.
 
 **Take data out:** open a view’s menu and choose **Download CSV**. It includes the records and fields that view shows.`},
-  {g:'Share',id:'copy',t:'Make your own Mable',md:`Open Mable on claude.ai, sign in and choose **Duplicate**. Your copy is private until you share it, and it keeps its own data.
-
-If your copy says changes aren’t being saved, paste the message it shows into Claude.`},
-  {g:'Share',id:'team',t:'Bring in your team',md:`Choose **Share** on your Mable’s page on claude.ai. People who should make changes need this access:
-
-- **Team and Enterprise plans:** Contributor
-- **Pro, Max and Ultra plans:** Editor, which also lets them change the app itself
-
-Then assign work and @mention people by name.`},
-  {g:'Share',id:'privacy',t:'Privacy',md:'If you make your Mable public, anyone signed in to Claude who has the link can read everything in it. Keep private work in a Mable you haven’t made public.'},
-  {g:'Claude',id:'claude',t:'Work with Claude',md:()=>`Assign Claude a task, or @mention it in a comment. The work happens in the Claude app, so Mable doesn’t start Claude by itself. There are two ways to have it done.
-
-### Set a scheduled task
-
-Best if you hand Claude work often. Paste this into the Claude app once, and change “every hour” to suit you:
-
-\`\`\`
-${IB_PROMPTS.auto}
-\`\`\`
-
-### Just ask
-
-Paste this into the Claude app whenever you want your assigned tasks done:
-
-\`\`\`
-${IB_PROMPTS.ask}
-\`\`\``},
 ];
+HELP.push(...HOST_HELP);
 const helpText=s=>typeof s.md==='function'?s.md():s.md;
 function helpMd(){
-  return ['# Mable help','Mable is a project and task manager that runs as a Claude artifact.',
+  return ['# Mable help',HELP_BLURB,
     ...HELP.flatMap(s=>['## '+s.t,helpText(s)])].join('\n\n')+'\n';
 }
 function helpBody(s){
@@ -113,7 +87,7 @@ ${secs.map(s=>`<section data-s="${s.id}"><h2>${esc(s.t)}</h2><div class="rt">${h
     const b=e.target.closest('[data-a]'),a=b?.dataset.a;
     if(a==='x')closeModal(m);
     else if(a==='jump')togglePop(b,()=>openMenu(b,secs.map(s=>({label:s.t,checked:s.id===cur,fn:()=>goTo(s.id)}))));
-    else if(a==='copy')copy(helpMd(),$('.doc-page',m.el),'Copied. Paste it into Claude.');
+    else if(a==='copy')copy(helpMd(),$('.doc-page',m.el),HELP_COPY);
     else if(a==='code'){const p=b.parentNode.querySelector('pre');copy(p.textContent,p,'Copied');}
   });
 }

@@ -51,13 +51,14 @@ function cmtHTML(c){
   const who=c.by?personName(c.by):'You';const d=parseDate(c.ct);
   return `<div class="cm" data-cid="${esc(c.id)}">${c.by?avatar(c.by,26):'<span class="uav cm-anon" style="width:26px;height:26px"></span>'}<div class="cm-m"><div class="cm-h"><span class="cm-who">${esc(who)}</span><span class="cm-time" title="${d?esc(d.toLocaleString()):''}">${esc(relTime(c.ct))}${c.et?' · edited':''}</span>${S.canWrite&&isMine(c)?`<button class="ibtn cm-more" data-cact="more" aria-label="Comment options">${ic('ellipsis')}</button>`:''}</div><div class="cm-t">${cmtBodyHTML(c.text)}</div></div></div>`;
 }
-// Claude doesn't chat here: under its comment, say where to go on with it
-const claudeLast=rid=>commentsOf(rid).at(-1)?.by===CLAUDE_ID;
+// The host agent doesn't chat here: under its comment, say where to go on with it
+const agentLast=rid=>commentsOf(rid).at(-1)?.by===AGENT_ID;
+const claudeLast=agentLast,grokLast=agentLast;
 // the comments box lives beside the fields in the pop-up, and under them in the side panel
 function cmtBox(m){
   if(m._cmt)return m._cmt;
   const box=document.createElement('div');box.className='rm-cmt';
-  box.innerHTML=`<div class="cm-head"></div><div class="cm-list"></div><div class="cm-new"><div class="cm-hint" hidden>To continue, ask in the Claude app, or @mention Claude in a comment for a scheduled task to read.</div><div class="cm-editing" hidden><span>Editing comment</span><button class="cm-cancel" data-cact="cancel">Cancel</button></div><div class="cm-box"><textarea class="cm-in" rows="1" placeholder="Add a comment" aria-label="Add a comment"></textarea><button class="cm-send" data-cact="send" aria-label="Send comment" disabled>${ic('arrow-up')}</button></div></div>`;
+  box.innerHTML=`<div class="cm-head"></div><div class="cm-list"></div><div class="cm-new"><div class="cm-hint" hidden>${commentHintText()}</div><div class="cm-editing" hidden><span>Editing comment</span><button class="cm-cancel" data-cact="cancel">Cancel</button></div><div class="cm-box"><textarea class="cm-in" rows="1" placeholder="Add a comment" aria-label="Add a comment"></textarea><button class="cm-send" data-cact="send" aria-label="Send comment" disabled>${ic('arrow-up')}</button></div></div>`;
   box._open=new Set();// runs of changes opened by "N more changes"
   m._cmt=box;bindComments(box);return box;
 }
@@ -74,7 +75,7 @@ function renderComments(m,rec){
   setHTML(le,activityHTML(rec,box,histOf(rec.id)));
   if(!side&&(box._stick||atEnd))le.scrollTop=le.scrollHeight;
   box._stick=false;
-  $('.cm-hint',box).hidden=!claudeLast(rec.id);
+  $('.cm-hint',box).hidden=!agentLast(rec.id);
   $('.cm-new',box).hidden=!S.canWrite;
 }
 // a record's comments and changes in one timeline, oldest first, under a line for when the record was made.
@@ -124,7 +125,7 @@ function bindComments(box){
   const paintM=()=>{
     if(!mOpen())return;kb=clamp(kb,0,Math.max(0,hits.length-1));
     $('.cm-ml',POP.el).innerHTML=hits.length?hits.map((p,i)=>`<button class="se-opt up-opt${i===kb?' hl':''}" data-uid="${esc(p.id)}">${avatar(p.id,24)}<span class="up-n">${esc(p.name)}${aiTag(p.id)}</span></button>`).join('')
-      :`<div class="se-empty">${mq?.q?'No one matches':USER?'No people yet':'People show up when this base is opened in Claude.'}</div>`;
+      :`<div class="se-empty">${mq?.q?'No one matches':USER?'No people yet':'People show up when this base is opened in ${AGENT_PLACE}.'}</div>`;
     repositionPop();$('.se-opt.hl',POP.el)?.scrollIntoView({block:'nearest'});
   };
   const findM=async()=>{
@@ -132,7 +133,7 @@ function bindComments(box){
     if(USER){try{r=await USER.search(mq.q.trim())||[];}catch{}}
     if(my!==seq||!mq)return;
     for(const p of r)keepPerson(p);
-    hits=[...claudeHit(mq.q),...r.filter(p=>p.id&&p.name&&p.id!==ME&&p.id!==CLAUDE_ID)].slice(0,8);kb=0;
+    hits=[...agentHit(mq.q),...r.filter(p=>p.id&&p.name&&p.id!==ME&&p.id!==AGENT_ID)].slice(0,8);kb=0;
     if(!mOpen()){const el=openPop(ta,'<div class="se-list cm-ml"></div>',{minWidth:240});el._mention=true;
       el.addEventListener('mousedown',e=>e.preventDefault());// keep the caret in the comment
       el.addEventListener('click',e=>{const o=e.target.closest('[data-uid]');if(o)pickM(o.dataset.uid);});}
@@ -151,7 +152,7 @@ function bindComments(box){
     const ids=new Set();
     for(const [name,id] of [...people].sort((a,b)=>b[0].length-a[0].length)){const tok='@'+name;if(text.includes(tok)){text=text.split(tok).join(`<@${id}>`);ids.add(id);}}
     if(edit){const c=S.comments.get(edit);if(c)patch('comments',c.id,{text,mentions:[...ids],et:nowIso()});}
-    else{const cid=uid('cmt');put('comments',cid,{rid:rec.id,t:rec.t,by:ME||null,text,mentions:[...ids],ct:nowIso()});box._stick=true;if(ids.has(CLAUDE_ID))jobQueue(rec,cid);}
+    else{const cid=uid('cmt');put('comments',cid,{rid:rec.id,t:rec.t,by:ME||null,text,mentions:[...ids],ct:nowIso()});box._stick=true;if(ids.has(AGENT_ID))jobQueue(rec,cid);}
     if(!edit)CMT_DRAFTS.delete(box._rid);
     back();ta.focus();
   };

@@ -1,0 +1,23 @@
+{
+  "name": "mable",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs grok",
+    "build:claude": "node scripts/build.mjs claude",
+    "start": "node server/http.mjs",
+    "test": "node tests/run.mjs && node tests/claude.mjs",
+    "test:grok": "node tests/run.mjs",
+    "test:claude": "node tests/claude.mjs",
+    "test:db": "node tests/grok.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

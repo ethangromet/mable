@@ -53,7 +53,7 @@ function cmdRecordActions(){
   if(asg){
     a.push({id:'assign',icon:'user-plus',label:'Assign to…',page:()=>cmdPeoplePage(asg)});
     if(ME&&!recs.every(r=>cmdArr(val(r,asg)).includes(ME)))a.push({id:'me',icon:'user-check',label:'Assign to me',fn:()=>cmdToggleIn(asg,ME,'Assign')});
-    if(!recs.every(r=>cmdArr(val(r,asg)).includes(CLAUDE_ID)))a.push({lead:avatar(CLAUDE_ID,16),label:'Assign to Claude',fn:()=>cmdToggleIn(asg,CLAUDE_ID,'Assign to Claude')});
+    if(!recs.every(r=>cmdArr(val(r,asg)).includes(AGENT_ID)))a.push({lead:avatar(AGENT_ID,16),label:'Assign to '+AGENT_NAME,fn:()=>cmdToggleIn(asg,AGENT_ID,'Assign to '+AGENT_NAME)});
   }
   if(info.status)a.push({id:'status',icon:'circle-dot',label:`Change ${info.status.name}…`,page:()=>cmdSelectPage(info.status)});
   if(info.complete&&!recs.every(r=>mwIsDone(r,info)))a.push({icon:'circle-check',label:'Mark done',fn:()=>cmdSet(info.complete.f.id,()=>info.complete.v,'Mark done')});
@@ -88,8 +88,8 @@ function cmdSelectPage(f){
 }
 function cmdPeoplePage(f){
   const ids=new Set([...PEOPLE.keys()]);for(const r of recsOf(FTABLE.get(f.id)))for(const id of cmdArr(val(r,f)))ids.add(id);
-  const ppl=[...ids].filter(id=>person(id)?.name).sort((a,b)=>(b===ME)-(a===ME)||(b===CLAUDE_ID)-(a===CLAUDE_ID)||cmpText(personName(a),personName(b)));
-  return {title:f.name,build:q=>cmdRank(ppl,q,personName).map(id=>({lead:avatar(id,18),label:personName(id)+(id===ME?' (you)':''),on:cmdRecs().every(r=>cmdArr(val(r,f)).includes(id)),fn:()=>cmdToggleIn(f,id,id===CLAUDE_ID?'Assign to Claude':'Assign')}))};
+  const ppl=[...ids].filter(id=>person(id)?.name).sort((a,b)=>(b===ME)-(a===ME)||(b===AGENT_ID)-(a===AGENT_ID)||cmpText(personName(a),personName(b)));
+  return {title:f.name,build:q=>cmdRank(ppl,q,personName).map(id=>({lead:avatar(id,18),label:personName(id)+(id===ME?' (you)':''),on:cmdRecs().every(r=>cmdArr(val(r,f)).includes(id)),fn:()=>cmdToggleIn(f,id,id===AGENT_ID?'Assign to '+AGENT_NAME:'Assign')}))};
 }
 function cmdLinkPage(f){
   const lt=S.tables.get(f.options.tableId);
