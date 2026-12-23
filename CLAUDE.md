@@ -1,12 +1,14 @@
 # Mable
 
-A project and task manager that runs as a Claude artifact. Source is in `src/`; `sh scripts/build.sh` writes the publishable page to `dist/`. Never edit `dist/` by hand.
+Read `AGENTS.md` first. This file is the Claude artifact path.
+
+A project and task manager that runs as a Claude artifact. Shared source is in `src/`; Claude host files are in `hosts/claude/`. `npm run build:claude` writes the publishable page to `dist/`. Never edit `dist/` by hand.
 
 ## Publishing a copy of Mable
 
-When the user asks to publish, install, deploy or "make my own" Mable (or this app), do all of these steps without asking them to turn anything on:
+When the user asks to publish, install, deploy or "make my own" Mable (or this app) on Claude, do all of these steps without asking them to turn anything on:
 
-1. Run `sh scripts/build.sh`, then `node tests/run.mjs`. If a test fails, fix it before publishing.
+1. Run `npm run build:claude`, then `npm run test:claude`. If a test fails, fix it before publishing.
 2. Publish every file in `dist/` with the artifacts connector's `publish_files`, title "Mable", icon "spreadsheet", each served at its path inside `dist/`: `index.html`, `app.js`, `app.css`, `template.json`, `thumb.jpg` (the cover image), and each photo in `dist/demo/` as `demo/<name>.jpg`.
 3. Right away, call `declare_capabilities` on the new artifact (base_version = the version the publish returned) with exactly:
    `{"db": {}, "assets": {}, "downloads": {}, "desktop": {}, "user": {"scopes": ["profile"]}}`
@@ -16,19 +18,19 @@ When the user asks to publish, install, deploy or "make my own" Mable (or this a
 
 ## Updating an existing copy
 
-Rebuild and run `node tests/run.mjs` (every test must pass), then `publish_files` the same files with the artifact's slug and its current version as base_version. Republishing changes the app, never the data. If `read_declaration` shows any of the capabilities above missing, declare them first.
+Rebuild and run `npm run test:claude` (every test must pass), then `publish_files` the same files with the artifact's slug and its current version as base_version. Republishing changes the app, never the data. If `read_declaration` shows any of the capabilities above missing, declare them first.
 
 ## Tests
 
-`tests/run.mjs` runs the app's source against a pretend database and page; it needs only Node. GitHub runs it on every push to main and on pull requests (`.github/workflows/test.yml`). When you fix a bug, add a test that fails without the fix.
+`npm run test:claude` runs the shared UI plus the Claude host against a pretend database and page; it needs only Node. GitHub runs Claude and Grok checks on every push to main and on pull requests (`.github/workflows/test.yml`). When you fix a bug, add a test that fails without the fix.
 
 ## Claude in Mable
 
-Claude is a member of every base (id `claude`). Assigning Claude or @mentioning Claude queues a job in `jobs/<recordId>`; Mable runs nothing itself: people ask Claude in the Claude app (or set up their own scheduled task), and that session does the work through the database. The page never promises when. The page writes the rules they follow to `agents/guide` (`src/js/p-agents.js`); bump `AGENT_GUIDE_V` whenever the guide changes. New users learn this from the built-in "Work with Claude" message pinned in everyone's Inbox (`IB_NOTES` in `src/js/o-inbox.js`); its copy-and-paste prompts name no link, since Claude finds the copy by its title "Mable", so keep that message's prompts in step with the guide.
+Claude is a member of every base (id `claude`). Assigning Claude or @mentioning Claude queues a job in `jobs/<recordId>`; Mable runs nothing itself: people ask Claude in the Claude app (or set up their own scheduled task), and that session does the work through the database. The page never promises when. The page writes the rules they follow to `agents/guide` (`hosts/claude/js/p-agents.js`); bump `AGENT_GUIDE_V` whenever the guide changes. New users learn this from the built-in "Work with Claude" message pinned in everyone's Inbox; its copy-and-paste prompts name no link, since Claude finds the copy by its title "Mable", so keep that message's prompts in step with the guide.
 
 ## The Help page
 
-The book icon opens Help, written in Markdown in `HELP` (`src/js/t-help.js`). The page and its "Copy as Markdown" button both use that text. When a change alters something Help describes, such as a button's name or place, update Help too.
+The book icon opens Help, written in Markdown in `HELP` (`src/js/t-help.js`) plus `HOST_HELP` (`hosts/claude/js/0-host.js`). The page and its "Copy as Markdown" button both use that text. When a change alters something Help describes, such as a button's name or place, update Help too.
 
 ## The template bases
 

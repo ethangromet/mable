@@ -84,12 +84,13 @@ function histFlush(){
   for(const [rid,p] of all){
     if(!DB){const d=HIST.local.get(rid)||{rid,t:p.t,ev:[]};d.ev=histFold(d.ev,p.ev);d.at=d.ev.at(-1)?.at;HIST.local.set(rid,d);if(rid===HIST.rid)scheduleRender();continue;}
     const ref=DB.doc(P('history',rid));
-    // read-append-write, one at a time per record; writes are last-writer-wins, so two people editing the same record
-    // in the same second can drop one event, which is fine for a history
+    // read-append-write, one at a time per record. Grok retries version conflicts; Claude stays last-writer-wins.
     enqueue(P('history',rid),async()=>{
       const s=await ref.get();const cur=s.exists?s.data():null;
       const ev=histFold(Array.isArray(cur?.ev)?cur.ev:[],p.ev);
-      await ref.set({rid,t:p.t||cur?.t||null,at:ev.at(-1)?.at||nowIso(),ev});
+      const body={rid,t:p.t||cur?.t||null,at:ev.at(-1)?.at||nowIso(),ev};
+      if(s.version!=null)await ref.set(body,{ifVersion:s.version});
+      else await ref.set(body);
     },'history');
   }
 }
@@ -127,7 +128,7 @@ function histChips(f,ids){
   }
   return '';
 }
-// each change in words, the way a person would say it: "changed Assignee from Claude to Ethan", "assigned themselves",
+// each change in words, the way a person would say it: "changed Assignee from the host agent to Ethan", "assigned themselves",
 // "renamed this to …", "moved this from Backlog to Done"
 const HIST_GROUP_MS=60e3;
 const histWho=by=>`<span class="ev-who">${esc(by?personName(by):'Someone')}</span>`;

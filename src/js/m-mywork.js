@@ -59,7 +59,7 @@ function mtRow(it,sec){
 function renderMyTasks(){
   const el=$('#view');VIEW_KEY=null;el.className='view v-mytasks';
   if(!S.loaded){setHTML(el,`<div class="loading"><div class="spin"></div><div>Opening…</div></div>`);return;}
-  if(!ME){MW.list=[];setHTML(el,`<div class="empty">${ic('circle-check','ic-big')}<h2>My tasks</h2><p>Open this base in Claude to see everything assigned to you.</p></div>`);return;}
+  if(!ME){MW.list=[];setHTML(el,`<div class="empty">${ic('circle-check','ic-big')}<h2>My tasks</h2><p>Open this base in ${AGENT_PLACE} to see everything assigned to you.</p></div>`);return;}
   const all=myAssigned(),todo=all.filter(i=>!i.done),done=all.filter(i=>i.done);
   const tabs=`<div class="mt-tabs" role="tablist"><button class="mt-tab${MW.tab==='todo'?' on':''}" data-mact="tab" data-tab="todo" role="tab">To do<span class="mt-n">${todo.length}</span></button><button class="mt-tab${MW.tab==='done'?' on':''}" data-mact="tab" data-tab="done" role="tab">Done<span class="mt-n">${done.length}</span></button></div>`;
   const byDate=(a,b)=>((a.d?.getTime()??Infinity)-(b.d?.getTime()??Infinity))||cmpText(primaryText(a.r),primaryText(b.r));

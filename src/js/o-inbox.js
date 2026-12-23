@@ -99,18 +99,12 @@ function ibOpened(rid){
 // ----- messages from Mable -----
 // built-in messages at the top of everyone's Inbox (not records); each person reads and clears them like any update,
 // kept in their inbox state as notes:{id:{read, cleared}}
-const IB_NOTES=[{id:'claude-setup',at:'2026-12-21T00:00:00.000Z',title:'Work with Claude',line:'Hand Claude tasks here, and it does them from the Claude app'}];
 const isNote=rid=>String(rid||'').startsWith('note:');
 const noteOf=rid=>IB_NOTES.find(n=>'note:'+n.id===rid)||null;
 function ibNoteState(id){const st=ibState();st.notes=st.notes||{};return st.notes[id]||{};}
 function ibNoteSet(id,v){const st=ibState();st.notes=st.notes||{};const nv={...st.notes[id],...v};for(const k in nv)if(nv[k]==null)delete nv[k];st.notes[id]=nv;ibSave();}
 function ibNotes(){return ME?IB_NOTES.filter(n=>!ibNoteState(n.id).cleared).map(n=>({rid:'note:'+n.id,n,at:n.at,unread:!ibNoteState(n.id).read,note:true})):[];}
-// Claude finds this copy by its name, so the prompts need no link
-const IB_PROMPTS={
-  ask:'Open my Mable artifact. Read agents/guide in its database and follow it, then do the tasks assigned to Claude.',
-  // an empty run stops at the job list and never reads the guide
-  auto:'Set up a scheduled task that runs every hour. Each run: open my Mable artifact and check jobs in its database. If none are queued or working, stop and reply "Nothing to do." Otherwise read agents/guide there and follow it.',
-};
+const codeCard=(k,t)=>`<div class="ibn-code"><pre>${esc(t)}</pre><button class="btn" data-iact="copy" data-k="${k}">${ic('copy')}<span>Copy</span></button></div>`;
 function noteRow(it){
   const sel=ibWide()&&IB.sel===it.rid;
   return `<div class="ib-row ib-note${it.unread?' unread':''}${sel?' ib-on':''}" data-r="${esc(it.rid)}" role="button" tabindex="0">
@@ -120,12 +114,8 @@ function noteRow(it){
 <span class="ib-acts"><button class="ibtn" data-iact="clear" aria-label="Clear  E" data-tip="Clear  E">${ic('check')}</button></span></div>`;
 }
 function noteHTML(n,inWin){
-  const p=IB_PROMPTS;
-  const code=(k,t)=>`<div class="ibn-code"><pre>${esc(t)}</pre><button class="btn" data-iact="copy" data-k="${k}">${ic('copy')}<span>Copy</span></button></div>`;
   return `<div class="ibn"><div class="ibc-top"><span class="mt-where">From Mable</span><span class="mt-sp"></span>${inWin?`<button class="ibtn" data-a="x" aria-label="Close">${ic('x')}</button>`:`<button class="ibtn" data-iact="clear" aria-label="Clear" data-tip="Clear  E">${ic('check')}</button>`}</div>
-<div class="ibn-in"><div class="ibn-hero">${avatar(CLAUDE_ID,44)}<h2>${esc(n.title)}</h2><p>Claude is a member of every base. Hand it tasks here, and it does them from the Claude app.</p></div>
-<div class="ibn-card"><div class="ibn-h"><span class="ibn-n">1</span><b>Set scheduled tasks</b><span class="ibn-chip c-blue">Preferred</span></div><p>Paste this into the Claude app once. Change “every hour” to suit you.</p>${code('auto',p.auto)}<p>Then assign Claude a task or @mention it. Claude does it on the next run.</p></div>
-<div class="ibn-card"><div class="ibn-h"><span class="ibn-n">2</span><b>Just ask Claude</b></div><p>Paste this into the Claude app whenever you want your assigned tasks done.</p>${code('ask',p.ask)}</div>
+<div class="ibn-in">${noteHeroHTML(n)}
 </div></div>`;
 }
 // the message in its own window: from Help, and from the Inbox on a phone, where there's no pane beside the list
@@ -282,14 +272,14 @@ function renderConv(det){
   if(IB.cm._new){IB.cm._new=false;const nl=$('.ev-new',le);le.scrollTop=nl?Math.max(0,nl.offsetTop-12):le.scrollHeight;}
   else if(box._stick||atEnd)le.scrollTop=le.scrollHeight;
   box._stick=false;
-  $('.cm-hint',box).hidden=!claudeLast(r.id);
+  $('.cm-hint',box).hidden=!agentLast(r.id);
   $('.cm-new',box).hidden=!S.canWrite;
   ibOpened(r.id);// what arrives while it's shown is read too
 }
 function renderInbox(){
   const el=$('#view');VIEW_KEY=null;el.className='view v-mytasks v-inbox';
   if(!S.loaded){setHTML(el,`<div class="loading"><div class="spin"></div><div>Opening…</div></div>`);return;}
-  if(!ME){IB.list=[];setHTML(el,`<div class="empty">${ic('inbox','ic-big')}<h2>Inbox</h2><p>Open this base in Claude to see updates on the records you follow.</p></div>`);return;}
+  if(!ME){IB.list=[];setHTML(el,`<div class="empty">${ic('inbox','ic-big')}<h2>Inbox</h2><p>Open this base in ${AGENT_PLACE} to see updates on the records you follow.</p></div>`);return;}
   ibStart();
   // with Unread on, what you open here stays listed (it just turned read) until you switch the filter or leave
   const all=ibItems(),notes=ibNotes(),keep=i=>!IB.unreadOnly||i.unread||IB.keep.has(i.rid);

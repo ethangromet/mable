@@ -1,4 +1,4 @@
-// ===== Store: artifact database (shared, realtime) or in-memory preview =====
+// ===== Store: shared database (Claude artifact or Grok Bot App) =====
 let DB=null,USER=null,ASSETS=null,DL=null,ME=null;
 const QUEUES=new Map();let INFLIGHT=0,PENDING=0;const WAITERS=[];
 function slot(){if(INFLIGHT<6){INFLIGHT++;return Promise.resolve();}return new Promise(r=>WAITERS.push(r)).then(()=>{INFLIGHT++;});}
@@ -145,7 +145,7 @@ function startDb(){
   S.mode='db';
   const need=new Set(['tables','views','records','meta']),tries={};
   const timer=setTimeout(()=>{if(!S.loaded&&!S.loadFailed)banner('The base can’t be reached yet. It will appear as soon as the connection returns.');},10000);
-  const done=n=>{need.delete(n);if(!need.size&&!S.loaded){S.loaded=true;clearTimeout(timer);banner(null);changed('tables');seedTemplate();ensureAgentGuide();}};
+  const done=n=>{need.delete(n);if(!need.size&&!S.loaded){S.loaded=true;clearTimeout(timer);banner(null);changed('tables');if(HOST==='claude'){seedTemplate();ensureAgentGuide();}}};
   jobsStart();
   // A collection that failed to load is not an empty one: the base stays closed to changes, and above all is never filled with the Template
   const fail=(n,err)=>{

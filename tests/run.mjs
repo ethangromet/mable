@@ -1,8 +1,12 @@
+import {freshenTemplate} from '../server/template.mjs';
 // Runs the app's own source against a pretend database and page. Usage: node tests/run.mjs
 import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';import assert from 'node:assert/strict';import {fileURLToPath} from 'node:url';
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
-const files=fs.readdirSync(root+'/src/js').filter(f=>f.endsWith('.js')&&f!=='z-boot.js').sort();
-const src=files.map(f=>fs.readFileSync(root+'/src/js/'+f,'utf8')).join('\n');
+const files=[
+  ...fs.readdirSync(root+'/hosts/grok/js').filter(f=>f.endsWith('.js')&&f!=='z-boot.js').map(f=>'hosts/grok/js/'+f),
+  ...fs.readdirSync(root+'/src/js').filter(f=>f.endsWith('.js')).map(f=>'src/js/'+f),
+].sort((a,b)=>path.basename(a)==='0-host.js'?-1:path.basename(b)==='0-host.js'?1:a.localeCompare(b));
+const src=files.map(f=>fs.readFileSync(root+'/'+f,'utf8')).join('\n');
 const template=JSON.parse(fs.readFileSync(root+'/src/template.json','utf8'));
 const clone=x=>JSON.parse(JSON.stringify(x)),wait=ms=>new Promise(r=>setTimeout(r,ms));
 // anything the page asks the DOM for answers with this: it can be called, read and written, and does nothing
@@ -24,7 +28,7 @@ const seedOf=t=>Object.fromEntries(['meta','tables','views','records'].flatMap(c
 function app({db,local=true}={}){
   const g={console:{...console,warn(){}},setTimeout:(f,ms,...a)=>setTimeout(f,Math.min(ms||0,5),...a),clearTimeout,setInterval:()=>0,clearInterval(){},queueMicrotask,Promise,URL,URLSearchParams,TextEncoder,TextDecoder,Intl,structuredClone,crypto,
     fetch:async()=>({json:async()=>clone(template)}),addEventListener(){},removeEventListener(){},requestAnimationFrame:()=>0,cancelAnimationFrame(){},matchMedia:()=>({matches:false,addEventListener(){}}),
-    document:dom(),navigator:{platform:'Mac',userAgent:''},location:{hash:'',href:'http://localhost/',search:''},history:dom(),localStorage:{getItem:()=>null,setItem(){},removeItem(){}},sessionStorage:{getItem:()=>null,setItem(){}},getComputedStyle:()=>dom(),ResizeObserver:class{observe(){}disconnect(){}},IntersectionObserver:class{observe(){}disconnect(){}},MutationObserver:class{observe(){}disconnect(){}},CSS:{escape:x=>x},Node:class{},HTMLElement:class{},Element:class{},innerWidth:1200,innerHeight:800,claude:null};
+    document:dom(),navigator:{platform:'Mac',userAgent:''},location:{hash:'',origin:'http://localhost',href:'http://localhost/',search:''},history:dom(),localStorage:{getItem:()=>null,setItem(){},removeItem(){}},sessionStorage:{getItem:()=>null,setItem(){}},getComputedStyle:()=>dom(),ResizeObserver:class{observe(){}disconnect(){}},IntersectionObserver:class{observe(){}disconnect(){}},MutationObserver:class{observe(){}disconnect(){}},CSS:{escape:x=>x},Node:class{},HTMLElement:class{},Element:class{},innerWidth:1200,innerHeight:800,grok:null};
   g.window=g;g.self=g;g.TOASTS=[];
   vm.createContext(g);
   vm.runInContext(`(function(){'use strict';${src}\n;toast=m=>{TOASTS.push(m);};globalThis.run=c=>eval(c);})();`,g);
@@ -75,16 +79,16 @@ test('a duplicate keeps the checklist, with its own item ids',()=>{
   assert.ok(o.a.length);assert.equal(o.a.length,o.b.length);assert.ok(o.b.every((x,i)=>x.id!==o.a[i].id));
 });
 test('a duplicated base stands on its own, with every link inside it',()=>{
-  const o=js(app()(`(()=>{const has=r=>JSON.stringify(r.c).includes('"claude"'),x0=S.records.get('recT23');S.records.set('recT23',{...x0,c:{...x0.c,fldTaskAssignee:['claude']}});
+  const o=js(app()(`(()=>{const has=r=>JSON.stringify(r.c).includes('"grok"'),x0=S.records.get('recT23');S.records.set('recT23',{...x0,c:{...x0.c,fldTaskAssignee:['grok']}});
     const inB=t=>baseOf(S.tables.get(t))==='base',P=[...S.records.values()].filter(r=>inB(r.t)),size=S.records.size;patch('meta','base',{template:true});
     const before=JSON.stringify([[...S.tables.values()],P]);const n=duplicateBase('base');
     const ts=[...S.tables.values()].filter(t=>t.b===n),rs=ts.flatMap(t=>recsOf(t.id)),ids=new Set(rs.map(r=>r.id)),bad=[];
     for(const r of rs)for(const f of fieldsOf(S.tables.get(r.t)))if(f.type==='link')for(const x of r.c[f.id]||[])if(!ids.has(x)||!(S.records.get(x).c[f.options.inverseFieldId]||[]).includes(r.id))bad.push(x);
     const vs=ts.flatMap(t=>viewsOf(t.id)),old=[...S.views.values()].filter(v=>inB(v.tableId));
     const leaks=old.flatMap(v=>[v.id,v.tableId,...S.tables.get(v.tableId).fields.map(f=>f.id)]).filter(i=>JSON.stringify([ts,rs,vs]).includes('"'+i+'"'));
-    const m=S.meta.get(n);const out={n:rs.length,all:P.length,vs:vs.length,old:old.length,links:rs.filter(r=>JSON.stringify(r.c).includes('"rec')).length,bad,leaks,same:before===JSON.stringify([[...S.tables.values()].filter(t=>t.b!==n),P.map(r=>S.records.get(r.id))]),tpl:!!m.template,had:P.some(has),claude:rs.some(has),jobs:JOBS.size};
+    const m=S.meta.get(n);const out={n:rs.length,all:P.length,vs:vs.length,old:old.length,links:rs.filter(r=>JSON.stringify(r.c).includes('"rec')).length,bad,leaks,same:before===JSON.stringify([[...S.tables.values()].filter(t=>t.b!==n),P.map(r=>S.records.get(r.id))]),tpl:!!m.template,had:P.some(has),grok:rs.some(has),jobs:JOBS.size};
     undo();out.undone=!S.meta.has(n)&&S.records.size===size;return out;})()`));
-  assert.ok(o.had);assert.equal(o.n,o.all);assert.equal(o.vs,o.old);assert.ok(o.links>5);assert.deepEqual(o.bad,[]);assert.deepEqual(o.leaks,[]);assert.ok(o.same);assert.equal(o.tpl,false);assert.equal(o.claude,false);assert.ok(o.undone);
+  assert.ok(o.had);assert.equal(o.n,o.all);assert.equal(o.vs,o.old);assert.ok(o.links>5);assert.deepEqual(o.bad,[]);assert.deepEqual(o.leaks,[]);assert.ok(o.same);assert.equal(o.tpl,false);assert.equal(o.grok,false);assert.ok(o.undone);
 });
 test('Home lists your bases and templates apart',()=>{
   const o=js(app()(`(()=>{let html='';const was=setHTML;setHTML=(el,h)=>{html=h;};put('meta','mine',{name:'Mine',color:'red'});for(const id of S.meta.keys())patch('meta',id,{template:false});renderHome();const one=html;patch('meta','base',{template:true});renderHome();setHTML=was;return {one,html};})()`));
@@ -100,9 +104,9 @@ test('a new window opens where this device left off',()=>{
   // a deleted view falls back to a base, and a base remembers its last view in any table
   m['tc-place']='{"at":"viwGone"}';m['tc-opened']='{"base":9}';m['tc-lastview']='{"base":"viwTeamDir"}';assert.equal(open(m).at(),'viwTeamDir');
 });
-test('Work with Claude: prompts carry no link and can be partly selected',()=>{
-  const html=app()('noteHTML(IB_NOTES[0])');assert.ok(!html.includes('http')&&!html.includes('Optional'));assert.match(html,/c-blue">Preferred</);assert.match(html,/my Mable artifact/);
-  const at=x=>html.indexOf(x);assert.ok(at('data-k="auto"')>0&&at('data-k="auto"')<at('assign Claude a task')&&at('assign Claude a task')<at('data-k="ask"'));assert.equal(html.split('ibn-card').length,3);
+test('Work with Grok: prompts target this app and can be partly selected',()=>{
+  const html=app()('noteHTML(IB_NOTES[0])');assert.ok(html.includes('http://localhost/api/')&&!html.includes('Optional'));assert.match(html,/c-blue">Preferred</);assert.match(html,/x-mable-key/);
+  const at=x=>html.indexOf(x);assert.ok(at('data-k="auto"')>0&&at('data-k="auto"')<at('assign Grok a task')&&at('assign Grok a task')<at('data-k="ask"'));assert.equal(html.split('ibn-card').length,3);
   const auto=app()('IB_PROMPTS.auto');assert.ok(auto.includes('every hour')&&auto.indexOf('check jobs')>0&&auto.indexOf('check jobs')<auto.indexOf('agents/guide'));
   assert.ok(!/\.ibn-code pre\{[^}]*user-select:all/.test(fs.readFileSync(root+'/src/app.css','utf8')));
 });
@@ -141,9 +145,6 @@ test('a load that fails for a moment recovers',async()=>{
   const db=makeDb(seedOf(template));let n=0;db.listenFail=c=>c==='tables'&&n++<2?'unavailable':null;
   const r=app({db});await until(()=>r('S.loaded'));assert.equal(r('S.canWrite'),true);assert.equal(r('S.tables.size'),template.tables.length);
 });
-test('an empty database gets the template bases',async()=>{
-  const db=makeDb();const r=app({db});await until(()=>[...db.D.keys()].filter(k=>k.startsWith('records/')).length===template.records.length);await until(()=>r('PENDING')===0);
-});
 test('writes refused for going too fast all arrive',async()=>{
   const db=makeDb(seedOf(template));const r=app({db});await until(()=>r('S.loaded'));
   let n=0;db.fail=(op,p)=>p.startsWith('records/')&&++n>20&&n<50?'resource_exhausted':null;
@@ -166,7 +167,7 @@ test('one rejected record does not lock the base',async()=>{
   r(`remove('records','${nid}')`);await until(()=>r('PENDING')===0);assert.equal(r('FAILED.size'),0);
 });
 test('sample dates move with the day a copy is first opened',()=>{
-  const r=app({local:false}),f=r('(t,d)=>freshenTemplate(t,new Date(d))'),day=864e5;
+  const f=(t,d)=>freshenTemplate(t,new Date(d+"Z")),day=864e5;
   const dates=new Set(template.tables.flatMap(t=>t.fields).filter(x=>x.type==='date').map(x=>x.id));assert.ok(dates.size>=6);
   const pairs=t=>t.records.flatMap(x=>Object.keys(x.c).filter(k=>dates.has(k)).map(k=>x.c[k]));
   const was=pairs(template);
@@ -176,7 +177,7 @@ test('sample dates move with the day a copy is first opened',()=>{
     assert.equal(by%7,0);assert.ok(Math.abs((Date.parse(now.slice(0,10))-Date.parse(template.today))/day-by)<=3);
     is.forEach((d,i)=>assert.equal((Date.parse(d)-Date.parse(was[i]))/day,by));
     // published pieces and finished deals never sit in the future, and nothing was made after today
-    for(const x of t.records){if(x.c.fldConStatus==='selCPub')assert.ok(x.c.fldConDate<=now.slice(0,10),x.id);if(['selDWon','selDLost'].includes(x.c.fldDealStage))assert.ok(x.c.fldDealClose<=now.slice(0,10),x.id);assert.ok(Date.parse(x.mt)<=Date.parse(new Date(now)));}
+    for(const x of t.records){if(x.c.fldConStatus==='selCPub')assert.ok(x.c.fldConDate<=now.slice(0,10),x.id);if(['selDWon','selDLost'].includes(x.c.fldDealStage))assert.ok(x.c.fldDealClose<=now.slice(0,10),x.id);assert.ok(Date.parse(x.mt)<=Date.parse(now+"Z"));}
   }
 });
 test('the template bases are whole: links go both ways, photos exist, nobody real is assigned',()=>{
@@ -200,16 +201,11 @@ test('the Marketing sample reads right in any month',()=>{
   assert.ok(words.length>5000);
   assert.equal(words.match(/\b(20\d\d|january|february|april|june|july|august|september|october|november|december|spring|summer|autumn|winter|christmas|new year|this year|year in review)\b/i),null);
 });
-test('after a comment from Claude, the page points to the Claude app',()=>{
+test('after a comment from Grok, the page points to Grok Bot',()=>{
   const run=app(),say=(id,by,at)=>run(`put('comments','${id}',{rid:'r1',by:'${by}',text:'Hi',mentions:[],ct:'2026-01-01T${at}:00.000Z'})`);
-  assert.equal(run("claudeLast('r1')"),false);
-  say('a','claude','10:00');assert.equal(run("claudeLast('r1')"),true);assert.equal(run("claudeLast('r2')"),false);
-  say('b','u1','11:00');assert.equal(run("claudeLast('r1')"),false);
-});
-test('without a database, only the owner gets a message',async()=>{
-  const said=async user=>{const r=app({local:false});return r('async u=>{let m="";banner=x=>{m=x;};loadTemplate=async()=>({});USER=u;await startPreview();return m;}')(user);};
-  for(const u of [null,{isOwner:async()=>false},{isOwner:async()=>null},{isOwner:async()=>{throw 1;}}])assert.equal(await said(u),'');
-  const m=await said({isOwner:async()=>true});assert.match(m,/Ask Claude/);
+  assert.equal(run("grokLast('r1')"),false);
+  say('a','grok','10:00');assert.equal(run("grokLast('r1')"),true);assert.equal(run("grokLast('r2')"),false);
+  say('b','u1','11:00');assert.equal(run("grokLast('r1')"),false);
 });
 test('on a phone, the frozen grid columns leave half the screen to scroll in',()=>{
   const r=app(),at=(w,own)=>r('(w,own)=>{innerWidth=w;const v={widths:own?{a:own}:{}},t={primaryFieldId:"a"};return [rnW(),colW(v,{id:"a"},t),colW({widths:{b:300}},{id:"b"},t)];}')(w,own);
@@ -234,16 +230,45 @@ test('Help: the page and the Markdown copy say the same things',()=>{
   run('showKeys()');assert.match(html,/Keyboard shortcuts/);assert.ok(!html.includes('m-doc')&&!md.includes('shortcuts'));
 });
 test('on a phone, the message from Mable opens in a window',()=>{
-  const run=app();const n=run('w=>{let c=0;const o=openModal;openModal=(h,x)=>{c+=h.includes("Work with Claude")?1:0;return o(h,x);};innerWidth=w;ibSelect("note:claude-setup");openModal=o;return c;}');
+  const run=app();const n=run('w=>{let c=0;const o=openModal;openModal=(h,x)=>{c+=h.includes("Work with Grok")?1:0;return o(h,x);};innerWidth=w;ibSelect("note:grok-setup");openModal=o;return c;}');
   assert.equal(n(375),1);assert.equal(n(1200),0);
 });
 test('no two functions share a name',()=>{
-  const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/src/js/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}
+  const seen=new Map(),twice=[];for(const f of files)for(const m of fs.readFileSync(root+'/'+f,'utf8').matchAll(/^(?:async )?function (\w+)/gm)){if(seen.has(m[1]))twice.push(m[1]);seen.set(m[1],f);}
   assert.deepEqual(twice,[]);
 });
 test('every icon used exists in the icon set',()=>{
   const names=new Set([...src.matchAll(/setupHTML\('([\w-]+)'/g)].map(m=>m[1]));for(const n of names)assert.ok(!['calendar-blank','chart-bar-horizontal'].includes(n),n);
-  assert.ok(!/class="ph /.test(fs.readFileSync(root+'/src/index.html','utf8')));
+  assert.ok(!/class="ph /.test(fs.readFileSync(root+'/hosts/grok/index.html','utf8')));
+});
+
+test('the workspace opens without a personal key screen',()=>{
+  const html=fs.readFileSync(root+'/hosts/grok/index.html','utf8');
+  assert.ok(!html.includes('id="access"')&&!html.includes('Access key')&&!html.includes('Sign in to Mable'));
+  assert.ok(!/\blogin\b/.test(src)&&!fs.readFileSync(root+'/hosts/grok/js/z-boot.js','utf8').includes('#access'));
+});
+test('the Grok avatar uses the geometric mark',()=>{
+  const mark=fs.readFileSync(root+'/hosts/grok/js/0-host.js','utf8');
+  assert.match(mark,/const AGENT_MARK='<svg viewBox="0 0 1024 1024"/);
+  assert.ok(mark.includes('fill="#fff"')&&!mark.includes('stroke-width="2"'));
+  const help=fs.readFileSync(root+'/hosts/grok/js/0-host.js','utf8')+fs.readFileSync(root+'/src/js/q-jobs.js','utf8');
+  assert.ok(!/MABLE_MEMBERS|personal Mable key|personal access key|Sign in to Mable/.test(help));
+});
+test('identity subjects become stable path-safe Mable ids',async()=>{
+  const {mableIdFor,displayName}=await import('../server/people.mjs');
+  assert.equal(mableIdFor('alice'),'alice');
+  const hashed=mableIdFor('user:dev');
+  assert.match(hashed,/^u[a-f0-9]{32}$/);
+  assert.equal(mableIdFor('user:dev'),hashed);
+  assert.equal(displayName({name:'  Ada  '}),'Ada');
+  assert.equal(displayName({name:''}),'Member');
+});
+test('published hosting serves the built page without a root server file',()=>{
+  assert.equal(fs.existsSync(root+'/server.mjs'),false);
+  const host=JSON.parse(fs.readFileSync(root+'/vercel.json','utf8'));
+  assert.equal(host.framework,null);
+  assert.equal(host.outputDirectory,'public');
+  assert.ok(fs.existsSync(root+'/api/session.js')&&fs.existsSync(root+'/server/http.mjs'));
 });
 let bad=0;
 for(const [n,f] of tests){try{await f();console.log('ok   '+n);}catch(e){bad++;console.log('FAIL '+n+'\n     '+String(e.stack||e).split('\n').slice(0,4).join('\n     '));}}
