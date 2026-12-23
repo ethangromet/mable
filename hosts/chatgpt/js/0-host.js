@@ -6,9 +6,10 @@ const AGENT_MARK=`<svg width="716" height="716" viewBox="0 0 716 716" fill="none
 </svg>
 `;
 const IB_NOTES=[{id:'chatgpt-setup',at:'2026-12-21T00:00:00.000Z',title:'Work with ChatGPT',line:'Ask ChatGPT to build a project, update records or work through tasks'}];
+const queuePrompt='Use the Mable Site plugin for '+location.origin+' to check the queue for ChatGPT assignments and @ChatGPT mentions. If empty, stop. For each request, do the work in Mable and post the result with answer_task. Ask me before deleting data or changing access.';
 const IB_PROMPTS={
-  ask:'Use the Mable Site plugin for '+location.origin+' to review my bases and tables. Find overdue work and suggest next steps.',
-  auto:'Use the Mable Site plugin to review queued tasks and summarize what needs my attention.'
+  auto:'Schedule this task to run every hour. '+queuePrompt,
+  ask:queuePrompt
 };
 const HELP_BLURB='Mable is a project and task manager on ChatGPT Sites.';
 const HELP_COPY='Copied. Paste it into ChatGPT.';
@@ -19,7 +20,7 @@ const HOST_HELP=[
 
 ChatGPT uses your Mable role. Viewers can read shared work and manage their own inbox. Contributors can create, edit and delete shared data. The owner can also change member roles. Site invitations stay in ChatGPT Sites.
 
-To queue work for later, assign a task to ChatGPT or mention @ChatGPT in a comment. Ask ChatGPT to check the queue and post its answer when you’re ready.
+To queue work for later, assign a task to ChatGPT or mention @ChatGPT in a comment. Open “Work with ChatGPT” in your Inbox to copy a prompt for an hourly check or a one-time check. For recurring checks, paste the prompt into ChatGPT and confirm the schedule there.
 
 \`\`\`
 ${IB_PROMPTS.ask}
@@ -28,8 +29,9 @@ ${IB_PROMPTS.ask}
 ChatGPT and the Blossom logo are trademarks of OpenAI.`}
 ];
 function noteHeroHTML(n){
-  return `<div class="ibn-hero">${avatar(AGENT_ID,44)}<h2>${esc(n.title)}</h2><p>Connect the Mable plugin in ChatGPT to search your workspace, build tables or update tasks. ChatGPT uses your permissions. You can also assign it work here and ask it to check the queue.</p></div>
-<div class="ibn-card"><b>Ask ChatGPT</b><p>With the Site plugin connected, paste this prompt into ChatGPT.</p>${codeCard('ask',IB_PROMPTS.ask)}</div>`;
+  return `<div class="ibn-hero">${avatar(AGENT_ID,44)}<h2>${esc(n.title)}</h2><p>Connect the Mable Site plugin in ChatGPT. Assign a task to ChatGPT or mention @ChatGPT in a comment to add it to the queue. ChatGPT uses your Mable permissions.</p></div>
+<div class="ibn-card"><div class="ibn-h"><span class="ibn-n">1</span><b>Set scheduled tasks</b><span class="ibn-chip c-blue">Preferred</span></div><p>Paste this into ChatGPT and confirm the schedule there. You can change “every hour” before sending.</p>${codeCard('auto',IB_PROMPTS.auto)}</div>
+<div class="ibn-card"><div class="ibn-h"><span class="ibn-n">2</span><b>Just ask ChatGPT</b></div><p>Paste this into ChatGPT to work through the queue once.</p>${codeCard('ask',IB_PROMPTS.ask)}</div>`;
 }
 function jobQueuedHint(){return 'Ask ChatGPT to check your Mable queue with the Site plugin.';}
 function commentHintText(){return 'Mention ChatGPT again to queue a follow-up.';}

@@ -44,6 +44,8 @@ async function seed(db){
 }
 async function members(db,user){
   return (await all(db,`SELECT id,name,CASE WHEN id=${ownerSQL} THEN 'owner' ELSE role END AS role FROM members ORDER BY name,id`))
+    // Sites provides a display name but no capture flag. Only filter the directory, never access.
+    .filter(p=>p.role!=='viewer'||p.name!=='Sites Shared Capture')
     .map(p=>({...p,isMe:p.id===user.id}));
 }
 function validate(path,user){

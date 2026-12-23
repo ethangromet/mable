@@ -28,6 +28,13 @@ try{
   assert.equal(v.role,'viewer');assert.equal(o.role,'owner');
   assert.equal(v.name,'guest User');
   assert.equal(o.people.length,2);
+  const capture=await dispatch('/api/session','capture',{headers:{'oai-authenticated-user-full-name':encodeURIComponent('Sites Shared Capture')}});
+  assert.equal(capture.status,200);
+  const captureUser=await capture.json();
+  assert.equal(captureUser.role,'viewer');
+  assert.equal(await db.prepare('SELECT name FROM members WHERE id=?').bind(captureUser.id).first('name'),'Sites Shared Capture');
+  assert.deepEqual((await api('owner','session')).people,o.people);
+  assert.deepEqual(await api('owner','directory'),o.people);
   const initial=await api('owner','sync');
   assert.equal(initial.rows.filter(r=>r.path.startsWith('meta/')).length,3);
   const path='records/test',body={t:'tblTasks',c:{}};
@@ -72,6 +79,7 @@ try{
   assert.equal(await tool(null,'get_workspace'),'Sign in with ChatGPT');
   const workspace=await tool('owner','get_workspace');
   assert.equal(workspace.me.role,'owner');
+  assert.deepEqual(workspace.people,o.people);
   assert.equal(workspace.bases.length,3);
   assert.ok(workspace.tables.length>0);
   const read=(path,who='owner')=>tool(who,'read_document',{path});
@@ -158,6 +166,22 @@ try{
     assert.equal(await mark.locator('path').getAttribute('fill'),'white');
     await owner.locator('.cm-in:visible').first().fill('@Chat');
     await owner.locator('.cm-ml [data-uid="chatgpt"] .uav-ai svg').waitFor();
+    await owner.addInitScript(()=>{
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedPrompt=text;}}});
+    });
+    await owner.goto(origin+'/?test=inbox#inbox');
+    await owner.locator('.ib-row.ib-note').first().click();
+    await owner.locator('.ibn-card').first().waitFor();
+    assert.equal(await owner.locator('.ibn-card').count(),2);
+    for(const key of ['auto','ask']){
+      const button=owner.locator('[data-iact="copy"][data-k="'+key+'"]');
+      const prompt=await button.locator('..').locator('pre').textContent();
+      assert.ok(prompt.includes(origin)&&prompt.includes('@ChatGPT')&&prompt.includes('answer_task'));
+      assert.equal(/schedul|every hour/i.test(prompt),key==='auto');
+      await button.click();
+      assert.equal(await owner.evaluate(()=>window.copiedPrompt),prompt);
+    }
+    console.log('ok   scheduled and one-time Inbox prompts copy the displayed Site link and queue instructions');
     assert.deepEqual(errors,[]);
     console.log('ok   Chrome owner controls, live contributor grant, cross-browser sync and revocation');
   }
