@@ -1,6 +1,6 @@
 # Mable
 
-Mable is a project and task manager with one shared UI in `src/` for Claude Artifacts, Grok Bot Apps, and ChatGPT Sites.
+Mable is an open-source AI workspace (databases, tasks, and views) with one shared UI in `src/` for Claude Artifacts, Grok Bot Apps, and ChatGPT Sites.
 
 ## Detect the target
 

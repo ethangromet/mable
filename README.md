@@ -1,18 +1,26 @@
 # Mable
 
-![Mable: Project & Task Manager](brand/mable-cover.jpg)
+![Mable — Give your AI assistant a workspace](brand/mable-cover.jpg)
 
-Mable is an open-source project and task manager for **Claude Artifacts, Grok Bot Apps, and ChatGPT Sites**. Plan projects, run a content calendar, or track deals. Switch between grid, kanban, calendar, timeline, and gallery views of the same records.
+**Give your AI assistant a workspace.** Turn scattered AI conversations into real databases, tasks, and views you can see, edit, and come back to — running directly inside **Claude**, **ChatGPT**, or **Grok** with no extra subscription. Free and open source (MIT).
 
-## Choose a platform
+Switch between **grid, kanban, calendar, timeline, and gallery** views of the same records. Edit anything yourself, or assign tasks directly to your AI.
 
-Each copy has its own database. Changes stay in that copy. To work together, share one deployment with your team.
+## What you can ask your AI to build
 
-| Platform | How teammates join | Who can change shared data |
-| --- | --- | --- |
-| [Claude Artifacts](#claude-artifacts) | Share the artifact in Claude | Contributors or editors, depending on your plan |
-| [Grok Bot Apps](#grok-bot-apps) | Invite people through **Access** | Signed-in teammates have contributor access by default |
-| [ChatGPT Sites](#chatgpt-sites) | Invite people through **Share** | The owner and people granted **Contributor** in Mable |
+- Organize your personal life from conversation history into projects, tasks, and a calendar.
+- Create a launch tracker with milestones, owners, due dates, and a kanban view.
+- Build a personal CRM for contacts, follow-ups, and meeting notes.
+
+## Install
+
+Pick the assistant you already use. Each copy has its own database.
+
+| Platform | Get started |
+| --- | --- |
+| [Claude Artifacts](#claude-artifacts) | Paste one prompt into Claude and publish a private copy |
+| [Grok Bot Apps](#grok-bot-apps) | Paste one prompt into Grok Bot and set up a private app |
+| [ChatGPT Sites](#chatgpt-sites) | Paste one prompt into ChatGPT and publish a private Site |
 
 Start with **Product**, **Marketing**, or **Sales**. Open a template’s menu on Home and choose **Use template** to make a working copy, or create an empty base.
 
@@ -81,6 +89,16 @@ ChatGPT uses the permissions of the signed-in person.
 - **The owner** can also moderate comments and change existing members’ Mable roles. Invitations, Site access, and code editing stay in ChatGPT Sites.
 
 To queue work for later, assign a task to ChatGPT or mention **@ChatGPT** in a comment. Ask ChatGPT to check the queue and post a result. Posting an answer clears the queue item and leaves the record status unchanged.
+
+## Share with teammates
+
+Each copy has its own database. Changes stay in that copy. To work together, share one deployment with your team.
+
+| Platform | How teammates join | Who can change shared data |
+| --- | --- | --- |
+| [Claude Artifacts](#claude-artifacts) | Share the artifact in Claude | Contributors or editors, depending on your plan |
+| [Grok Bot Apps](#grok-bot-apps) | Invite people through **Access** | Signed-in teammates have contributor access by default |
+| [ChatGPT Sites](#chatgpt-sites) | Invite people through **Share** | The owner and people granted **Contributor** in Mable |
 
 ## Development
 
